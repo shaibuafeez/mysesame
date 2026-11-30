@@ -1,0 +1,142 @@
+/* Prediction agent. Built on the Trade desk (app/trade/trade.css): same tokens, panels and pass, so
+ * the two agents read as one product. Only what the desk does not already have lives here. */
+
+.pa-eyebrow { font-family: var(--font-mono, ui-monospace); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.pa .d-display { font-size: clamp(32px, 4.2vw, 58px); max-width: 15ch; }
+.pa-on { color: var(--accent); }
+.pa-lede { margin: 0; max-width: 58ch; font-size: 16.5px; line-height: 1.6; color: var(--ink-2); text-wrap: pretty; }
+.pa-lede b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.pa-lede i { font-style: normal; color: var(--ink); }
+.pa-sub { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+.pa-done { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 14px; border-radius: var(--r-md); font-size: 14px; font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--up) 12%, transparent); }
+.pa-done svg { color: var(--up); }
+.pa-done a { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-2); font-weight: 600; text-decoration: none; }
+.pa-done a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* the agent's identity: a 4x4 pattern from its address, so a person can match it at a glance */
+.pa-mark { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; width: 52px; height: 52px; padding: 7px; border-radius: 14px; background: var(--ink); }
+.pa-mark i { border-radius: 2px; background: color-mix(in srgb, var(--bg) 22%, var(--ink)); }
+.pa-mark i.on { background: var(--accent); }
+.pa-agent, .pa-gas { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: var(--r-xl); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
+.pa-agent > div, .pa-gas > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pa-addr { font-family: var(--font-mono, ui-monospace); font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.pa-gas > div { flex: 1; }
+.pa-gas b { font-size: 15px; }
+.pa-gas .d-btn { flex: none; }
+
+/* the three steps from your agent */
+.pa-steps, .pa-how { list-style: none; margin: 0; padding: 0; }
+.pa-steps { display: flex; flex-direction: column; gap: 10px; }
+.pa-steps li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 18px; border-radius: 18px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); animation: d-rise .45s var(--ease) both; }
+.pa-steps li:nth-child(2) { animation-delay: 60ms; } .pa-steps li:nth-child(3) { animation-delay: 120ms; }
+.pa-steps li > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pa-steps b { font-family: var(--font-display); font-size: 16px; font-weight: 750; letter-spacing: -.015em; }
+.pa-steps span { font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.pa-say { font-family: var(--font-display); font-size: 16px !important; font-weight: 650; color: var(--ink) !important; }
+.pa-n { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--accent); color: var(--on-accent); font-family: var(--font-display); font-size: 16px; font-weight: 800; }
+.pa-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin-top: 4px; padding: 0 6px 0 14px; height: 44px; border: 0; border-radius: 12px; background: var(--ink); color: var(--bg); cursor: pointer; text-align: left; transition: transform .12s var(--ease); }
+.pa-code:active { transform: scale(.99); }
+.pa-code code { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font-family: var(--font-mono, ui-monospace); font-size: 13px; }
+.pa-code-act { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9px; background: color-mix(in srgb, var(--bg) 14%, var(--ink)); font-size: 12.5px; font-weight: 700; }
+
+/* how a bet works */
+.pa-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: how; }
+.pa-how li { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 18px 18px 20px; border-radius: 18px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); counter-increment: how; }
+.pa-how li::before { content: counter(how, decimal-leading-zero); font-family: var(--font-mono, ui-monospace); font-size: 11px; font-weight: 600; letter-spacing: .1em; color: var(--accent); }
+.pa-how b { font-family: var(--font-display); font-size: 16px; font-weight: 750; letter-spacing: -.015em; }
+.pa-how span { font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+
+/* limits: steppers, and four durations instead of three */
+.pa-step { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.pa-step .ag-num input { width: auto; min-width: 1ch; border: 0; outline: 0; padding: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; }
+.pa-step-btns { display: inline-flex; gap: 6px; }
+.pa-step-btns button { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--well); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); cursor: pointer; transition: background .15s var(--ease), transform .12s var(--ease); }
+.pa-step-btns button:hover:not(:disabled) { background: var(--panel); }
+.pa-step-btns button:active:not(:disabled) { transform: scale(.94); }
+.pa-step-btns button:disabled { opacity: .35; cursor: not-allowed; }
+.pa-seg4 { grid-template-columns: repeat(4, 1fr); }
+
+/* the approval checkbox */
+.pa-check { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; padding: 12px 14px; border-radius: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font-size: 13.5px; line-height: 1.45; color: var(--ink-2); cursor: pointer; }
+.pa-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
+
+/* the running agent */
+.pa-tiles { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
+.pa-tile { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 18px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); animation: d-rise .45s var(--ease) both; }
+.pa-tile b { font-family: var(--font-display); font-size: 30px; font-weight: 800; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.pa-tile b span { font-size: 15px; font-weight: 650; letter-spacing: -.01em; color: var(--ink-3); }
+.pa-meter { display: block; height: 8px; border-radius: 99px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.pa-meter i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transform-origin: left; animation: d-grow .8s var(--ease) both; }
+
+.pa-empty { display: flex; flex-direction: column; gap: 6px; padding: 22px; border-radius: 18px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; line-height: 1.55; color: var(--ink-3); }
+.pa-empty b { font-family: var(--font-display); font-size: 16px; color: var(--ink); }
+.pa-bets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 18px; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.pa-bet { display: grid; grid-template-columns: minmax(0, 1fr) auto 28px; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); animation: d-rise .4s var(--ease) both; }
+.pa-bet:last-child { border-bottom: 0; }
+.pa-bet-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pa-bet-main b { font-family: var(--font-display); font-size: 15.5px; font-weight: 750; letter-spacing: -.01em; }
+.pa-bet-main span { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pa-bet-link { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--ink-3); }
+.pa-bet-link:hover { color: var(--ink); background: var(--well); }
+.pa-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; font-size: 12.5px; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pa-pill.won { background: color-mix(in srgb, var(--up) 15%, transparent); color: var(--up); }
+.pa-pill.lost { background: color-mix(in srgb, var(--down) 12%, transparent); color: var(--down); }
+.pa-pill.soft { background: var(--well); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); }
+.pa-pill.live { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.pa-pill.live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pa-pulse 1.4s ease-in-out infinite; }
+@keyframes pa-pulse { 50% { opacity: .35; transform: scale(.8); } }
+
+.pa-actions { display: flex; flex-direction: column; gap: 10px; }
+.pa-revoke { align-self: center; padding: 6px; color: var(--down); }
+.pa-fine { padding: 0 4px; }
+.pa-other { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding: 16px 18px; border-radius: 18px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.pa-other-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; font-size: 13.5px; color: var(--ink-2); }
+.pa-past { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 18px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.pa-past-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; font-size: 13.5px; color: var(--ink-2); border-top: 1px solid var(--line); }
+
+/* Phones and tablets: the controls come right after the summary (running) or the limits
+   (approving), not under every bet and every explainer. */
+@media (max-width: 1119px) {
+  .pa.run { display: flex; flex-direction: column; gap: 34px; }
+  .pa.run > .d-main { display: contents; }
+  .pa.run .d-hero, .pa.run .pa-agent, .pa.run > .d-main > .d-err, .pa.run > .d-main > .pa-done { order: 1; }
+  .pa.run .pa-o-tiles, .pa.run .d-section:not(.pa-o-bets):not(.pa-o-how) { order: 2; }
+  .pa.run .pa-o-side { order: 3; }
+  .pa.run .pa-o-bets, .pa.run .pa-o-how { order: 4; }
+  .pa.run .pa-o-gas { order: 5; }
+}
+@media (max-width: 900px) {
+  .pa-how { grid-template-columns: minmax(0, 1fr); }
+  .pa-tiles { grid-template-columns: 1fr 1fr; }
+  .pa-tile.wide { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .pa-limits { grid-template-columns: 1fr 1fr; }
+  .pa-limits .ag3-lim:last-child { grid-column: 1 / -1; }
+  .pa-agent, .pa-gas { flex-wrap: wrap; padding: 16px; }
+  .pa-gas .d-btn { width: 100%; }
+  .pa-tile b { font-size: 26px; }
+  .pa-bet { grid-template-columns: minmax(0, 1fr) auto; }
+  .pa-bet-link { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-steps li, .pa-tile, .pa-bet, .pa-meter i { animation: none; }
+  .pa-pill.live i { animation: none; }
+}
+.pa-code.prose { height: auto; min-height: 44px; padding: 12px 6px 12px 16px; align-items: flex-start; }
+.pa-code.prose code { white-space: normal; overflow-wrap: anywhere; font-family: var(--font-display); font-size: 15px; font-weight: 600; line-height: 1.45; }
+.pa-steps .pa-code-act { color: var(--bg); }
+/* Meme agent: four limits, two by two, then one column on a phone. SUI rides after the number. */
+.ma-limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ma-unit { margin-left: .22em; font-size: .42em; font-weight: 700; letter-spacing: 0; color: var(--ink-2, currentColor); }
+@media (max-width: 640px) {
+  .ma-limits { grid-template-columns: minmax(0, 1fr); }
+  .ma-limits .ag3-lim:last-child { grid-column: auto; }
+}
+.pa-bet.ma-hold { grid-template-columns: minmax(0, 1fr) auto auto 28px; }
+.ma-hold .d-link { white-space: nowrap; }
+@media (max-width: 640px) {
+  .pa-bet.ma-hold { grid-template-columns: minmax(0, 1fr) auto; }
+  .ma-hold .d-link { grid-column: 1 / -1; justify-self: start; }
+}
+.pa-addr.ma-ending { font-family: var(--font-mono, ui-monospace, monospace); font-size: 30px; letter-spacing: .06em; }

@@ -1,0 +1,11 @@
+{
+  "name": "swig-spike",
+  "private": true,
+  "type": "module",
+  "description": "Proves an AI agent's USDC allowance is enforced on chain by Swig before Sesame builds on it.",
+  "dependencies": {
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "@swig-wallet/classic": "^3.0.0"
+  }
+}

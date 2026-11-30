@@ -1,0 +1,219 @@
+// The agent's actions. Every one except `session` needs the owner's token (Authorization: Bearer).
+//   session  { owner, message, signature }  wallet-signed sign-in → { token }
+//   setup    { rules }                       → { transaction, costSol, fundUsd } for the wallet to sign
+//   confirm  { signature }                   → view, once the Swig wallet is on Solana
+//   power    { on }                          pause or resume (stops the agent at once)
+//   rules    { rules, autoBet? }             agent rules; the daily allowance needs a new approval
+//   ask      { gameId, text }                → { reply, order?, view }
+//   cancel   { orderId }
+//   link     { reset? }                      → { token } the private link for AI apps and the app
+// Website only (they end in a wallet signature):
+//   fund     { usd }                         → { transaction } more USDC into the agent's Swig wallet
+//   withdraw {}                              sweeps the pocket back now → { swept, transaction|null, vaultUsd }
+//   daily    { daily }                       → { transaction } a new daily allowance on Solana
+//   applied  { kind, signature, usd? }       after the wallet sent one of those: verify, then record
+
+import { NextResponse } from 'next/server';
+import { DAILY_CHOICES, parseAsk, usd, validRules, type AgentAppId } from '@/lib/gd/agent';
+import { eventView } from '@/lib/gd/venue';
+import { ownerOf, verifyOwner } from '@/lib/agent/auth';
+import { addWebToken, getAgent, hashToken, logEvent, newId, newToken, seal, unseal, updateAgent } from '@/lib/agent/store';
+import { buildDailyUpdate, buildFund, buildSetup, buildVaultWithdraw, landed, SetupError, setupLanded, sweepPocket } from '@/lib/agent/swig';
+import * as L from '@/lib/agent/limitsWallet';
+import { forgetBalance, viewOf } from '@/lib/agent/view';
+import { isAddress, noStore } from '../../_shared';
+import { Keypair } from '@solana/web3.js';
+
+export const dynamic = 'force-dynamic';
+export const preferredRegion = ['lhr1', 'fra1', 'cdg1'];
+
+const say = (error: string, status = 400) => NextResponse.json({ error }, { status, headers: noStore });
+const ok = (data: unknown) => NextResponse.json(data, { headers: noStore });
+const APP_IDS: AgentAppId[] = ['claude', 'chatgpt', 'grok'];
+
+export async function POST(req: Request, ctx: { params: Promise<{ action: string }> }) {
+  const { action } = await ctx.params;
+  const b = (await req.json().catch(() => null)) ?? {};
+
+  if (action === 'session') {
+    if (!isAddress(b.owner) || typeof b.message !== 'string' || typeof b.signature !== 'string') return say('Sign in again.');
+    if (!verifyOwner(b.owner, b.message, b.signature)) return say('That signature did not match this wallet.', 401);
+    const token = await updateAgent(b.owner, (r) => addWebToken(r));
+    return ok({ token });
+  }
+
+  const who = await ownerOf(req);
+  if (!who) return say('Sign in again.', 401);
+  const owner = who.owner;
+  const app = APP_IDS.find((a) => a === req.headers.get('x-sesame-app')) ?? null;
+
+  try {
+    switch (action) {
+      case 'setup': {
+        const rules = validRules(b.rules);
+        if (!rules) return say('Pick a daily limit, a per-bet amount and at least one sport.');
+        const cur = await getAgent(owner);
+        if (cur.status === 'on' || cur.status === 'paused') return say('Your agent is already set up.');
+        // New agents run on our own limits program once it is live (AGENT_LIMITS=1); Swig otherwise.
+        const onLimits = L.useLimitsProgram();
+        const s = onLimits ? await L.buildSetup(owner, rules.daily, rules.perBet, rules.daily) : await buildSetup(owner, rules.daily, rules.daily);
+        const [agentSealed, pocketSealed] = await Promise.all([seal(s.agentSecret), seal(s.pocketSecret)]);
+        await updateAgent(owner, (r) => {
+          r.status = 'setup';
+          r.rules = rules;
+          r.swig = { id: s.id, address: s.swig, wallet: s.wallet, pocket: s.pocket, fundUsd: rules.daily, ...(onLimits ? { kind: 'limits' as const, perBetCap: rules.perBet } : {}) };
+          r.keys = { agent: agentSealed, pocket: pocketSealed };
+        });
+        return ok({ transaction: s.transaction, costSol: s.costSol, fundUsd: rules.daily });
+      }
+
+      case 'confirm': {
+        if (typeof b.signature !== 'string') return say('Nothing to confirm.');
+        const r0 = await getAgent(owner);
+        if (!r0.swig || !r0.keys) return say('Start the setup again.');
+        const agentPub = Keypair.fromSecretKey(await unseal(r0.keys.agent)).publicKey.toBase58();
+        let landed = false;
+        for (let i = 0; i < 12 && !landed; i++) {
+          landed = r0.swig.kind === 'limits' ? await L.setupLanded(owner, agentPub) : await setupLanded(owner, r0.swig.address, agentPub);
+          if (!landed) await new Promise((res) => setTimeout(res, 1500));
+        }
+        if (!landed) return say('Solana has not confirmed the setup yet. Try again in a moment.', 409);
+        const r = await updateAgent(owner, (r) => {
+          if (r.status !== 'on') logEvent(r, 'on', `Turned on with ${usd(r.rules.daily)} a day`, b.signature);
+          r.status = 'on';
+          r.setupSignature = b.signature;
+          return r;
+        });
+        forgetBalance(owner);
+        return ok(await viewOf(r, true));
+      }
+
+      case 'power': {
+        const r = await updateAgent(owner, (r) => {
+          if (!r.swig || r.status === 'setup' || r.status === 'none') throw new SetupError('Turn your agent on first.');
+          const on = !!b.on;
+          if (on && r.status === 'paused') { r.status = 'on'; logEvent(r, 'resumed', 'Turned back on'); }
+          if (!on && r.status === 'on') { r.status = 'paused'; logEvent(r, 'paused', 'Paused'); }
+          return r;
+        });
+        return ok(await viewOf(r, true));
+      }
+
+      case 'rules': {
+        const rules = validRules(b.rules);
+        if (!rules) return say('Those limits are not allowed.');
+        const r = await updateAgent(owner, (r) => {
+          if (r.swig && rules.daily !== r.rules.daily) throw new SetupError('The daily limit changes on Solana, with your wallet’s approval. Change it on the website.');
+          if (r.swig?.kind === 'limits' && rules.perBet > (r.swig.perBetCap ?? 0)) throw new SetupError(`Solana caps each bet at ${usd(r.swig.perBetCap ?? 0)}. Raising it needs your wallet’s approval.`);
+          r.rules = rules;
+          if (typeof b.autoBet === 'boolean') r.autoBet = b.autoBet;
+          logEvent(r, 'rules', 'Rules changed');
+          return r;
+        });
+        return ok(await viewOf(r, true));
+      }
+
+      case 'ask': {
+        if (typeof b.gameId !== 'string' || typeof b.text !== 'string') return say('Which game?');
+        const [{ game }, cur] = await Promise.all([eventView(b.gameId), getAgent(owner)]);
+        const v = await viewOf(cur, true);
+        const res = parseAsk(b.text.slice(0, 300), game, v);
+        if (!res.ok) return ok({ reply: res.reply, order: null, view: v });
+        const r = await updateAgent(owner, (r) => {
+          const order = { ...res.order, id: newId(), createdAt: Date.now(), status: 'waiting' as const, via: app ?? ('sesame' as const) };
+          r.orders.unshift(order);
+          r.orders = r.orders.slice(0, 100);
+          logEvent(r, 'order', `Waiting: ${usd(order.amount)} on ${order.pick} under ${Math.round(order.below * 100)}¢`);
+          return r;
+        });
+        return ok({ reply: res.reply, order: r.orders[0], view: await viewOf(r, true) });
+      }
+
+      case 'cancel': {
+        const r = await updateAgent(owner, (r) => {
+          const o = r.orders.find((x) => x.id === b.orderId);
+          if (!o || o.status !== 'waiting') throw new SetupError('That bet is no longer waiting.');
+          o.status = 'cancelled';
+          logEvent(r, 'cancelled', `Cancelled: ${o.pick} under ${Math.round(o.below * 100)}¢`);
+          return r;
+        });
+        return ok(await viewOf(r, true));
+      }
+
+      case 'link': {
+        if (who.kind === 'link' && b.reset) return say('Reset the link from the website.', 403);
+        const cur = await getAgent(owner);
+        if (cur.link && !b.reset) return ok({ token: Buffer.from(await unseal(cur.link.sealed)).toString('utf8') });
+        const token = newToken();
+        const sealed = await seal(Buffer.from(token, 'utf8'));
+        await updateAgent(owner, (r) => {
+          r.tokens = [...r.tokens.filter((t) => t.kind === 'web'), { hash: hashToken(token), kind: 'link', at: Date.now() }];
+          r.link = { sealed, tail: token.slice(-4) };
+          if (b.reset) { r.apps = {}; logEvent(r, 'app', 'Link reset. Connected apps were signed out.'); }
+        });
+        return ok({ token });
+      }
+
+      case 'fund':
+      case 'withdraw':
+      case 'daily':
+      case 'applied': {
+        if (who.kind !== 'web') return say('Do this on the website, where your wallet can approve it.', 403);
+        const cur = await getAgent(owner);
+        if (!cur.swig || !cur.keys || (cur.status !== 'on' && cur.status !== 'paused')) return say('Turn your agent on first.');
+
+        if (action === 'fund') {
+          const amount = Number(b.usd);
+          if (!(amount >= 5 && amount <= 1000)) return say('Pick an amount between $5 and $1,000.');
+          return ok({ transaction: cur.swig.kind === 'limits' ? await L.buildFund(owner, amount) : await buildFund(owner, cur.swig.address, amount) });
+        }
+
+        if (action === 'withdraw') {
+          // The pocket comes back at once (the server holds its key, and it can only go to you);
+          // the Swig wallet needs your signature.
+          const swept = await sweepPocket(owner, await unseal(cur.keys.pocket));
+          if (swept) await updateAgent(owner, (r) => logEvent(r, 'rules', `Moved ${usd(swept.usd)} from the pocket back to you`, swept.signature));
+          const vault = cur.swig.kind === 'limits' ? await L.buildVaultWithdraw(owner) : await buildVaultWithdraw(owner, cur.swig.address);
+          forgetBalance(owner);
+          return ok({ swept, transaction: vault?.transaction ?? null, vaultUsd: vault?.usd ?? 0 });
+        }
+
+        if (action === 'daily') {
+          const daily = Number(b.daily);
+          if (!(DAILY_CHOICES as readonly number[]).includes(daily)) return say('Pick one of the daily limits.');
+          if (daily === cur.rules.daily) return say('That is already your daily limit.');
+          const agentPub = Keypair.fromSecretKey(await unseal(cur.keys.agent)).publicKey.toBase58();
+          const transaction = cur.swig.kind === 'limits'
+            ? await L.buildLimitsUpdate(owner, daily, cur.rules.perBet)
+            : await buildDailyUpdate(owner, cur.swig.address, agentPub, cur.swig.pocket, daily);
+          await updateAgent(owner, (r) => { r.pendingDaily = daily; });
+          return ok({ transaction });
+        }
+
+        // applied: the wallet sent it; record it only once Solana confirms it.
+        if (typeof b.signature !== 'string' || !['fund', 'withdraw', 'daily'].includes(b.kind)) return say('Nothing to record.');
+        if (!(await landed(b.signature))) return say('Solana has not confirmed it yet. Try again in a moment.', 409);
+        const r = await updateAgent(owner, (r) => {
+          if (b.kind === 'daily' && r.pendingDaily) {
+            r.rules = { ...r.rules, daily: r.pendingDaily, perBet: Math.min(r.rules.perBet, r.pendingDaily) };
+            if (r.swig?.kind === 'limits') r.swig.perBetCap = r.rules.perBet;
+            logEvent(r, 'rules', `Daily limit now ${usd(r.pendingDaily)}`, b.signature);
+            r.pendingDaily = null;
+          }
+          if (b.kind === 'fund') logEvent(r, 'rules', `Added ${usd(Number(b.usd) || 0)}`, b.signature);
+          if (b.kind === 'withdraw') logEvent(r, 'rules', 'Moved the agent’s money back to you', b.signature);
+          return r;
+        });
+        forgetBalance(owner);
+        return ok(await viewOf(r, true));
+      }
+
+      default:
+        return say('Unknown action.', 404);
+    }
+  } catch (e) {
+    if (e instanceof SetupError) return say(e.message);
+    console.error('[agent]', action, e);
+    return say('Something went wrong. Nothing was sent.', 500);
+  }
+}

@@ -1,0 +1,304 @@
+'use client';
+
+// One game. A photograph of its sport behind a big scoreboard, the market's odds on glass, your
+// positions on it (sell or claim where the venue allows), every market grouped the way a fan thinks,
+// a four-step track of how it resolves, and the order ticket (a bottom sheet on a phone).
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useSolWallet } from '@/components/sol/Wallet';
+import { txUrl } from '@/lib/sol/config';
+import {
+  ago, cents, claim, isOver, isStale, kickoff, money, periodLabel, positionState, sellBlock, settledSide, sideLabel, signed, typeHint, typeLabel, typeRank, useEventView, useNow,
+} from '@/lib/gd/client';
+import type { EventView, Game, Mkt, Position } from '@/lib/gd/types';
+import { chanceOf, isThin } from '@/lib/gd/odds';
+import { useGD } from './GD';
+import { kindOf, leadOf, Logo, Photo, photoFor, PlayGlyph, shortName, sideName, sides, Star } from './parts';
+import Ticket, { marketName, type Pick } from './Ticket';
+import { AskAgent } from './Agent';
+import { tailFrom } from '@/lib/gd/people';
+import { useLockScroll } from '@/lib/gd/lockScroll';
+import { GameCrowd } from './Crowd';
+import { LivePlayer } from './Watch';
+import { SkHero, SkRows, isGone } from './Loading';
+import { finishViewNav } from './ViewNav';
+import { Roll } from './Roll';
+
+function Scoreboard({ v, onWatch }: { v: EventView; onWatch?: () => void }) {
+  const now = useNow(1000);
+  const { follows, toggleFollow } = useGD();
+  const { game: g, score: s } = v;
+  const started = !!s || g.live;
+  const stale = isStale(s, now);
+  const sets = !!s?.left && /\s/.test(s.left);
+  const [l, r] = leadOf(s);
+  const p = photoFor(g);
+  const ss = sides(g);
+  const total = ss.reduce((a, x) => a + (x.pct ?? 0), 0) || 1;
+  return (
+    <section className={`gd-photo gd-board${p?.light ? ' gd-dk' : ''}`} aria-label="Scoreboard">
+      <Photo g={g} p={p} />
+      <div className="gd-top">
+        <Link href="/gameday" className="gd-gbtn" aria-label="Back to the board">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg>
+        </Link>
+        <span className="gd-gchip">{g.leagueName}</span>
+        <span className="gd-gchip">{s?.live && !s.ended && <span className="gd-dot" />}{s ? periodLabel(s) : started ? 'Live' : kickoff(g.beginAt, now)}</span>
+        {onWatch && g.stream && <button type="button" className={`gd-gchip watch ${g.stream.kind}`} onClick={onWatch}><PlayGlyph />Watch live</button>}
+        <span className="r"><Star on={follows.has(g.id)} onClick={() => toggleFollow(g.id)} label={g.title} /></span>
+      </div>
+      <div className="gd-sb gd-white">
+        <div className="side" style={r ? { opacity: .78 } : undefined}><Logo t={g.left} size={kindOf(g.left.logo) === 'flag' ? 70 : 96} big /><span className="nm">{sideName(g.left, g.sport)}</span></div>
+        <div className="mid">
+          {s?.left != null
+            ? <span className={`big${sets ? ' sets' : ''}`} aria-label={`${g.left.name} ${s.left}, ${g.right.name} ${s.right}`}>{s.left}<span className="sep">:</span>{s.right}</span>
+            : <span className="big pre">{started ? (s?.raw && s.raw.length <= 12 && !/[|]|missing/i.test(s.raw) ? s.raw : 'Live') : kickoff(g.beginAt, now)}</span>}
+          <span className="gd-gchip" style={{ textShadow: 'none' }}>{s ? `Updated ${ago(s.updatedAt, now)}${stale ? ', may be behind' : ''}` : started ? 'Score unavailable' : 'Score appears at the start'}</span>
+        </div>
+        <div className="side" style={l ? { opacity: .78 } : undefined}><Logo t={g.right} size={kindOf(g.right.logo) === 'flag' ? 70 : 96} big /><span className="nm">{sideName(g.right, g.sport)}</span></div>
+      </div>
+      {ss.length > 0 && !isOver(s) && (
+        <div className="gd-gpanel">
+          <div className="lb">
+            {ss.map((x, i) => (
+              <span key={x.m.id}>{i === 0 ? <><b>{x.pct != null ? `${x.pct}%` : '–'}</b> {shortName(x.name)}</> : x.draw ? <>Draw <b>{x.pct != null ? `${x.pct}%` : '–'}</b></> : <>{shortName(x.name)} <b>{x.pct != null ? `${x.pct}%` : '–'}</b></>}</span>
+            ))}
+          </div>
+          <div className="gd-bar">{ss.map((x, i) => <span key={x.m.id} style={{ width: `${((x.pct ?? 0) / total) * 100}%`, background: x.draw ? 'rgba(255,255,255,.45)' : i === 0 ? '#FFFFFF' : 'rgba(255,255,255,.8)' }} />)}</div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Mine({ g, positions, onSell }: { g: Game; positions: Position[]; onSell: (p: Position) => void }) {
+  const { own, reloadBook, watching } = useGD();
+  const { address, signTransaction } = useSolWallet();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Record<string, { t: string; sig?: string; err?: boolean }>>({});
+  if (!positions.length) return null;
+  const doClaim = async (p: Position) => {
+    if (!address) return;
+    setBusy(p.pubkey);
+    try {
+      const sig = await claim(address, p, signTransaction);
+      setMsg((m) => ({ ...m, [p.pubkey]: { t: `Collected ${money(p.payoutUsd)}.`, sig } }));
+      setTimeout(reloadBook, 2000);
+    } catch (e) { setMsg((m) => ({ ...m, [p.pubkey]: { t: e instanceof Error ? e.message : String(e), err: true } })); } finally { setBusy(null); }
+  };
+  return (
+    <section className="gd-sec" aria-labelledby="mine-h">
+      <div className="gd-sh"><div><h2 id="mine-h">{watching && !own ? 'Their bets' : 'Your bets'}</h2></div></div>
+      <div className="gd-card gd-list">
+        {positions.map((p) => {
+          const st = positionState(p);
+          const why = sellBlock(p);
+          const m = msg[p.pubkey];
+          const team = p.marketTitle === g.left.name ? g.left : p.marketTitle === g.right.name ? g.right : null;
+          return (
+            <div key={p.pubkey} className="gd-mk" style={{ alignItems: 'start' }}>
+              <div className="t" style={{ alignItems: 'start' }}>
+                {team ? <Logo t={team} size={36} /> : <span className="gd-logo mono" style={{ width: 36, height: 36, background: 'var(--track)', color: 'var(--ink3)' }}>{/^draw$/i.test(p.marketTitle) ? '=' : '·'}</span>}
+                <span style={{ display: 'grid', gap: 6, minWidth: 0 }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className={`gd-yes${p.isYes ? '' : ' no'}`}>{p.isYes ? 'YES' : 'NO'}</span><b>{sideLabel(p)}</b></span>
+                  <span>Avg. price {cents(p.avgPrice)} · now {cents(p.markPrice)} · pays {money(p.payoutUsd)} if right</span>
+                  {own && (
+                    <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}>
+                      {p.claimable && !p.claimed ? (
+                        <button type="button" className="gd-pill ink sm" disabled={busy === p.pubkey} onClick={() => void doClaim(p)}>{busy === p.pubkey ? 'Collecting…' : `Collect ${money(p.payoutUsd)}`}</button>
+                      ) : st.tone === 'live' ? (
+                        <button type="button" className="gd-pill glass sm" disabled={!!why} title={why ?? undefined} onClick={() => onSell(p)}>{p.sellPrice != null ? `Sell at ${cents(p.sellPrice)}` : 'Sell'}</button>
+                      ) : null}
+                      {why && st.tone === 'live' && <span style={{ fontSize: 12.5, color: 'var(--ink3)' }}>{why}</span>}
+                      {m && <span style={{ fontSize: 12.5, fontWeight: 600, color: m.err ? 'var(--dn)' : 'var(--up)' }}>{m.t} {m.sig && <a href={txUrl(m.sig)} target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>Receipt</a>}</span>}
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div style={{ textAlign: 'right', display: 'grid', gap: 4 }}>
+                <b className="d" style={{ fontSize: 22, letterSpacing: '-.03em' }}>{st.tone === 'live' ? money(p.valueUsd) : p.claimable ? money(p.payoutUsd) : p.claimed ? money(p.claimedUsd) : money(0)}</b>
+                <span style={{ fontSize: 12.5, fontWeight: 700 }} className={st.tone === 'live' ? (p.pnlUsd != null && p.pnlUsd > 0 ? 'up' : p.pnlUsd != null && p.pnlUsd < 0 ? 'dn' : '') : st.tone === 'won' ? 'up' : ''}>{st.tone === 'live' ? signed(p.pnlUsd) : st.word}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function MarketMark({ m, g }: { m: Mkt; g: Game }) {
+  const team = m.team ?? (m.title === g.left.name ? g.left : m.title === g.right.name ? g.right : null);
+  if (team) return <Logo t={team} size={36} />;
+  const sym = /^draw$/i.test(m.title) ? '=' : m.type === 'spreads' ? '±' : /total/.test(m.type ?? '') ? 'O/U' : '·';
+  return <span className="gd-logo mono" style={{ width: 36, height: 36, background: 'var(--bg)', color: 'var(--ink3)', fontSize: sym.length > 1 ? 10 : 15 }}>{sym}</span>;
+}
+
+function Markets({ v, held, pick, onPick, over }: { v: EventView; held: Set<string>; pick: Pick | null; onPick: (p: Pick) => void; over: boolean }) {
+  const { watching, own } = useGD();
+  const theirs = !!watching && !own;
+  const groups = useMemo(() => {
+    const m = new Map<string, Mkt[]>();
+    for (const x of v.markets) { const k = x.type ?? 'other'; if (!m.has(k)) m.set(k, []); m.get(k)!.push(x); }
+    return [...m.entries()].sort((a, b) => typeRank(a[0]) - typeRank(b[0]));
+  }, [v.markets]);
+  const [tab, setTab] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  // A ticket opened from elsewhere (a link from "On your games") shows its market's group. Adjusted
+  // while rendering, when the picked market's kind changes, so a tab tapped afterwards still wins.
+  const pickedType = pick?.kind === 'buy' ? (pick.m.type ?? 'other') : null;
+  const [seenType, setSeenType] = useState(pickedType);
+  if (pickedType !== seenType) { setSeenType(pickedType); if (pickedType) setTab(pickedType); }
+  const active = tab && groups.some(([k]) => k === tab) ? tab : groups[0]?.[0];
+  const list = (groups.find(([k]) => k === active)?.[1] ?? []).slice().sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open') || (a.line ?? 0) - (b.line ?? 0));
+  const shown = all ? list : list.slice(0, 10);
+  if (!groups.length) return <p className="gd-empty">No markets are listed on this game right now.</p>;
+  const winName = (m: Mkt) => (m.type === 'moneyline' && !/^draw$/i.test(m.title) ? `${shortName(marketName(m))} win` : marketName(m));
+  return (
+    <section className="gd-sec" aria-labelledby="mk-h">
+      <div className="gd-sh"><div><span className="sub">{v.markets.length} markets on this game</span><h2 id="mk-h">{over ? 'Results' : 'Pick a side'}</h2></div></div>
+      {groups.length > 1 && (
+        <div className="gd-seg" role="group" aria-label="Market type" style={{ justifySelf: 'start' }}>
+          {groups.slice(0, 8).map(([k, ms]) => <button key={k} type="button" aria-pressed={k === active} title={typeHint(k) ?? undefined} onClick={() => { setTab(k); setAll(false); }}>{typeLabel(k)}{k !== active && <em>{ms.length}</em>}</button>)}
+        </div>
+      )}
+      <div className="gd-card gd-list" style={{ padding: 0 }}>
+        {shown.map((m) => {
+          // A finished game's markets can stay open at the venue until they resolve: no buying there.
+          const open = m.status === 'open' && !over;
+          const won = !open ? settledSide(m) : null;
+          // A book too thin to trust shows no chance and no prices, only that offers are few.
+          const thin = open && isThin(m.price);
+          const ch = thin ? null : chanceOf(m.price);
+          const pct = ch != null && ch < 0.995 ? Math.round(ch * 100) : null;
+          const picked = (yes: boolean) => pick?.kind === 'buy' && pick.m.id === m.id && pick.isYes === yes;
+          return (
+            <div key={m.id} className="gd-mk">
+              <div className="t">
+                <MarketMark m={m} g={v.game} />
+                <span style={{ minWidth: 0 }}>
+                  <b>{winName(m)}</b>
+                  <span>
+                    {held.has(m.id) && <span className="held">{theirs ? 'They bet on this' : 'You bet on this'} · </span>}
+                    {!open ? (won ? 'Settled' : over ? 'Game over · waiting for the result' : 'Closed while it waits for a result')
+                      : pct != null ? <><b>{pct}% chance</b> · open until the result</> : 'Few offers right now'}
+                  </span>
+                </span>
+              </div>
+              {!open ? (won && <span className={`gd-yes${won === 'yes' ? '' : ' no'}`} style={{ alignSelf: 'center' }}>{won === 'yes' ? 'WON' : 'LOST'}</span>) : (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="gd-px" aria-pressed={picked(true)} disabled={!open || thin || m.price.buyYes == null} onClick={() => onPick({ kind: 'buy', m, isYes: true })}>
+                  <small>{/^yes$/i.test(m.yesLabel) ? 'Yes' : 'Buy'}</small><b><Roll text={thin ? '–' : cents(m.price.buyYes)} /></b>
+                </button>
+                {m.noLabel && (
+                  <button type="button" className="gd-px" aria-pressed={picked(false)} disabled={!open || thin || m.price.buyNo == null} onClick={() => onPick({ kind: 'buy', m, isYes: false })}>
+                    <small>{m.noLabel}</small><b><Roll text={thin ? '–' : cents(m.price.buyNo)} /></b>
+                  </button>
+                )}
+              </div>
+              )}
+            </div>
+          );
+        })}
+        {list.length > 10 && <button type="button" className="gd-showall" onClick={() => setAll((a) => !a)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button>}
+      </div>
+    </section>
+  );
+}
+
+/** A phone-width screen, where the ticket is a bottom sheet rather than a panel. */
+const PHONE = '(max-width: 760px)';
+function useIsPhone() {
+  return useSyncExternalStore(
+    (cb) => { const mq = window.matchMedia(PHONE); mq.addEventListener('change', cb); return () => mq.removeEventListener('change', cb); },
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+}
+
+export default function MatchScreen({ id, initial }: { id: string; initial?: EventView | null }) {
+  const { data: v, err } = useEventView(id, initial);
+  const { book, board } = useGD();
+  // The board already knows this game (photo, sides, score): draw its scoreboard at once from that,
+  // so a card tapped on the board lands on the real thing; only the market list waits for the venue.
+  const known = board?.games.find((g) => g.id === id);
+  const top: EventView | null = v ?? (known ? { game: known, markets: [], score: board?.scores[id] ?? null, now: board?.now ?? 0 } : null);
+  const params = useSearchParams();
+  const [pick, setPick] = useState<Pick | null>(null);
+  // Watching plays the match's broadcast in place of the scoreboard (?watch=1 starts it, as the
+  // board's Watch tiles do). Full screen hides the side ticket: the player shows its own.
+  const [watch, setWatch] = useState(() => params.get('watch') === '1');
+  const [full, setFull] = useState(false);
+  const phone = useIsPhone();
+  // While watching, the ticket opens over the video (in full screen everywhere, and beside it on a
+  // computer); on a phone outside full screen it stays the usual bottom sheet.
+  const watching = watch && !!top?.game.stream && !!top?.game.live;
+  // A card tapped on the board morphs into this scoreboard: release the transition once it is drawn.
+  const ready = !!top;
+  useLayoutEffect(() => { if (ready) finishViewNav(); }, [ready]);
+  const overVideo = watching && (full || !phone);
+  // The score feed says the game is over: no new bets anywhere on this page (cashing out still works).
+  const over = isOver(v?.score ?? top?.score);
+  const pickBuy = (p: Pick | null) => setPick(p && p.kind === 'buy' && over ? null : p);
+  const positions = (book?.positions ?? []).filter((p) => p.eventId === id);
+  const held = new Set(positions.map((p) => p.marketId));
+  const sellKey = params.get('sell');
+  useEffect(() => {
+    if (!sellKey || pick) return;
+    const p = positions.find((x) => x.pubkey === sellKey);
+    if (p) setPick({ kind: 'sell', p });
+  }, [sellKey, positions, pick]);
+  // A side tapped on "On your games" arrives as ?m=<market>&side=yes|no: open the ticket on it once,
+  // with the market's live price (the ticket requotes before anything can be signed).
+  const buyKey = params.get('m');
+  const buySide = params.get('side');
+  const [usedBuyKey, setUsedBuyKey] = useState<string | null>(null);
+  if (buyKey && v && usedBuyKey !== buyKey) {
+    setUsedBuyKey(buyKey);
+    const m = v.markets.find((x) => x.id === buyKey);
+    if (m && m.status === 'open' && !isOver(v.score)) setPick({ kind: 'buy', m, isYes: buySide !== 'no' });
+  }
+  // From "Same bet": whose bet this copies, shown on the ticket while that side is picked.
+  const tailed = tailFrom(params.get('from'), params.get('px'));
+  useLockScroll(!!pick && !overVideo);
+  const tail = tailed && pick?.kind === 'buy' && pick.m.id === buyKey && pick.isYes === (buySide !== 'no') ? tailed : null;
+  return (
+    <main className="gd-main" style={{ gap: 28, paddingTop: 24 }}>
+      {err && !top && isGone(err) ? <p className="gd-err">{err}</p> : !top ? <><SkHero board /><SkRows n={3} /></> : !v ? (
+        <>
+          {watching && top.game.stream
+            ? <LivePlayer g={top.game} s={top.score} pick={pick} onPick={pickBuy} showTicket={overVideo} full={full} setFull={setFull} onClose={() => { setFull(false); setWatch(false); }} />
+            : <Scoreboard v={top} onWatch={top.game.stream && top.game.live ? () => setWatch(true) : undefined} />}
+          <SkRows n={3} />
+        </>
+      ) : (
+        <>
+          {watching && v.game.stream
+            ? <LivePlayer g={v.game} s={v.score} pick={pick} onPick={pickBuy} showTicket={overVideo} full={full} setFull={setFull} onClose={() => { setFull(false); setWatch(false); }} />
+            : <Scoreboard v={v} onWatch={v.game.stream && v.game.live ? () => setWatch(true) : undefined} />}
+          <div className="gd-mcols">
+            <div className="gd-mleft">
+              <Mine g={v.game} positions={positions} onSell={(p) => setPick({ kind: 'sell', p })} />
+              <Markets v={v} held={held} pick={pick} onPick={pickBuy} over={over} />
+              <GameCrowd g={v.game} />
+            </div>
+            <aside className="gd-rail">
+              <AskAgent game={v.game} />
+              {pick && !overVideo && <button type="button" className="gd-tk-scrim" aria-label="Close ticket" onClick={() => setPick(null)} />}
+              <div className={`gd-tkwrap${pick && !overVideo ? '' : ' idle'}`}>
+                {pick && !overVideo ? <Ticket pick={pick} g={v.game} tail={tail} over={over} onClose={() => setPick(null)} /> : (
+                  <section className="gd-card gd-ticket">
+                    <div className="k">Order ticket</div>
+                    <h3 style={{ margin: 0 }}>Pick a side to see what it pays.</h3>
+                  </section>
+                )}
+              </div>
+            </aside>
+          </div>
+        </>
+      )}
+    </main>
+  );
+}

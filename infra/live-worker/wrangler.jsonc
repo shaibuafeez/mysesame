@@ -1,0 +1,13 @@
+// Sesame live rooms. Deploy: npx wrangler deploy (after `npx wrangler login`), then set secrets:
+//   npx wrangler secret put LIVE_KEY                 (same value as LIVE_KEY on the Vercel project)
+//   npx wrangler secret put REALTIME_SFU_APP_ID      (Cloudflare > Realtime > Serverless SFU)
+//   npx wrangler secret put REALTIME_SFU_APP_SECRET
+{
+  "name": "sesame-live",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-02-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "Live" }, { "name": "LOBBY", "class_name": "Lobby" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Live", "Lobby"] }]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Sesame",
+  "short_name": "Sesame",
+  "start_url": "/gameday",
+  "display": "standalone",
+  "background_color": "#F5F3EF",
+  "theme_color": "#F5F3EF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

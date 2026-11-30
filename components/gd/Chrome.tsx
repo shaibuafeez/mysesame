@@ -1,0 +1,218 @@
+'use client';
+
+// The frame around every game-day screen: the header (brand, venue, eligibility, limits, wallet),
+// the floating tab bar on a phone, the limits sheet, and the toast that surfaces a new alert.
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { AccountMenu, AddMoneyHost } from './Account';
+import { SearchButton } from './Search';
+import { SesameLogo } from './Mark';
+import { CatBar } from './Cats';
+import { ThemeToggle } from './Theme';
+import { countryName, DEFAULT_LIMITS, eligibilityBlock, money, type Limits, useLocalHour } from '@/lib/gd/client';
+import { useGD } from './GD';
+
+/** Shown only when something stops betting (blocked region, paused exchange, unknown location).
+ *  When betting is open there is nothing to say, so the header stays quiet. */
+function Eligible() {
+  const { elig, retryElig } = useGD();
+  if (elig.state === 'ok' || elig.state === 'checking') return null;
+  const text = elig.state === 'blocked' ? `Watch only · ${countryName(elig.country)}` : elig.state === 'paused' ? 'Betting paused' : 'Region unknown';
+  return (
+    <button type="button" className={`gd-pill glass xs gd-elig off`} title={eligibilityBlock(elig) ?? undefined} aria-label={text} onClick={retryElig}>
+      <i className="dot" /><span>{text}</span>
+    </button>
+  );
+}
+
+export function Header() {
+  const path = usePathname();
+  return (
+    <header className="gd-h">
+      <div className="gd-h-in">
+        <Link href="/gameday" className="gd-brand" aria-label="Sesame, the board">
+          <SesameLogo size={32} />
+        </Link>
+        <nav className="gd-seg gd-nav" aria-label="Sections">
+          <Link href="/gameday" aria-current={path === '/gameday' ? 'page' : undefined}>Board</Link>
+          <Link href="/gameday/agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}>Agent</Link>
+          <Link href="/gameday/book" aria-current={path === '/gameday/book' ? 'page' : undefined}>Your book</Link>
+          <Link href="/gameday/people" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>People</Link>
+          <Link href="/gameday/trade" aria-current={path === '/gameday/trade' ? 'page' : undefined}>Trade</Link>
+        </nav>
+        <div className="gd-h-r">
+          <SearchButton />
+          <ThemeToggle />
+          <Eligible />
+          <AccountMenu />
+          <AddMoneyHost />
+        </div>
+      </div>
+      <CatBar />
+    </header>
+  );
+}
+
+const I = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+
+/** A phone's floating glass tab bar. Tonight and Live are places on the board. */
+export function TabBar() {
+  const path = usePathname();
+  const [hash, setHash] = useState('');
+  useEffect(() => {
+    const on = () => setHash(window.location.hash);
+    on(); window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const board = path === '/gameday';
+  const h = useLocalHour() ?? 12;
+  const first = h >= 17 || h < 4 ? 'Tonight' : 'Today';
+  // Liquid Glass: the bar compacts while you scroll down into content and returns as soon as you
+  // scroll up or come back near the top.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const on = () => {
+      const y = window.scrollY, dy = y - last;
+      last = y;
+      if (y < 60) setCompact(false);
+      else if (dy > 6) setCompact(true);
+      else if (dy < -6) setCompact(false);
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return (
+    <nav className={`gd-tabs${compact ? ' compact' : ''}`} aria-label="Sesame">
+      <Link href="/gameday#top" aria-label="Today" aria-current={board && (hash === '' || hash === '#top') ? 'page' : undefined} onClick={() => setHash('#top')}>
+        <svg {...I}><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></svg><span className="lb">{first}</span>
+      </Link>
+      <Link href="/gameday#live" aria-label="Live" aria-current={board && hash === '#live' ? 'page' : undefined} onClick={() => setHash('#live')}>
+        <svg {...I}><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14" /></svg><span className="lb">Live</span>
+      </Link>
+      <Link href="/gameday/agent" aria-label="Agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}>
+        <svg {...I}><rect x="4" y="4" width="16" height="16" rx="5" /><path d="M10 10v4M14 10v4" /></svg><span className="lb">Agent</span>
+      </Link>
+      <Link href="/gameday/trade" aria-label="Trade" aria-current={path === '/gameday/trade' ? 'page' : undefined}>
+        <svg {...I}><path d="M3.5 16.5l5-5 4 4 8-8" /><path d="M15 7.5h5.5V13" /></svg><span className="lb">Trade</span>
+      </Link>
+      <Link href="/gameday/book" aria-label="Book" aria-current={path === '/gameday/book' ? 'page' : undefined}>
+        <svg {...I}><path d="M5 4.5h11a3 3 0 013 3v12H8a3 3 0 01-3-3z" /><path d="M5 16.5a3 3 0 013-3h11M9 8.5h6" /></svg><span className="lb">Book</span>
+      </Link>
+      <Link href="/gameday/people" aria-label="People" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>
+        <svg {...I}><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0" /><path d="M16 5.2a3.5 3.5 0 010 6.6M18 14.2a6.5 6.5 0 013.5 5.8" /></svg><span className="lb">People</span>
+      </Link>
+    </nav>
+  );
+}
+
+function Field({ label, hint, value, money: isMoney = true, onChange }: { label: string; hint: string; value: number; money?: boolean; onChange: (n: number) => void }) {
+  const id = `lim-${label.replace(/\W/g, '')}`;
+  return (
+    <div className="gd-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="gd-amt">
+        {isMoney && <span>$</span>}
+        <input id={id} inputMode="numeric" value={Number.isFinite(value) ? String(value) : ''} onChange={(e) => onChange(Number(e.target.value.replace(/[^\d]/g, '')))} />
+      </div>
+      <small>{hint}</small>
+    </div>
+  );
+}
+
+export function LimitsSheet() {
+  const { limitsOpen, setLimitsOpen, limits, setLimits, spent } = useGD();
+  const [d, setD] = useState<Limits>(limits);
+  // The account menu opens this sheet from outside the game-day context tree's props.
+  useEffect(() => {
+    const on = () => setLimitsOpen(true);
+    window.addEventListener('gd:limits', on);
+    return () => window.removeEventListener('gd:limits', on);
+  }, [setLimitsOpen]);
+  useEffect(() => { if (limitsOpen) setD(limits); }, [limitsOpen, limits]);
+  useEffect(() => {
+    if (!limitsOpen) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setLimitsOpen(false); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [limitsOpen, setLimitsOpen]);
+  if (!limitsOpen) return null;
+  const valid = d.perOrder >= 5 && d.perDay >= d.perOrder && d.maxGames >= 1;
+  return (
+    <div className="gd-scrim" onClick={() => setLimitsOpen(false)}>
+      <div className="gd-dialog" role="dialog" aria-modal="true" aria-labelledby="lim-h" onClick={(e) => e.stopPropagation()}>
+        <div>
+          <h2 id="lim-h">Your limits</h2>
+          <p>Your own caps, checked before every bet. A bet over a limit is stopped before you can confirm it. Saved on this device; {money(spent)} used today.</p>
+        </div>
+        <Field label="Per bet" hint="The most one bet can be. The smallest bet is $5." value={d.perOrder} onChange={(n) => setD({ ...d, perOrder: n })} />
+        <Field label="Per day" hint="New bets placed since midnight, across every game." value={d.perDay} onChange={(n) => setD({ ...d, perDay: n })} />
+        <Field label="Games at once" hint="How many different games you can have bets on." value={d.maxGames} money={false} onChange={(n) => setD({ ...d, maxGames: n })} />
+        {!valid && <p className="gd-note err">Per bet must be at least $5, per day at least the per-bet amount, and games at least 1.</p>}
+        <div className="gd-dialog-go">
+          <button type="button" className="gd-pill glass" onClick={() => setD(DEFAULT_LIMITS)}>Defaults</button>
+          <button type="button" className="gd-pill ink" disabled={!valid} onClick={() => { setLimits(d); setLimitsOpen(false); }}>Save limits</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function AlertToast() {
+  const { alerts } = useGD();
+  const [show, setShow] = useState<string | null>(null);
+  const top = alerts[0];
+  useEffect(() => {
+    if (!top || Date.now() - top.at > 15_000) return;
+    setShow(top.text);
+    const t = setTimeout(() => setShow(null), 6000);
+    return () => clearTimeout(t);
+  }, [top]);
+  if (!show) return null;
+  return <div className="gd-toast" role="status"><span className="gd-dot" />{show}</div>;
+}
+
+const FOOT_COLS: { h: string; links: { label: string; href?: string; limits?: boolean }[] }[] = [
+  { h: 'Sesame', links: [{ label: 'Board', href: '/gameday' }, { label: 'Live now', href: '/gameday#live' }, { label: 'Your book', href: '/gameday/book' }, { label: 'Agent', href: '/gameday/agent' }, { label: 'People', href: '/gameday/people' }] },
+  { h: 'Markets', links: [{ label: 'Sports', href: '/gameday' }, { label: 'Esports', href: '/gameday/c/esports' }, { label: 'Politics', href: '/gameday/c/politics' }, { label: 'Crypto', href: '/gameday/c/crypto' }, { label: 'Economy', href: '/gameday/c/economics' }] },
+  { h: 'Company', links: [{ label: 'Terms', href: '/gameday/terms' }, { label: 'Privacy', href: '/gameday/privacy' }, { label: 'Your limits', limits: true }] },
+];
+
+/** The foot of every page: the brand, the way around, who runs it and the house rules. */
+export function Footer() {
+  return (
+    <footer className="gd-ft">
+      <div className="gd-ft-in">
+        <div className="gd-ft-top">
+          <div className="brand">
+            <SesameLogo size={28} />
+            <p>Live sports, real odds, every bet settled on Solana.</p>
+          </div>
+          <nav className="cols" aria-label="Site">
+            {FOOT_COLS.map((c) => (
+              <div key={c.h} className="col">
+                <h2>{c.h}</h2>
+                <ul>
+                  {c.links.map((l) => (
+                    <li key={l.label}>
+                      {l.limits
+                        ? <button type="button" onClick={() => window.dispatchEvent(new Event('gd:limits'))}>{l.label}</button>
+                        : <Link href={l.href!}>{l.label}</Link>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="gd-ft-bot">
+          <span>© 2026 Quill Labs</span>
+          <span className="via">Markets by Polymarket via Jupiter Predict</span>
+        </div>
+        <p className="gd-ft-legal">18+ only. Not available in the US, South Korea and a few other countries. Bet only what you can afford to lose.</p>
+      </div>
+    </footer>
+  );
+}

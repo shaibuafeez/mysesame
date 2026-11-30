@@ -1,0 +1,22 @@
+[toolchain]
+anchor_version = "0.31.1"
+
+[features]
+resolution = false
+skip-lint = false
+
+[programs.localnet]
+sesame_limits = "9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq"
+
+[programs.devnet]
+sesame_limits = "9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq"
+
+[programs.mainnet]
+sesame_limits = "9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq"
+
+[provider]
+cluster = "devnet"
+wallet = ".keys/devnet-deployer.json"
+
+[scripts]
+test = "node ../scripts/limits-test.mjs"

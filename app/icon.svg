@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Sesame: the cave door in "open sesame", shut but for one blade of live light in the crack. -->
+  <defs><clipPath id="a"><path d="M15 59V23A17 17 0 0 1 49 23V59Z" transform="translate(32 32.5) scale(.8) translate(-32 -32.5)"/></clipPath></defs>
+  <rect width="64" height="64" rx="15" fill="#F5F3EF"/>
+  <g clip-path="url(#a)">
+    <path d="M24 0H48V64H24Z" fill="#E8461F"/>
+    <path d="M0 0H34.2L34.9 64H0Z" fill="#121110"/>
+    <path d="M37.3 0H64V64H39.5Z" fill="#121110"/>
+  </g>
+</svg>

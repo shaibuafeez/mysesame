@@ -1,0 +1,20 @@
+# What `vercel deploy` must never upload. The CLI does not read .gitignore, so local-only state is
+# listed here too: the dev agent store (records, a local key), screenshots and browser profiles.
+.data
+.env*
+!.env.example
+.vercel
+.next
+node_modules
+**/node_modules
+coverage
+*.pem
+*.tsbuildinfo
+dart
+deepbookv3
+.playwright-mcp
+spikes/**/*.so
+**/.private-bet-tickets.json
+packages/**/*.key
+
+onchain/

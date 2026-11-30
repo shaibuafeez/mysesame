@@ -1,0 +1,73 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+# ...but DO track the committed template so a fresh clone knows what to set
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Standalone reviewed packages: dependencies, compiled artifacts and agent keys are never source.
+/packages/**/node_modules/
+/packages/**/dist/
+/packages/**/build/
+/packages/**/*.key
+
+# vendored projects + Playwright logs (do not commit)
+/dart
+/deepbookv3
+/.playwright-mcp
+
+# Runtime ledger for the private-bet desk. This was TRACKED and published six tickets mapping
+# three real owner addresses to their positions — the exact mapping the feature exists to hide.
+# It is runtime state, never source.
+services/private-bet-executor/.private-bet-tickets.json
+**/.private-bet-tickets.json
+
+# agent store (dev): records and encrypted agent keys
+.data/
+
+# spikes: installed packages and the dumped Swig program binary (fetch it with `solana program dump`)
+/spikes/**/node_modules/
+/spikes/**/*.so
+**/node_modules/
+
+# Solana program build output and local keys
+onchain/target/
+onchain/.keys/
+onchain/test-ledger/
