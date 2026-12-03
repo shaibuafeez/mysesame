@@ -17,6 +17,8 @@ export const countryOf = (req: Request) => req.headers.get('x-vercel-ip-country'
 export function ok(data: unknown) { return NextResponse.json(data, { headers: noStore }); }
 
 export function fail(e: unknown) {
+  // Anything that is not the venue's own answer is a bug or an outage worth seeing in the logs.
+  if (!(e instanceof VenueError)) console.error('[gd] unexpected error:', e instanceof Error ? e.stack ?? e.message : e);
   const v = e instanceof VenueError ? e : new VenueError('Something went wrong. Nothing was sent.');
   return NextResponse.json({ error: v.message, code: v.code }, { status: v.status, headers: noStore });
 }

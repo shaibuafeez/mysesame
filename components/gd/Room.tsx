@@ -107,7 +107,8 @@ export function LiveFeed() {
   const games = useMemo(() => {
     const list = (board?.games ?? []).filter((g) => g.live && g.winner.length >= 2 && !isOver(board?.scores[g.id]));
     const n = (id: string) => hostsOn(rooms, id).length;
-    const scored = (id: string) => (board?.scores[id]?.left != null ? 1 : 0);
+    // Games in play with a score first; suspended ones after everything that is moving.
+    const scored = (id: string) => { const sc = board?.scores[id]; return !sc ? 1 : /^SUS/i.test(sc.period ?? '') || /suspend/i.test(sc.status ?? '') ? 0 : sc.left != null ? 2 : 1; };
     return list.sort((a, b) => n(b.id) - n(a.id) || scored(b.id) - scored(a.id) || b.volumeUsd - a.volumeUsd);
   }, [board, rooms]);
   const bettors = useMemo(() => {

@@ -70,7 +70,7 @@ async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 15_000,
 // Shared short-lived cache with in-flight de-duplication, so a room full of browsers polling the
 // board costs one venue call per window, well inside the keyless rate limit.
 //
-// The last good answer for each key is kept for ten minutes: when Jupiter is busy or slow, screens
+// The last good answer for each key is kept for an hour: when Jupiter is busy or slow, screens
 // keep showing it (and catch up on the next read) instead of turning into an error.
 const cache = new Map<string, { at: number; p: Promise<unknown> }>();
 const good = new Map<string, { at: number; v: unknown }>();
@@ -99,11 +99,11 @@ function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<
       const v = await load();
       good.set(key, { at: Date.now(), v });
       sharedSet(`fresh:${key}`, v, ttlMs / 1000);
-      sharedSet(`good:${key}`, v, 600);
+      sharedSet(`good:${key}`, v, 3600);
       return v;
     } catch (e) {
       const g = good.get(key);
-      if (g && Date.now() - g.at < 600_000) return g.v as T;
+      if (g && Date.now() - g.at < 3_600_000) return g.v as T;
       const last = await sharedGet<T>(`good:${key}`);
       if (last != null) return last;
       throw e;
@@ -112,7 +112,7 @@ function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<
   cache.set(key, { at: Date.now(), p });
   p.catch(() => { if (cache.get(key)?.p === p) cache.delete(key); });
   if (cache.size > 500) for (const [k, v] of cache) if (Date.now() - v.at > 120_000) cache.delete(k);
-  if (good.size > 800) for (const [k, v] of good) if (Date.now() - v.at > 600_000) good.delete(k);
+  if (good.size > 800) for (const [k, v] of good) if (Date.now() - v.at > 3_600_000) good.delete(k);
   return p;
 }
 
