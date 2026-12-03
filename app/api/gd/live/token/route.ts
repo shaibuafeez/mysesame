@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { ownerOf } from '@/lib/agent/auth';
 import { liveOn, signLiveToken } from '@/lib/live/token';
+import { isHuman } from '@/lib/gd/human';
+import { worldOn } from '@/lib/gd/world';
 import { isAddress, noStore } from '../../_shared';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +16,9 @@ export async function GET(req: Request) {
   if (!isAddress(room)) return NextResponse.json({ error: 'Which room?' }, { status: 400, headers: noStore });
   const who = await ownerOf(req);
   if (!who || who.kind !== 'web') return NextResponse.json({ on: true, token: null, role: 'guest' }, { headers: noStore });
-  const role = who.owner === room ? 'host' : 'viewer';
+  // Hosting your own room needs a verified human once World ID is set up: bots cannot go live.
+  const needHuman = who.owner === room && worldOn() && !(await isHuman(who.owner).catch(() => false));
+  const role = who.owner === room && !needHuman ? 'host' : 'viewer';
   const token = signLiveToken({ r: role, w: who.owner, n: `${who.owner.slice(0, 4)}…${who.owner.slice(-4)}` });
-  return NextResponse.json({ on: true, token, role }, { headers: noStore });
+  return NextResponse.json({ on: true, token, role, needHuman }, { headers: noStore });
 }

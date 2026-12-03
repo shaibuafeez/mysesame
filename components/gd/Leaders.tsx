@@ -11,6 +11,7 @@ import type { Leader, LeaderMetric, LeaderPeriod } from '@/lib/gd/types';
 import { openProfile } from './Crowd';
 import { CountUp } from './parts';
 import Character from './Character';
+import { HumanBadge } from './Human';
 import { PeopleTabs } from './People';
 import { Updating } from './Loading';
 import { nameOf } from '@/lib/gd/people';
@@ -30,7 +31,7 @@ function Podium({ list, metric, me }: { list: Leader[]; metric: LeaderMetric; me
         <button key={l.owner} type="button" className={`gd-card gd-pod p${l.rank}`} onClick={() => openProfile(l.owner)} aria-label={`Rank ${l.rank}, ${nameOf(l.owner)}, ${value(l, metric)}. Opens their record.`}>
           <span className="rk d">{l.rank}</span>
           <Character owner={l.owner} size={l.rank === 1 ? 96 : 76} ring />
-          <b className="nm">{me === l.owner ? 'You' : nameOf(l.owner)}</b>
+          <b className="nm">{me === l.owner ? 'You' : nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b>
           <b className={`v d ${valueTone(l, metric)}`}><CountUp value={metric === 'pnl' ? l.pnlUsd : metric === 'volume' ? l.volumeUsd : (l.winRate ?? 0)} format={(n) => value({ ...l, pnlUsd: n, volumeUsd: n, winRate: n }, metric)} /></b>
           <span className="meta">{l.correct}–{l.wrong} · {rate(l) != null ? `${Math.round(rate(l)! * 100)}% right` : 'no results yet'}</span>
         </button>
@@ -91,7 +92,7 @@ export default function LeadersScreen() {
             {list.slice(3).map((l) => (
               <button key={l.owner} type="button" className={`gd-lead-row${l.owner === address ? ' me' : ''}`} onClick={() => openProfile(l.owner)}>
                 <span className="rk d">{l.rank}</span>
-                <span className="who"><Character owner={l.owner} size={40} /><b>{l.owner === address ? 'You' : nameOf(l.owner)}</b></span>
+                <span className="who"><Character owner={l.owner} size={40} /><b>{l.owner === address ? 'You' : nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b></span>
                 <span className="hide-s rec"><b className="d">{l.correct}–{l.wrong}</b>{rate(l) != null && <span className="gd-bar"><span style={{ width: `${rate(l)! * 100}%`, background: 'var(--ink)' }} /><span style={{ flex: 1, background: 'var(--track)' }} /></span>}</span>
                 <span className="hide-s vol"><span className="gd-vol"><i style={{ width: `${Math.max(2, (l.volumeUsd / maxVol) * 100)}%` }} /></span><small>{compact(l.volumeUsd)}</small></span>
                 <b className={`r v d ${valueTone(l, metric)}`}>{value(l, metric)}</b>

@@ -19,6 +19,10 @@ import Character from './Character';
 import { FollowButton } from './People';
 import Ticket, { type Pick as TicketPick, type Tail } from './Ticket';
 import { SignInButton } from './Account';
+import { HumanBadge } from './Human';
+import { VerifyHuman } from './WorldVerify';
+import { useIsHuman } from '@/lib/gd/humanClient';
+import { worldOnClient } from '@/lib/gd/world';
 import { sides } from './parts';
 
 const Bars = ({ c = 'var(--vm)' }: { c?: string }) => (
@@ -58,7 +62,7 @@ export function LiveNow() {
           <Link key={r.key} href={`/gameday/live/${r.key}`} className="gd-lv-card">
             <span className="face"><Character owner={r.key} size={56} ring /><i className="pill"><Bars c="#fff" />LIVE</i></span>
             <span className="t">
-              <b>{nameOf(r.key)}</b>
+              <b>{nameOf(r.key)}<HumanBadge owner={r.key} size={13} /></b>
               <small>{tidy(r.game?.title ?? r.title ?? 'Live')}</small>
               <small className="meta"><Eye />{r.watching} · {elapsed(now - r.startedAt)}</small>
             </span>
@@ -167,7 +171,7 @@ export function LiveRoom({ room, host }: { room: string; host?: { stream: MediaS
         </div>
         <div className="gd-lv-host">
           <Character owner={room} size={40} />
-          <span className="t"><b>{nameOf(room)}</b>{state.meta?.title && <small>{tidy(state.meta.title)}</small>}</span>
+          <span className="t"><b>{nameOf(room)}<HumanBadge owner={room} /></b>{state.meta?.title && <small>{tidy(state.meta.title)}</small>}</span>
           {!isHost && address !== room && <FollowButton owner={room} small />}
           <button type="button" className="gd-lv-cheer" aria-label="Cheer" onClick={() => send({ t: 'cheer' })}><Heart />{state.cheers || ''}</button>
         </div>
@@ -218,6 +222,9 @@ export function GoLiveScreen() {
   const [camErr, setCamErr] = useState('');
   const params = useSearchParams();
   const pre = params.get('game');
+  // Only real people go live: with World ID set up, verifying comes first (the server enforces it too).
+  const human = useIsHuman(a.address);
+  const needHuman = worldOnClient && !human;
   const [gameId, setGameId] = useState<string>(pre ?? '');
   const [started, setStarted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -260,7 +267,14 @@ export function GoLiveScreen() {
             {!liveGames.length && <span className="gd-note">No games live right now.</span>}
           </div>
         </div>
-        <div className="gd-ag-end"><button type="button" className="gd-ag-cta live" disabled={!gameId || busy} onClick={() => void go()}>{busy ? 'Starting…' : 'Go live'}</button></div>
+        {needHuman && (
+          <div className="gd-lv-human">
+            <b>Only real people go live</b>
+            <p>Verify once with World ID. Everyone watching sees you are a real person, not a bot.</p>
+            <VerifyHuman />
+          </div>
+        )}
+        <div className="gd-ag-end"><button type="button" className="gd-ag-cta live" disabled={!gameId || busy || needHuman} onClick={() => void go()}>{busy ? 'Starting…' : 'Go live'}</button></div>
       </section>
     </main>
   );

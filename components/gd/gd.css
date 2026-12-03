@@ -1953,3 +1953,16 @@ a.gd-fyp:hover { background: var(--card); box-shadow: inset 0 0 0 1px rgba(var(-
 .gd-rm-sides { left: 50%; right: auto; width: min(520px, 100%); transform: translateX(-50%); }
 .gd-gchip.room { background: rgba(255, 91, 52, .9); }
 .gd-sf img { border-radius: 5px; }
+/* Verified human (World ID) */
+.gd-human { display: inline-flex; align-items: center; gap: 4px; flex: none; color: #FFFFFF; --gd-seal-ink: #000; vertical-align: -2px; margin-left: 4px; }
+:root[data-theme="light"] .gd .gd-human { color: #121110; --gd-seal-ink: #FFFFFF; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .gd .gd-human { color: #121110; --gd-seal-ink: #FFFFFF; } }
+.gd-rm .gd-human, .gd-lv-room .gd-human { color: #FFFFFF !important; --gd-seal-ink: #000 !important; }
+.gd-human.lb { height: 22px; padding: 0 8px 0 4px; border-radius: 11px; background: rgba(255, 255, 255, .1); font-size: 12px; font-weight: 700; margin-left: 0; }
+.gd-rm-host .ring .gd-human { position: absolute; right: -3px; top: -3px; margin: 0; padding: 2px; border-radius: 50%; background: #000; }
+.gd-wid { height: 52px; width: 100%; border: 0; border-radius: 26px; background: #FFFFFF; color: #000 !important; display: inline-flex; align-items: center; justify-content: center; gap: 10px; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+.gd-wid:disabled { opacity: .6; }
+:root[data-theme="light"] .gd .gd-wid { background: #121110; color: #FFFFFF !important; }
+.gd-lv-human { display: grid; gap: 10px; padding: 18px; border-radius: 22px; background: var(--card); }
+.gd-lv-human b { font-size: 17px; }
+.gd-lv-human p { margin: 0; color: var(--ink2); font-size: 14px; }
