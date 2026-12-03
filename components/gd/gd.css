@@ -1966,3 +1966,32 @@ a.gd-fyp:hover { background: var(--card); box-shadow: inset 0 0 0 1px rgba(var(-
 .gd-lv-human { display: grid; gap: 10px; padding: 18px; border-radius: 22px; background: var(--card); }
 .gd-lv-human b { font-size: 17px; }
 .gd-lv-human p { margin: 0; color: var(--ink2); font-size: 14px; }
+
+/* Trade: venues (Jupiter, Phoenix order book) */
+.gd-tr-venues { align-self: center; justify-self: center; margin: 2px auto 0; }
+.gd-tr-venues button { display: inline-flex; align-items: baseline; gap: 6px; }
+.gd-tr-venues small { font-size: 11px; font-weight: 600; color: var(--ink3); }
+.gd-tr-venues button[aria-pressed="true"] small { color: inherit; opacity: .7; }
+.gd-tr-venue { margin-left: auto; height: 26px; padding: 0 10px; border-radius: 13px; background: var(--soft); color: var(--ink2); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; }
+.gd-tr-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -4px 0 6px; font-size: 13px; color: var(--ink3); font-weight: 600; }
+.gd-tr-stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.gd-tr-stats b.up { color: var(--up); } .gd-tr-stats b.dn { color: var(--dn); }
+.gd-ob { padding: 14px 16px; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+.gd-ob .hd { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--ink3); padding-bottom: 4px; }
+.gd-ob .side { display: grid; gap: 2px; }
+.gd-ob .lv { position: relative; display: flex; justify-content: space-between; height: 24px; align-items: center; padding: 0 8px; border-radius: 6px; font-size: 13.5px; overflow: hidden; }
+.gd-ob .lv i { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 6px; transition: width 400ms var(--ease-out, ease-out); }
+.gd-ob .lv b, .gd-ob .lv span { position: relative; }
+.gd-ob .asks .lv b { color: var(--dn); } .gd-ob .asks .lv i { background: color-mix(in srgb, var(--dn) 14%, transparent); }
+.gd-ob .bids .lv b { color: var(--up); } .gd-ob .bids .lv i { background: color-mix(in srgb, var(--up) 14%, transparent); }
+.gd-ob .lv span { color: var(--ink2); }
+.gd-ob .mid { display: flex; align-items: baseline; justify-content: space-between; padding: 8px; margin: 2px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.gd-ob .mid b { font-size: 18px; letter-spacing: -.01em; }
+.gd-ob .mid small { font-size: 12px; color: var(--ink3); font-weight: 600; }
+.gd-tr-cash { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.gd-tr-cash span { display: grid; gap: 2px; }
+.gd-tr-cash small { font-size: 12.5px; color: var(--ink3); font-weight: 600; }
+.gd-tr-cash b { font-size: 19px; }
+@media (prefers-reduced-motion: reduce) { .gd-ob .lv i { transition: none; } }
+.gd-tr-venues { justify-self: start; align-self: start; margin: 0; }
+@media (max-width: 760px) { .gd-tr-venues { width: 100%; display: grid; grid-template-columns: 1fr 1fr; } .gd-tr-venues button { justify-content: center; } }
