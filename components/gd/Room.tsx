@@ -19,6 +19,7 @@ import Character from './Character';
 import { Logo, Photo, photoFor, shortName, sideName, sides } from './parts';
 import Ticket, { type Pick as TicketPick, type Tail } from './Ticket';
 import { useLiveList } from './Live';
+import { HumanBadge } from './Human';
 
 // ── small pieces ────────────────────────────────────────────────────────────────────────────────
 
@@ -276,7 +277,7 @@ export function GameRoom({ id }: { id: string }) {
             )}
             {hosts.slice(0, 3).map((h) => (
               <Link key={h.key} href={`/gameday/live/${h.key}`} className="gd-rm-host">
-                <span className="ring"><Character owner={h.key} size={58} /><i>LIVE</i></span><span className="nm">{nameOf(h.key)}</span>
+                <span className="ring"><Character owner={h.key} size={58} /><i>LIVE</i><HumanBadge owner={h.key} size={16} /></span><span className="nm">{nameOf(h.key)}</span>
               </Link>
             ))}
             {hosts.length > 3 && <span className="gd-rm-host more"><span className="ring"><span className="in">+{hosts.length - 3}</span></span><span className="nm">more</span></span>}
@@ -529,7 +530,7 @@ function BetFace({ t, m, g, now, full }: { t: Trade; m: Mkt | null; g: Game; now
   return (
     <>
       <Character owner={t.owner} size={96} ring />
-      <span className="who"><b>{nameOf(t.owner)}</b>{decided >= 3 && <small>Right on {p!.correct} of {decided} bets</small>}</span>
+      <span className="who"><b>{nameOf(t.owner)}<HumanBadge owner={t.owner} /></b>{decided >= 3 && <small>Right on {p!.correct} of {decided} bets</small>}</span>
       <span className="pick">{team && <Logo t={team} size={36} />}<b>{winner && !/^draw$/i.test(pick) && t.isYes ? `${pick} to win` : pick}</b></span>
       {!winner && m && <span className="mk">{m.title}</span>}
       <span className="px">{usd0(t.amountUsd)} at <b>{cents(t.price)}</b> · {since(t.at, now)} ago</span>

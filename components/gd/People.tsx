@@ -11,6 +11,7 @@ import { agoShort, move, tailHref, usd0, nameOf } from '@/lib/gd/people';
 import { usePeople, usePeopleFeed } from '@/lib/gd/peopleClient';
 import type { FeedBet } from '@/lib/gd/types';
 import Character from './Character';
+import { HumanBadge } from './Human';
 import { openProfile } from './Crowd';
 import { LiveNow } from './Live';
 import { Updating } from './Loading';
@@ -53,7 +54,7 @@ export function BetCard({ b, now, compact }: { b: FeedBet; now: number; compact?
     <article className={`gd-pp-bet${compact ? ' compact' : ''}`}>
       <div className="top">
         <button type="button" className="face" aria-label={`Open ${nameOf(b.owner)}`} onClick={() => openProfile(b.owner)}><Character owner={b.owner} size={compact ? 28 : 36} /></button>
-        <span className="who">{nameOf(b.owner)}</span>
+        <span className="who">{nameOf(b.owner)}<HumanBadge owner={b.owner} size={12} /></span>
         <span className="ago">{agoShort(b.at, now)}</span>
       </div>
       <div className="mid">
@@ -114,7 +115,7 @@ function TopSide() {
         {top.map((l) => (
           <div key={l.owner} className="row">
             <button type="button" className="face" aria-label={`Open ${nameOf(l.owner)}`} onClick={() => openProfile(l.owner)}><Character owner={l.owner} size={36} /></button>
-            <span className="t"><b>{nameOf(l.owner)}</b><small className={l.pnlUsd >= 0 ? 'up' : 'dn'}>{l.pnlUsd >= 0 ? '+' : '−'}{usd0(Math.abs(l.pnlUsd))} this week</small></span>
+            <span className="t"><b>{nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b><small className={l.pnlUsd >= 0 ? 'up' : 'dn'}>{l.pnlUsd >= 0 ? '+' : '−'}{usd0(Math.abs(l.pnlUsd))} this week</small></span>
             <FollowButton owner={l.owner} small />
           </div>
         ))}

@@ -20,6 +20,8 @@ import { BetCard, FollowButton } from './People';
 import { usePeopleFeed } from '@/lib/gd/peopleClient';
 import { Updating } from './Loading';
 import { nameOf } from '@/lib/gd/people';
+import { HumanBadge } from './Human';
+import { VerifyHuman } from './WorldVerify';
 
 const PROFILE_EVENT = 'gd:profile';
 /** Opens the profile sheet for any wallet, from anywhere on game day. */
@@ -193,6 +195,8 @@ function ProfileSheet({ owner, onClose }: { owner: string; onClose: () => void }
         <Character owner={owner} size={72} ring />
         <div>
           <b className="d">{you ? 'You' : nameOf(owner)}</b>
+          <HumanBadge owner={owner} label />
+          {you && <VerifyHuman />}
           <button type="button" className="gd-linkish" onClick={() => { void navigator.clipboard?.writeText(owner); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy address'}</button>
         </div>
         {!you && <FollowButton owner={owner} />}
