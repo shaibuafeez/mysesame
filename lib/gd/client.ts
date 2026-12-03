@@ -6,7 +6,7 @@
 
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type {
-  Board, Book, CashOut, CashOutLeg, Crowd, Depth, EventView, ForYou, Game, LeaderMetric, LeaderPeriod, Leaders, Level, Mkt, PnlSeries, Position, Quote, Score, SearchHit, Suggested, Topics, TopicView, WalletRecord,
+  Board, Book, CashOut, CashOutLeg, Chance, Crowd, Depth, EventView, ForYou, Game, LeaderMetric, LeaderPeriod, Leaders, Level, Mkt, PnlSeries, Position, Quote, Score, SearchHit, Suggested, Topics, TopicView, WalletRecord,
 } from './types';
 import { RPC_URL } from '@/lib/sol/config';
 
@@ -97,6 +97,7 @@ export function useForYou(heldGames: string[], followed: string[], ownMarkets: s
 }
 
 // The crowd, records, leaders and depth. Each polls only while its screen is open.
+export const useChance = (eventId: string | null) => usePoll<Chance>(eventId ? `/api/gd/chance?event=${encodeURIComponent(eventId)}` : null, 60_000);
 export const useCrowd = (eventId?: string | null) => usePoll<Crowd>(eventId === undefined ? '/api/gd/crowd' : eventId ? `/api/gd/crowd?event=${encodeURIComponent(eventId)}` : null, 10_000);
 export const useRecord = (owner: string | null) => usePoll<WalletRecord>(owner ? `/api/gd/record?owner=${owner}` : null, 60_000);
 export const usePnl = (owner: string | null) => usePoll<PnlSeries>(owner ? `/api/gd/pnl?owner=${owner}` : null, 120_000);

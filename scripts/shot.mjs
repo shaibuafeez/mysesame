@@ -31,7 +31,7 @@ const send = (method, params = {}) => new Promise((r) => { const n = ++id; pendi
 await send('Runtime.enable');
 // PRE_JS runs before each page's own scripts (for example, to set localStorage).
 if (process.env.PRE_JS) { await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: process.env.PRE_JS }); }
-await send('Emulation.setDeviceMetricsOverride', { width: +W, height: +H, deviceScaleFactor: 1, mobile: +W < 600 });
+await send('Emulation.setDeviceMetricsOverride', { width: +W, height: +H, deviceScaleFactor: Number(process.env.DPR) || 1, mobile: +W < 600 });
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
 // TZ_ID runs the browser in another timezone (for example UTC), to catch server/browser clock mismatches.
 if (process.env.TZ_ID) await send('Emulation.setTimezoneOverride', { timezoneId: process.env.TZ_ID });

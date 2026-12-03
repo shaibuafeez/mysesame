@@ -5,6 +5,7 @@
 // worker (infra/live-worker), the picture through Cloudflare's relay.
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cents, isOver, useEventView, useNow } from '@/lib/gd/client';
 import { useAgent } from '@/lib/gd/agentClient';
@@ -215,9 +216,23 @@ export function GoLiveScreen() {
   const { board } = useGD();
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [camErr, setCamErr] = useState('');
-  const [gameId, setGameId] = useState<string>('');
+  const params = useSearchParams();
+  const pre = params.get('game');
+  const [gameId, setGameId] = useState<string>(pre ?? '');
   const [started, setStarted] = useState(false);
-  const liveGames = useMemo(() => (board?.games ?? []).filter((g) => g.live && g.winner.length >= 2).slice(0, 12), [board]);
+  const [busy, setBusy] = useState(false);
+  // Coming from a game's room, that game is already picked (and listed even if it is not in the top twelve).
+  const liveGames = useMemo(() => {
+    const all = (board?.games ?? []).filter((g) => g.live && g.winner.length >= 2);
+    const top = all.slice(0, 12);
+    const p = pre ? all.find((g) => g.id === pre) : null;
+    return p && !top.includes(p) ? [p, ...top.slice(0, 11)] : top;
+  }, [board, pre]);
+  // One tap: signing in to the room happens on the way, not as a step of its own.
+  const go = async () => {
+    if (!a.token) { setBusy(true); try { await a.signIn(); } catch { setBusy(false); return; } setBusy(false); }
+    setStarted(true);
+  };
 
   const startCam = async () => {
     setCamErr('');
@@ -228,9 +243,7 @@ export function GoLiveScreen() {
 
   if (!liveConfigured) return <main className="gd-main gd-lv-main"><p className="gd-empty">Live rooms are not switched on yet.</p></main>;
   if (!a.address) return <main className="gd-main gd-lv-main"><section className="gd-ag-screen"><div className="gd-ag-hello"><h1>Go live</h1></div><div className="gd-ag-end"><SignInButton label="Sign in" className="gd-ag-cta" /></div></section></main>;
-  if (!a.token) return <main className="gd-main gd-lv-main"><section className="gd-ag-screen"><div className="gd-ag-hello"><h1>Go live</h1></div><div className="gd-ag-end"><button type="button" className="gd-ag-cta" onClick={() => void a.signIn().catch(() => {})}>Continue</button></div></section></main>;
-
-  if (started) return <main className="gd-main gd-lv-main"><Studio room={a.address} token={a.token} stream={stream} gameId={gameId} game={tidy(liveGames.find((g) => g.id === gameId)?.title ?? '')} /></main>;
+  if (started && a.token) return <main className="gd-main gd-lv-main"><Studio room={a.address} token={a.token} stream={stream} gameId={gameId} game={tidy(liveGames.find((g) => g.id === gameId)?.title ?? '')} /></main>;
 
   return (
     <main className="gd-main gd-lv-main">
@@ -247,7 +260,7 @@ export function GoLiveScreen() {
             {!liveGames.length && <span className="gd-note">No games live right now.</span>}
           </div>
         </div>
-        <div className="gd-ag-end"><button type="button" className="gd-ag-cta" disabled={!gameId} onClick={() => setStarted(true)}>Go live</button></div>
+        <div className="gd-ag-end"><button type="button" className="gd-ag-cta live" disabled={!gameId || busy} onClick={() => void go()}>{busy ? 'Starting…' : 'Go live'}</button></div>
       </section>
     </main>
   );

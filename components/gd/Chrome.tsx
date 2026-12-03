@@ -37,6 +37,7 @@ export function Header() {
         </Link>
         <nav className="gd-seg gd-nav" aria-label="Sections">
           <Link href="/gameday" aria-current={path === '/gameday' ? 'page' : undefined}>Board</Link>
+          <Link href="/gameday/live" aria-current={path === '/gameday/live' || path.startsWith('/gameday/room') ? 'page' : undefined}>Live</Link>
           <Link href="/gameday/agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}>Agent</Link>
           <Link href="/gameday/book" aria-current={path === '/gameday/book' ? 'page' : undefined}>Your book</Link>
           <Link href="/gameday/people" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>People</Link>
@@ -89,7 +90,7 @@ export function TabBar() {
       <Link href="/gameday#top" aria-label="Today" aria-current={board && (hash === '' || hash === '#top') ? 'page' : undefined} onClick={() => setHash('#top')}>
         <svg {...I}><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></svg><span className="lb">{first}</span>
       </Link>
-      <Link href="/gameday#live" aria-label="Live" aria-current={board && hash === '#live' ? 'page' : undefined} onClick={() => setHash('#live')}>
+      <Link href="/gameday/live" aria-label="Live" aria-current={path === '/gameday/live' || path.startsWith('/gameday/room') ? 'page' : undefined}>
         <svg {...I}><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14" /></svg><span className="lb">Live</span>
       </Link>
       <Link href="/gameday/agent" aria-label="Agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}>
