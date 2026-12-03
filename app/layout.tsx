@@ -20,7 +20,7 @@ const jetbrainsMono = localFont({ src: './fonts/jetbrains-mono-latin.woff2', var
 const notoSerifJP = localFont({ src: './fonts/noto-serif-jp-latin.woff2', variable: '--font-noto-serif-jp', weight: '200 900', display: 'swap', preload: false });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://sesame-ecru.vercel.app'),
+  metadataBase: new URL('https://mysesame.app'),
   title: 'Sesame · bet on live sports',
   description: 'Live games, real odds. Sign in with email, Google or Apple.',
   openGraph: {
