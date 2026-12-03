@@ -223,3 +223,7 @@ export interface Topic {
 }
 export interface Topics { category: TopicCat; topics: Topic[]; now: number }
 export interface TopicView { topic: Topic; markets: Mkt[]; now: number }
+
+/** How each side's chance moved through a game: [ms, price] points, from Polymarket's history. */
+export interface ChanceSide { marketId: string; name: string; draw: boolean; points: [number, number][] }
+export interface Chance { eventId: string; kickoff: number | null; sides: ChanceSide[]; now: number }

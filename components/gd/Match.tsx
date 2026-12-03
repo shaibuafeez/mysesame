@@ -47,6 +47,7 @@ function Scoreboard({ v, onWatch }: { v: EventView; onWatch?: () => void }) {
         <span className="gd-gchip">{g.leagueName}</span>
         <span className="gd-gchip">{s?.live && !s.ended && <span className="gd-dot" />}{s ? periodLabel(s) : started ? 'Live' : kickoff(g.beginAt, now)}</span>
         {onWatch && g.stream && <button type="button" className={`gd-gchip watch ${g.stream.kind}`} onClick={onWatch}><PlayGlyph />Watch live</button>}
+        {started && !isOver(s) && <Link href={`/gameday/room/${encodeURIComponent(g.id)}`} className="gd-gchip room"><span className="gd-dot" />Live room</Link>}
         <span className="r"><Star on={follows.has(g.id)} onClick={() => toggleFollow(g.id)} label={g.title} /></span>
       </div>
       <div className="gd-sb gd-white">
