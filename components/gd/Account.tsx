@@ -61,11 +61,48 @@ const A = () => (
 
 // ── signing in ──────────────────────────────────────────────────────────────────────────────────
 
+const WalletGlyph = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h2M3 9.5h13a2 2 0 002-2V6" /></svg>;
+const SOLFLARE = /solflare/i;
+
+/** Solflare, first class. Installed: one tap connects it (with its own icon). On a phone without
+ *  it: Sesame opens inside Solflare's browser, already connected there. On a computer: get it. */
+function SolflareButton({ onDone }: { onDone: () => void }) {
+  const { wallets, connect } = useSolWallet();
+  const w = wallets.find((x) => SOLFLARE.test(x.name)) ?? null;
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const phone = /iphone|ipad|ipod|android/i.test(navigator.userAgent);
+  const go = async () => {
+    setErr('');
+    if (w) {
+      setBusy(true);
+      try { await connect(w); onDone(); }
+      catch (e) {
+        const m = String(e instanceof Error ? e.message : e);
+        setErr(/reject|cancel|denied|declined|closed/i.test(m) ? 'Cancelled in Solflare.' : m === 'timeout' ? 'Solflare did not answer. Open it, unlock it, then try again.' : 'Solflare could not connect. Unlock it and try again.');
+      } finally { setBusy(false); }
+      return;
+    }
+    if (phone) window.location.href = `https://solflare.com/ul/v1/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`;
+    else window.open('https://solflare.com/download', '_blank', 'noopener,noreferrer');
+  };
+  return (
+    <>
+      <button type="button" className="gd-pill glass wide gd-oauth gd-sf" disabled={busy} onClick={() => void go()}>
+        {busy ? <Spin /> : w?.icon ? <img src={w.icon} alt="" width={18} height={18} /> : <WalletGlyph />}
+        {w ? 'Continue with Solflare' : phone ? 'Open in Solflare' : 'Get Solflare'}
+      </button>
+      {err && <p className="gd-note err" role="alert">{err}</p>}
+    </>
+  );
+}
+
 function WalletList({ onDone }: { onDone: () => void }) {
   const { wallets, connect, connecting } = useSolWallet();
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState('');
-  const list = wallets.filter((w) => !/privy/i.test(w.name));
+  // Solflare has its own button above, so it is not listed twice.
+  const list = wallets.filter((w) => !/privy/i.test(w.name) && !SOLFLARE.test(w.name));
   const go = async (w: Wallet) => {
     setErr(''); setBusy(w.name);
     try { await connect(w); onDone(); }
@@ -74,7 +111,7 @@ function WalletList({ onDone }: { onDone: () => void }) {
       setErr(/reject|cancel|denied|declined|closed/i.test(m) ? 'Cancelled in your wallet app.' : m === 'timeout' ? `${w.name} did not answer. Open it, unlock it, then try again.` : `${w.name} could not connect. Unlock it and try again.`);
     } finally { setBusy(null); }
   };
-  if (!list.length) return <p className="gd-note">No wallet app found in this browser. <a href="https://phantom.com" target="_blank" rel="noreferrer">Phantom</a>, <a href="https://backpack.app" target="_blank" rel="noreferrer">Backpack</a> and <a href="https://solflare.com" target="_blank" rel="noreferrer">Solflare</a> all work.</p>;
+  if (!list.length) return <p className="gd-note">No other wallet app found in this browser. <a href="https://phantom.com" target="_blank" rel="noreferrer">Phantom</a> and <a href="https://backpack.app" target="_blank" rel="noreferrer">Backpack</a> work too.</p>;
   return (
     <div className="gd-wl">
       {list.map((w) => (
@@ -171,9 +208,11 @@ function SignInSheet({ onClose }: { onClose: () => void }) {
               <div className="gd-or"><span>or</span></div>
               <button type="button" className="gd-pill glass wide gd-oauth" disabled={!!oauthBusy} onClick={() => void oauth('google')}>{oauthBusy === 'google' ? <Spin /> : <G />}Continue with Google</button>
               <button type="button" className="gd-pill glass wide gd-oauth" disabled={!!oauthBusy} onClick={() => void oauth('apple')}>{oauthBusy === 'apple' ? <Spin /> : <A />}Continue with Apple</button>
+              <SolflareButton onDone={onClose} />
               {err && <p className="gd-note err" role="alert">{err}</p>}
             </>
           )}
+          {!emb && <SolflareButton onDone={onClose} />}
           {emb ? (
             <button type="button" className="gd-si-more" aria-expanded={wallets} onClick={() => setWallets(!wallets)}>
               I already use a crypto wallet <span aria-hidden>{wallets ? '−' : '+'}</span>
