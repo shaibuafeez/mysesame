@@ -18,7 +18,7 @@ import { agoShort, move, usd0 } from '../../lib/gd/people';
 import type { FeedBet, Leaders, PeopleFeed } from '../../lib/gd/types';
 import { getJson, usePoll } from './api';
 import { Character } from './character';
-import { cents, shortAddr } from './format';
+import { odds, shortAddr } from './format';
 import { ease, spring } from './motion';
 import { F, useTheme } from './theme';
 import { tap, Txt } from './ui';
@@ -134,10 +134,10 @@ export function BetCard({ b, now, compact }: { b: FeedBet; now: number; compact?
         <View style={{ flex: compact ? undefined : 1, gap: 3 }}>
           <Txt v="h3" lines={1} style={{ fontSize: compact ? 15.5 : 17 }}>{`${usd0(b.costUsd)} on ${b.pick}`}</Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {b.open && b.sports && <Bars color={t.vm} />}
+            {b.open && b.sports && <Bars color={t.ink} />}
             <Text style={{ ...F.body, fontSize: 13.5, color: t.ink2 }}>
-              {cents(b.price)}{b.now != null && b.open ? ', ' : ''}
-              {b.now != null && b.open && <Text style={{ ...F.bodySemi, color: d > 0 ? t.up : d < 0 ? t.dn : t.ink }}>{`now ${cents(b.now)}`}</Text>}
+              {`odds ${odds(b.price)}`}{b.now != null && b.open ? ', ' : ''}
+              {b.now != null && b.open && <Text style={{ ...F.bodySemi, color: d > 0 ? t.up : d < 0 ? t.dn : t.ink }}>{`now ${odds(b.now)}`}</Text>}
             </Text>
           </View>
           {!compact && <Txt v="small" c="ink3" lines={1}>{b.game}</Txt>}
@@ -202,7 +202,7 @@ export function LiveNowRow({ inset = 18 }: { inset?: number }) {
   return (
     <View style={{ marginTop: 10, gap: 10 }}>
       <View style={{ paddingHorizontal: inset, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-        <Bars color={t.vm} />
+        <Bars color={t.ink} />
         <Txt v="h3" style={{ fontSize: 19 }}>Live now</Txt>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: inset, gap: 10 }}>
@@ -210,9 +210,9 @@ export function LiveNowRow({ inset = 18 }: { inset?: number }) {
           <Pressable key={r.key} onPress={() => { tap(); router.push({ pathname: '/live/[key]', params: { key: r.key } }); }}
             style={({ pressed }) => ({ width: 250, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: t.card, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
             <View>
-              <View style={{ borderRadius: 30, borderWidth: 2.5, borderColor: t.vm }}><Character owner={r.key} size={52} /></View>
-              <View style={{ position: 'absolute', bottom: -6, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, height: 16, borderRadius: 8, backgroundColor: t.vm }}>
-                <Text style={{ ...F.bodyBold, fontSize: 9.5, color: '#FFFFFF', letterSpacing: 0.4 }}>LIVE</Text>
+              <View style={{ borderRadius: 30, borderWidth: 2.5, borderColor: t.ink }}><Character owner={r.key} size={52} /></View>
+              <View style={{ position: 'absolute', bottom: -6, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, height: 16, borderRadius: 8, backgroundColor: t.ink }}>
+                <Text style={{ ...F.bodyBold, fontSize: 9.5, color: t.onInk, letterSpacing: 0.4 }}>LIVE</Text>
               </View>
             </View>
             <View style={{ flex: 1, gap: 2 }}>

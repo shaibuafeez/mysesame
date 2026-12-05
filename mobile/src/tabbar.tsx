@@ -1,5 +1,5 @@
 // The tab bar: a frosted capsule floating above the content. An ink pill springs to the tab you
-// pick; the Live tab breathes a vermilion dot while games are in play. Like iOS 26's Liquid Glass
+// pick; the Live tab breathes a small ink dot while games are in play. Like iOS 26's Liquid Glass
 // bars, it narrows and drops its labels while you scroll down into content and comes back as you
 // scroll up or change tab (src/barScroll.ts drives it).
 
@@ -15,8 +15,8 @@ import { barCompact, spring } from './motion';
 import { F, useTheme } from './theme';
 import { Dot, Icon, tap } from './ui';
 
-const ICON: Record<string, 'home' | 'grid' | 'agent' | 'book' | 'people'> = { index: 'home', markets: 'grid', agent: 'agent', book: 'book', leaders: 'people' };
-const LABEL: Record<string, string> = { index: 'Live', markets: 'Markets', agent: 'Agent', book: 'Book', leaders: 'People' };
+const ICON: Record<string, 'home' | 'grid' | 'agent' | 'trade' | 'book' | 'people'> = { index: 'home', markets: 'grid', agent: 'agent', trade: 'trade', book: 'book', leaders: 'people' };
+const LABEL: Record<string, string> = { index: 'Live', markets: 'Markets', agent: 'Agent', trade: 'Trade', book: 'Book', leaders: 'People' };
 const INSET = 54; // how far each side draws in when compact
 
 export function TabBar({ state, navigation }: BottomTabBarProps) {

@@ -32,7 +32,7 @@ const V: Record<Variant, TextStyle> = {
   num: { ...F.display, fontSize: 18, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
   numL: { ...F.display, fontSize: 30, letterSpacing: -1, fontVariant: ['tabular-nums'] },
 };
-type Tint = 'ink' | 'ink2' | 'ink3' | 'ink4' | 'up' | 'dn' | 'vm' | 'onInk' | 'white';
+type Tint = 'ink' | 'ink2' | 'ink3' | 'ink4' | 'up' | 'dn' | 'onInk' | 'white';
 
 export function Txt({ v = 'body', c = 'ink', style, lines, children }: { v?: Variant; c?: Tint; style?: TextStyle | TextStyle[]; lines?: number; children: ReactNode }) {
   const t = useTheme();
@@ -88,10 +88,10 @@ export function Seg<T extends string>({ items, value, onChange, counts }: { item
 }
 
 /** Live: three thin bars rising and falling, like a "now playing" signal (no pulsing dot). White
- *  over photos and video, vermilion on paper. Still bars when the phone asks for reduced motion. */
+ *  over photos and video, ink on paper. Still bars when the phone asks for reduced motion. */
 export function Dot({ size = 10, color }: { size?: number; color?: string }) {
   const t = useTheme();
-  const c = color ?? t.vm;
+  const c = color ?? t.ink;
   const reduce = useReducedMotion();
   const p = useSharedValue(0);
   useEffect(() => { if (!reduce) p.value = withRepeat(withTiming(1, { duration: 1200, easing: Easing.linear }), -1, false); }, [p, reduce]);
@@ -154,7 +154,7 @@ export function TeamLogo({ t: team, size = 30 }: { t: Team; size?: number }) {
   );
 }
 
-/** Sesame's mark: the arched door of the cave, shut but for one blade of vermilion light. */
+/** Sesame's mark: the arched door of the cave, open a crack. */
 export function SesameMark({ size = 30, light }: { size?: number; light?: boolean }) {
   const t = useTheme();
   const door = light ? '#F5F3EF' : t.ink;
@@ -162,7 +162,6 @@ export function SesameMark({ size = 30, light }: { size?: number; light?: boolea
     <Svg width={Math.round((size * 36) / 55)} height={size} viewBox="14 5 36 55">
       <Defs><ClipPath id="arch"><Path d="M15 59V23A17 17 0 0 1 49 23V59Z" /></ClipPath></Defs>
       <G clipPath="url(#arch)">
-        <Path d="M30 0H50V64H30Z" fill="#E8461F" />
         <Path d="M0 0H34.8L35.6 64H0Z" fill={door} />
         <Path d="M38.6 0H64V64H41.4Z" fill={door} />
       </G>
@@ -226,15 +225,16 @@ export function OddsBar({ parts, height = 6, onDark }: { parts: { pct: number | 
 
 // ── icons ───────────────────────────────────────────────────────────────────────────────────────
 
-type IconName = 'back' | 'play' | 'close' | 'expand' | 'shrink' | 'home' | 'grid' | 'agent' | 'book' | 'trophy' | 'people' | 'chev' | 'search';
+type IconName = 'back' | 'play' | 'close' | 'check' | 'expand' | 'shrink' | 'home' | 'grid' | 'agent' | 'trade' | 'book' | 'trophy' | 'people' | 'chev' | 'search';
 const P: Record<IconName, string> = {
-  back: 'M15 6l-6 6 6 6', chev: 'M9 6l6 6-6 6', close: 'M6 6l12 12M18 6L6 18',
+  back: 'M15 6l-6 6 6 6', chev: 'M9 6l6 6-6 6', close: 'M6 6l12 12M18 6L6 18', check: 'M5 12.5l4.5 4.5L19 7.5',
   expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', shrink: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
   play: 'M7 4.5v15l12.5-7.5z',
   home: 'M4 10.5L12 4l8 6.5V20h-5.5v-5.5h-5V20H4z',
   grid: 'M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z',
   agent: 'M9 4h6a5 5 0 015 5v6a5 5 0 01-5 5H9a5 5 0 01-5-5V9a5 5 0 015-5zM10 10v4M14 10v4',
   book: 'M5 4.5h11a3 3 0 013 3v12H8a3 3 0 01-3-3zM5 16.5a3 3 0 013-3h11M9 8.5h6',
+  trade: 'M3.5 16.5l5.5-5.5 4 4 7.5-7.5M14.5 7.5h6v6',
   trophy: 'M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8.5 20h7M10 17h4',
   search: 'M11 4.5a6.5 6.5 0 110 13 6.5 6.5 0 010-13zM16 16l4.5 4.5',
   people: 'M9 5a3.5 3.5 0 110 7 3.5 3.5 0 010-7zM2.5 20a6.5 6.5 0 0113 0M16 5.2a3.5 3.5 0 010 6.6M18 14.2a6.5 6.5 0 013.5 5.8',

@@ -1,4 +1,4 @@
-// While a screen loads: Sesame's door easing ajar and shut, the vermilion light widening as it
+// While a screen loads: Sesame's door easing ajar and shut, the crack widening as it
 // opens, over softly pulsing outlines of the cards about to arrive.
 
 import { useEffect } from 'react';
@@ -27,14 +27,13 @@ export function DoorLoader({ size = 56 }: { size?: number }) {
     <View accessibilityRole="progressbar" accessibilityLabel="Loading" style={{ width: size * 1.8, height: size * 1.8, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={[{ position: 'absolute', width: size * 1.8, height: size * 1.8 }, glow]}>
         <Svg width="100%" height="100%" viewBox="0 0 100 100">
-          <Defs><RadialGradient id="doorglow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor="#E8461F" stopOpacity="0.38" /><Stop offset="1" stopColor="#E8461F" stopOpacity="0" /></RadialGradient></Defs>
+          <Defs><RadialGradient id="doorglow" cx="50%" cy="50%" r="50%"><Stop offset="0" stopColor={t.ink} stopOpacity="0.14" /><Stop offset="1" stopColor={t.ink} stopOpacity="0" /></RadialGradient></Defs>
           <Circle cx="50" cy="50" r="50" fill="url(#doorglow)" />
         </Svg>
       </Animated.View>
       <Svg width={Math.round((size * 36) / 55)} height={size} viewBox="14 5 36 55">
         <Defs><ClipPath id="loadarch"><Path d="M15 59V23A17 17 0 0 1 49 23V59Z" /></ClipPath></Defs>
         <G clipPath="url(#loadarch)">
-          <Path d="M30 0H64V64H30Z" fill="#E8461F" />
           <Path d="M0 0H34.8L35.6 64H0Z" fill={t.ink} />
           <APath animatedProps={leaf} fill={t.ink} />
         </G>

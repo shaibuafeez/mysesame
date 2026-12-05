@@ -1,12 +1,19 @@
-// How Sesame writes prices, money, times and names: the same rules as the website (lib/gd/client.ts
+// How Sesame writes odds, money, times and names: the same rules as the website (lib/gd/client.ts
 // and components/gd/parts.tsx), so a game reads identically on the phone and on the web.
 
 import type { Game, Mkt, Position, Score, Team } from '../../lib/gd/types';
 
-export const money = (n: number | null | undefined, dp = 2) => (n == null ? '–' : `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}`);
-export const signed = (n: number | null | undefined) => (n == null ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-export const cents = (p: number | null | undefined) => (p == null ? '–' : p >= 0.995 ? '99¢+' : p < 0.01 ? '<1¢' : `${Math.round(p * 100)}¢`);
-export const pct = (x: number | null | undefined) => (x == null ? '–' : x < 0.01 ? '<1%' : x > 0.99 ? '>99%' : `${Math.round(x * 100)}%`);
+export const money = (n: number | null | undefined, dp = 2) => (n == null ? '-' : `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}`);
+export const signed = (n: number | null | undefined) => (n == null ? '-' : `${n > 0 ? '+' : n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+// Odds, the way sportsbooks write them (a 62¢ price is 1.61): the website's own formatter.
+export { oddsText as odds } from '../../lib/gd/odds';
+import { oddsText } from '../../lib/gd/odds';
+/** What cashing out pays right now, at the best offer (fees come off in the quote). */
+export const cashOutUsd = (p: Pick<Position, 'contracts' | 'sellPrice'>) => (p.sellPrice != null && p.contracts > 0 ? p.contracts * p.sellPrice : null);
+/** A held bet in a sportsbook's words: "Staked $10.00 at 2.44 · returns $24.39 if right". */
+export const betLine = (p: Pick<Position, 'costUsd' | 'avgPrice' | 'payoutUsd'>) =>
+  `Staked ${money(p.costUsd)}${p.avgPrice ? ` at ${oddsText(p.avgPrice)}` : ''} · returns ${money(p.payoutUsd)} if right`;
+export const pct = (x: number | null | undefined) => (x == null ? '-' : x < 0.01 ? '<1%' : x > 0.99 ? '>99%' : `${Math.round(x * 100)}%`);
 
 export function compact(n: number): string {
   const a = Math.abs(n), sgn = n < 0 ? '−' : '';
@@ -16,6 +23,8 @@ export function compact(n: number): string {
   return `${sgn}$${a.toFixed(a >= 100 ? 0 : 2)}`;
 }
 export const signedCompact = (n: number) => `${n > 0 ? '+' : ''}${compact(n)}`;
+/** A count of coins or shares, short: 33k, 1.2M, 31.70. No dollar sign. */
+export const units = (n: number) => compact(n).replace('$', '');
 export const tone = (n: number) => (n > 0.004 ? 'up' : n < -0.004 ? 'dn' : '') as 'up' | 'dn' | '';
 
 export function kickoff(unix: number | null, now: number): string {
