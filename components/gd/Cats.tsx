@@ -1,7 +1,8 @@
 'use client';
 
 // What you can bet on, always in view: one row of categories under the header. Sports is the
-// board; every other category is a page of questions from Jupiter Predict.
+// board and Esports its own board (matches come from Jupiter, which lists what World does not; see
+// lib/gd/venue.ts). Every other category is a page of questions from World. Neither venue has tech.
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -14,7 +15,6 @@ export const CATS = [
   { key: 'crypto', label: 'Crypto', href: '/gameday/c/crypto' },
   { key: 'economics', label: 'Economy', href: '/gameday/c/economics' },
   { key: 'culture', label: 'Culture', href: '/gameday/c/culture' },
-  { key: 'tech', label: 'Tech', href: '/gameday/c/tech' },
   { key: 'finance', label: 'Finance', href: '/gameday/c/finance' },
   { key: 'weather', label: 'Weather', href: '/gameday/c/weather' },
 ] as const;

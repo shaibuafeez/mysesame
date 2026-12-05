@@ -1,8 +1,8 @@
 'use client';
 
-// Sesame's mark: the arched door of the cave in "open sesame", shut but for one blade of light in
-// the crack. The crack sits off-centre, the way a market splits its odds, and the light is the
-// live vermilion used everywhere a game is in play. Hovering the brand opens the door a little.
+// Sesame's mark: the arched door of the cave in "open sesame", open a crack. The crack sits
+// off-centre, the way a market splits its odds, and shows whatever is behind the door. Hovering
+// the brand opens the door a little.
 //
 // Drawn on a 64-unit grid: the arch spans x 15–49 and y 6–59 (door proportions); the crack runs
 // from x 34.8–38.6 at the top to 35.6–41.4 at the floor, so the light widens as it falls.
@@ -18,7 +18,6 @@ export function SesameMark({ size = 32, light = false, className = '' }: { size?
     <svg className={`gd-sesame${light ? ' light' : ''} ${className}`} width={Math.round((size * 36) / 55)} height={size} viewBox="14 5 36 55" aria-hidden focusable="false">
       <defs><clipPath id={`${id}a`}><path d={ARCH} /></clipPath></defs>
       <g clipPath={`url(#${id}a)`}>
-        <path d="M30 0H50V64H30Z" fill="#E8461F" />
         <path className="door" d="M0 0H34.8L35.6 64H0Z" />
         <path className="door leaf" d="M38.6 0H64V64H41.4Z" />
       </g>

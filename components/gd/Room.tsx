@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
-import { cents, isOpen, isOver, money, periodLabel, settledSide, signed, since, useChance, useCrowd, useEventView, useNow, useRecord } from '@/lib/gd/client';
+import { isOpen, isOver, kickoff, money, odds, periodLabel, settledSide, signed, since, useChance, useCrowd, useEventView, useNow, useRecord } from '@/lib/gd/client';
 import type { Chance, Game, Mkt, Position, Score, Team, Trade } from '@/lib/gd/types';
 import { nameOf, usd0 } from '@/lib/gd/people';
 import { useLockScroll } from '@/lib/gd/lockScroll';
@@ -59,7 +59,7 @@ const Check = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" 
 const People = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5a5.5 5.5 0 0111 0" /><circle cx="16.5" cy="9.5" r="2.6" /><path d="M16 14.2a4.6 4.6 0 014.8 5.3" /></svg>;
 
 /** The score, big, between the crests. Tennis shows the set being played. */
-function Scoreline({ g, s, size }: { g: Game; s: Score | null; size: number }) {
+function Scoreline({ g, s, size, idle = 'Live' }: { g: Game; s: Score | null; size: number; idle?: string }) {
   const sets = !!s?.left && /\s/.test(s.left);
   const l = sets ? s!.left!.trim().split(/\s+/).pop() : s?.left;
   const r = sets ? s!.right?.trim().split(/\s+/).pop() : s?.right;
@@ -67,7 +67,7 @@ function Scoreline({ g, s, size }: { g: Game; s: Score | null; size: number }) {
   return (
     <div className="gd-rm-score" style={{ '--sz': `${size}px` } as CSSProperties}>
       <Logo t={g.left} size={Math.round(size * 1.02)} big />
-      <b className={has ? 'n' : 'n pre'} aria-label={has ? `${g.left.name} ${l}, ${g.right.name} ${r}` : undefined}>{has ? <>{l}<i>:</i>{r}</> : 'Live'}</b>
+      <b className={has ? 'n' : 'n pre'} aria-label={has ? `${g.left.name} ${l}, ${g.right.name} ${r}` : undefined}>{has ? <>{l}<i>:</i>{r}</> : idle}</b>
       <Logo t={g.right} size={Math.round(size * 1.02)} big />
     </div>
   );
@@ -79,12 +79,12 @@ function Split({ ss, labels = true }: { ss: Side[]; labels?: boolean }) {
   const lead = leaderOf(ss);
   return (
     <div className="gd-rm-split">
-      <div className="bar" role="img" aria-label={ss.map((x) => `${x.label} ${x.pct ?? '–'}%`).join(', ')}>
+      <div className="bar" role="img" aria-label={ss.map((x) => `${x.label} ${x.pct ?? '-'}%`).join(', ')}>
         {ss.map((x) => <span key={x.m.id} className={x === lead ? 'on' : x.draw ? 'dr' : ''} style={{ width: `${((x.pct ?? 0) / total) * 100}%` }} />)}
       </div>
       {labels && (
         <div className="lb">
-          {ss.map((x) => <span key={x.m.id} className={x === lead ? 'on' : ''}>{x.label} {x.pct != null ? `${x.pct}%` : '–'}</span>)}
+          {ss.map((x) => <span key={x.m.id} className={x === lead ? 'on' : ''}>{x.label} {x.pct != null ? `${x.pct}%` : '-'}</span>)}
         </div>
       )}
     </div>
@@ -173,7 +173,7 @@ function FeedCard({ g, s, i, n, hosts, bettors, next, onNext }: { g: Game; s: Sc
           <div className="who">
             {faces.length > 0 && <span className={`faces${hosts.length ? ' live' : ''}`}>{faces.slice(0, 3).map((o) => <Character key={o} owner={o} size={32} />)}</span>}
             {faces.length > 0 && <b>{hosts.length ? `${hosts.length} live here` : `${faces.length} betting`}</b>}
-            <span className="r">{usd0(g.volumeUsd)} in play</span>
+            <span className="r">{usd0(g.volumeUsd)} traded</span>
           </div>
           <Split ss={ss} />
           {next && (
@@ -252,6 +252,9 @@ export function GameRoom({ id }: { id: string }) {
   const copy = (t: Trade) => { const m = markets.get(t.marketId); if (m) buy(m, t.isYes, { owner: t.owner, price: t.price ?? priceOf(m, t.isYes) ?? 0 }); };
 
   if (!g) return <div className="gd-rm"><div className="gd-rm-col"><div className="gd-rm-stage"><span className="gd-rm-sk" style={{ position: 'absolute', inset: 0, borderRadius: 0 }} /></div></div></div>;
+  // Opened before kickoff (from a link or a game page): the kickoff time, not "Live".
+  const pre = !s && !g.live && g.beginAt != null && g.beginAt * 1000 > now;
+  const ko = pre ? kickoff(g.beginAt, now) : '';
 
   return (
     <div className="gd-rm">
@@ -261,12 +264,12 @@ export function GameRoom({ id }: { id: string }) {
           <div className="gd-rm-bg"><Photo g={g} p={photoFor(g)} /></div>
           <div className="gd-rm-top">
             <Link href="/gameday/live" className="gd-rm-btn" aria-label="Back to live games"><Back /></Link>
-            <span className="gd-rm-chip">{!over && <i className="live" />}{s ? periodLabel(s) : 'Live'}</span>
-            <span className="gd-rm-chip dark r">{watching > 0 ? <><People />{watching} watching</> : <>{usd0(g.volumeUsd)} in play</>}</span>
+            <span className="gd-rm-chip">{!over && !pre && <i className="live" />}{s ? periodLabel(s) : pre ? ko : 'Live'}</span>
+            <span className="gd-rm-chip dark r">{watching > 0 ? <><People />{watching} watching</> : <>{usd0(g.volumeUsd)} traded</>}</span>
             <Link href={`/gameday/${encodeURIComponent(id)}`} className="gd-rm-btn" aria-label="Every market on this game"><List /></Link>
           </div>
           <div className="gd-rm-head">
-            <Scoreline g={g} s={s} size={60} />
+            <Scoreline g={g} s={s} size={60} idle={pre ? ko.slice(ko.lastIndexOf(' ') + 1) : undefined} />
             <span className="names">{sideName(g.left, g.sport)} v {sideName(g.right, g.sport)}</span>
           </div>
           <div className="gd-rm-hosts" aria-label="Live on this game">
@@ -316,7 +319,7 @@ export function GameRoom({ id }: { id: string }) {
             return (
               <button key={x.m.id} type="button" className={x === lead ? 'on' : ''} disabled={over || x.m.status !== 'open' || p == null} onClick={() => buy(x.m, true)}>
                 {x.team && <Logo t={x.team} size={28} />}
-                <span className="t"><small>{x.label}</small><b>{over ? 'Final' : cents(p)}</b></span>
+                <span className="t"><small>{x.label}</small><b>{over ? 'Final' : odds(p)}</b></span>
               </button>
             );
           })}
@@ -533,8 +536,8 @@ function BetFace({ t, m, g, now, full }: { t: Trade; m: Mkt | null; g: Game; now
       <span className="who"><b>{nameOf(t.owner)}<HumanBadge owner={t.owner} /></b>{decided >= 3 && <small>Right on {p!.correct} of {decided} bets</small>}</span>
       <span className="pick">{team && <Logo t={team} size={36} />}<b>{winner && !/^draw$/i.test(pick) && t.isYes ? `${pick} to win` : pick}</b></span>
       {!winner && m && <span className="mk">{m.title}</span>}
-      <span className="px">{usd0(t.amountUsd)} at <b>{cents(t.price)}</b> · {since(t.at, now)} ago</span>
-      {nowPx != null && t.price != null && <span className={`now${nowPx > t.price + 0.004 ? ' up' : nowPx < t.price - 0.004 ? ' dn' : ''}`}>Now {cents(nowPx)}</span>}
+      <span className="px">{usd0(t.amountUsd)} at <b>{odds(t.price)}</b> · {since(t.at, now)} ago</span>
+      {nowPx != null && t.price != null && <span className={`now${nowPx > t.price + 0.004 ? ' up' : nowPx < t.price - 0.004 ? ' dn' : ''}`}>Now {odds(nowPx)}</span>}
     </>
   );
 }
@@ -590,7 +593,7 @@ function MomentView({ m, g, ss, buys, mine, me, onClose, onSell, onBuy }: { m: M
           </>
         ) : (
           <div className="ctl">
-            {x && x.m.price.buyYes != null && x.m.status === 'open' ? <button type="button" className="pri" onClick={() => onBuy(x.m)}><span className="nm">Back {name}</span><b>{cents(x.m.price.buyYes)}</b></button> : <span />}
+            {x && x.m.price.buyYes != null && x.m.status === 'open' ? <button type="button" className="pri" onClick={() => onBuy(x.m)}><span className="nm">Back {name}</span><b>{odds(x.m.price.buyYes)}</b></button> : <span />}
             <button type="button" onClick={() => void share()}><ShareI />{shared ? 'Copied' : 'Share'}</button>
           </div>
         )}

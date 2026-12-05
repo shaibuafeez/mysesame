@@ -55,7 +55,7 @@ A fan with a game on TV and a phone in their hand, not a trader.
 | **For you** | Rows for *your teams*, *your people* and *because you bet*, ranked like X's open-sourced For You feed ([how](#for-you-ranked-like-xs-feed)). |
 | **People** | Follow bettors, see their open bets live, and copy one with *Same bet*. Any wallet's book can be opened read-only. |
 | **Agent** | "Back Arsenal if they go a goal behind." It bets for you while you watch, work or sleep, inside a daily budget and a per-bet cap enforced on chain ([Sesame Limits](#sesame-limits-our-solana-program)). |
-| **Trade** | Long or short SOL, BTC and ETH from the same balance on Jupiter Perps, with a live gliding chart and a boost from 2× to 20×. |
+| **Trade** | Long or short SOL, BTC and ETH from the same balance on Phoenix (its live order book, the default) or Jupiter Perps, with a live gliding chart and a boost from 2× to 20×. |
 
 <p align="center">
   <img src="docs/screens/book.jpg" width="200" alt="Your book: every bet next to its live score" />
@@ -80,11 +80,11 @@ Solana is not a badge here: it carries every dollar and every limit.
 
 | What happens | What Solana does |
 |---|---|
-| **A bet** | Sesame asks Jupiter Predict for an order transaction. The fan's own wallet signs it, Jupiter co-signs, and keepers fill it against Polymarket liquidity. The position is an account on Solana. |
-| **Cash out and collect** | Selling back early and collecting a win are signed Solana transactions, each with a receipt link. |
+| **A bet** | Sesame asks World (world.xyz) for an order transaction. The fan's own wallet signs it, World's Lander sends it, and it fills in that one transaction. The bet is a YES or NO token in the fan's own wallet. |
+| **Cash out and wins** | Selling back early is a signed Solana transaction with a receipt link. Wins are paid to the fan's wallet by themselves, in CASH, World's dollar. |
 | **Speed you can see** | The order sheet times each bet from send to final on Solana and shows it, for example "Final on Solana in 1.2 s", measured on that order. |
 | **Money** | Dollars are USDC in the fan's own embedded wallet. Card and Apple Pay top-ups arrive as USDC, and Ethereum and Base deposits are bridged in. |
-| **Public books** | *People*, the live bets ticker and any read-only book come from Jupiter's public trade feed and on-chain positions, not from our database. |
+| **Public books** | *People*, the live bets ticker and any read-only book come from World's public trade feed and on-chain positions, not from our database. |
 | **Copying a bet live** | A host's bet is announced in the room only once it has been sent and filled, with its transaction. *Same bet* opens the same market side for the viewer, and their own wallet signs it: Sesame never bets for them. |
 | **The agent's limits** | Enforced by **Sesame Limits**, our own Anchor program. It holds the agent's budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. |
 | **Perps** | Jupiter publishes no trading API for perps, so Sesame builds `createIncreasePositionMarketRequest` and `createDecreasePositionMarketRequest` from the program's on-chain IDL. Every derived address was checked against real mainnet requests. |
@@ -139,7 +139,7 @@ flowchart LR
     C[("Runtime cache<br/>last-good data")]
   end
   LIVE["Live rooms<br/>Cloudflare Durable Objects<br/>+ Realtime relay"]
-  JP["Jupiter Predict API<br/>(Polymarket liquidity)"]
+  JP["World API<br/>(world.xyz markets)"]
   PERP["Jupiter Perps program"]
   LIM["Sesame Limits program"]
   SOL[("Solana")]
@@ -179,7 +179,7 @@ node scripts/perps-verify.mjs
 ## Run it locally
 
 ```sh
-cp .env.example .env.local   # Privy app id, Jupiter API key (server only), Solana RPC
+cp .env.example .env.local   # Privy app id, World API key (server only), Solana RPC
 npm install
 npm run dev -- -p 3417       # http://localhost:3417/gameday
 ```
@@ -189,7 +189,7 @@ The iPhone app lives in [`mobile/`](mobile) (Expo). It shares the same server an
 ## Under the hood
 
 - **App:** Next.js 16 (App Router, server-rendered board with a hydration-safe clock) and React 19, on Vercel with Fluid compute, runtime cache and scheduled agent ticks.
-- **Markets:** Jupiter Predict, with Polymarket liquidity. Scores come from the venue's live feed; crests from Polymarket's teams API and ESPN.
+- **Markets:** World (world.xyz), self-custodial prediction markets on Solana. Live scores and chance history come from World's own feeds.
 - **Wallets:** Privy embedded Solana wallets, with Phantom and other wallet apps as an option. A fee keeper tops up the SOL each account needs for network fees from its own dollars.
 - **On chain:** Sesame Limits (Anchor 0.31.1), Swig smart wallets for the agent on mainnet, and Jupiter Perps through its own IDL.
 - **Live rooms:** a Cloudflare Worker with one Durable Object per room (viewers, chat, cheers, bets over WebSockets) and Cloudflare Realtime's relay for the host's camera ([`infra/live-worker`](infra/live-worker)).
@@ -208,11 +208,11 @@ The iPhone app lives in [`mobile/`](mobile) (Expo). It shares the same server an
 
 ## Responsible play
 
-- **Who can use it:** 18+ only. Not available in the US, South Korea or other places Jupiter Predict does not serve; checked on the server.
+- **Who can use it:** 18+ only. Not available in the US, South Korea or any place on World's restricted list; checked on the server and in the app.
 - **Limits:** the fan's own per-bet, per-day and games-at-once limits are checked before every bet.
 - **The agent:** a hard daily budget it cannot exceed, and one tap to pause it or take the money back.
 - **No nudging:** suggestions stop once the day's limit is used.
 
 ---
 
-<p align="center">Built by Quill Labs for the Solana Foundation Perps and Prediction Markets hackathon.<br />Markets by Polymarket via Jupiter Predict.</p>
+<p align="center">Built by Quill Labs for the Solana Foundation Perps and Prediction Markets hackathon.<br />Markets by World.</p>

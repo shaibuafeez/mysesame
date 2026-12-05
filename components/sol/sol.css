@@ -1,7 +1,7 @@
 /* Sesame: the header, the wallet pill and the live round card. Same night stage, cream
-   type and small vermilion marks as the bot; glass pills for controls. */
+   type and small cream marks; glass pills for controls. */
 
-.sol-page { --tb: #000; --tb2: #0F0F0F; --cr: #F2EDE4; --cr2: #ADA597; --cr3: #706A61; --vm: #E8461F; --ok: #5CD69B;
+.sol-page { --tb: #000; --tb2: #0F0F0F; --cr: #F2EDE4; --cr2: #ADA597; --cr3: #706A61; --ok: #5CD69B;
   --edge: rgba(242, 237, 228, .10); --glass: rgba(242, 237, 228, .06);
   min-height: 100svh; background: var(--tb); color: var(--cr); font-family: var(--font-body); }
 
@@ -33,7 +33,7 @@
 .sw-none a { color: #F2EDE4; }
 .sw-err { color: #FF8A66; }
 .bl-connect { margin-top: 28px; }
-.bl-connect .sw-pill { height: 56px; padding: 0 26px; border-radius: 16px; background: var(--vm, #E8461F); color: #FFF6F0; font: 700 16px var(--font-display); letter-spacing: -.01em; box-shadow: 0 18px 40px -18px rgba(232, 70, 31, .7); }
+.bl-connect .sw-pill { height: 56px; padding: 0 26px; border-radius: 16px; background: var(--cr); color: #0A0A0A; font: 700 16px var(--font-display); letter-spacing: -.01em; box-shadow: 0 18px 40px -18px rgba(232, 70, 31, .7); }
 .bl-connect .sw-menu { left: 0; right: auto; }
 .bl-fine-inline { margin: 14px 0 0; font-size: 13px; color: var(--cr3, #77706A); }
 
@@ -46,8 +46,8 @@
 .sr-card.compact { padding: 14px; border-radius: 18px; gap: 10px; }
 .sr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sr-k { display: inline-flex; align-items: center; gap: 7px; font: 700 11.5px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #5E574C; }
-.sr-dot { width: 7px; height: 7px; border-radius: 50%; background: #E8461F; box-shadow: 0 0 0 0 rgba(232, 70, 31, .6); animation: sr-pulse 1.8s ease-out infinite; }
-@keyframes sr-pulse { 0% { box-shadow: 0 0 0 0 rgba(232, 70, 31, .55); } 100% { box-shadow: 0 0 0 10px rgba(232, 70, 31, 0); } }
+.sr-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cr); box-shadow: 0 0 0 0 rgba(242, 237, 228, .6); animation: sr-pulse 1.8s ease-out infinite; }
+@keyframes sr-pulse { 0% { box-shadow: 0 0 0 0 rgba(242, 237, 228, .55); } 100% { box-shadow: 0 0 0 10px rgba(242, 237, 228, 0); } }
 .sr-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(20, 18, 16, .07); }
 .sr-seg button { height: 30px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: #5E574C; font: 600 12.5px var(--font-body); cursor: pointer; }
 .sr-seg button[aria-pressed="true"] { background: #fff; color: #141210; box-shadow: 0 4px 10px -4px rgba(20, 18, 16, .3); }

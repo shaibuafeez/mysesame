@@ -2,12 +2,12 @@
 // price has come down to the line. Placing a bet is two steps:
 //   1. the agent's Swig role moves the stake from the person's Swig wallet into its pocket
 //      (Solana refuses if that would pass the daily allowance or go anywhere else);
-//   2. the pocket places an ordinary Jupiter Predict order and signs it (Jupiter co-signs).
+//   2. the pocket places an ordinary World bet and signs it (World's Lander co-signs).
 // Rules Sesame follows before step 1: per-bet size, sports (checked when the order was made), and
 // stopping for the day after N losses.
 
 import { Keypair, VersionedTransaction } from '@solana/web3.js';
-import { cents, usd } from '@/lib/gd/agent';
+import { oddsWord, usd } from '@/lib/gd/agent';
 import { book, eventView, execute, quoteBuy } from '@/lib/gd/venue';
 import { allAgents, getAgent, logEvent, unseal, updateAgent } from './store';
 import { topUpPocket, WINDOW_MS } from './swig';
@@ -35,7 +35,7 @@ async function lossesToday(pocket: string): Promise<number> {
     const b = await book(pocket);
     const since = Date.now() - WINDOW_MS;
     const ms = (t: number) => (t < 1e12 ? t * 1000 : t);
-    return b.positions.filter((p) => !p.claimable && !p.claimed && !!p.marketResult && ms(p.openedAt) >= since).length;
+    return b.positions.filter((p) => !p.claimable && !p.claimed && !!p.marketResult && p.marketResult !== 'won' && ms(p.openedAt) >= since).length;
   } catch { return 0; }
 }
 
@@ -64,7 +64,7 @@ export async function tickAgent(owner: string, force = false): Promise<void> {
       if (!open) {
         await updateAgent(owner, (r) => {
           const x = r.orders.find((y) => y.id === o.id);
-          if (x?.status === 'waiting') { x.status = 'expired'; logEvent(r, 'cancelled', `Expired: ${x.pick} never got under ${cents(x.below)}`); }
+          if (x?.status === 'waiting') { x.status = 'expired'; logEvent(r, 'cancelled', `Expired: ${x.pick} never reached ${oddsWord(x.below)}`); }
         });
         continue;
       }
@@ -111,7 +111,7 @@ export async function tickAgent(owner: string, force = false): Promise<void> {
         await updateAgent(owner, (r) => {
           const x = r.orders.find((y) => y.id === o.id);
           if (x) { x.status = 'placed'; x.placedAt = Date.now(); x.price = paid; x.signature = signature; }
-          logEvent(r, 'placed', `${usd(o.amount)} on ${o.pick} at ${cents(paid)}`, signature);
+          logEvent(r, 'placed', `${usd(o.amount)} on ${o.pick} at ${oddsWord(paid)}`, signature);
         });
       } catch (e) {
         // The stake is in the pocket; it stays there for the next bet or goes back on Withdraw.

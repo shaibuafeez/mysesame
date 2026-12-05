@@ -132,7 +132,7 @@ function Palette({ onClose }: { onClose: () => void }) {
                       <b>{clean(h)}</b>
                       <span>{h.kind === 'question' ? catName(h.league) : <>{h.live ? <><span className="gd-dot" />Live</> : kickoff(h.beginAt, now)}{h.league ? ` · ${h.league}` : ''}</>}</span>
                     </span>
-                    {ss.length === 2 && ss[0].pct != null && ss[1].pct != null && <span className="odds d">{ss[0].pct}<i>–</i>{ss[1].pct}</span>}
+                    {ss.length === 2 && ss[0].pct != null && ss[1].pct != null && <span className="odds d">{ss[0].pct}<i>-</i>{ss[1].pct}</span>}
                     <svg className="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
                   </button>
                   </Fragment>

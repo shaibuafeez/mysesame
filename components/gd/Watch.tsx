@@ -8,7 +8,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { cents, isOver } from '@/lib/gd/client';
+import { isOver, odds } from '@/lib/gd/client';
 import type { Game, Score } from '@/lib/gd/types';
 import { Photo, photoFor, shortName, sides } from './parts';
 import Ticket, { type Pick } from './Ticket';
@@ -115,7 +115,7 @@ export function LivePlayer({ g, s, pick, onPick, showTicket, full, setFull, onCl
           {ss.map((x) => (
             <button key={x.m.id} type="button" aria-pressed={picked(x.m.id)} disabled={x.m.status !== 'open' || x.m.price.buyYes == null || isOver(s)}
               onClick={() => onPick(picked(x.m.id) ? null : { kind: 'buy', m: x.m, isYes: true })}>
-              <small>{x.draw ? 'Draw' : shortName(x.name)}</small><b className="d"><Roll text={cents(x.m.price.buyYes)} /></b>
+              <small>{x.draw ? 'Draw' : shortName(x.name)}</small><b className="d"><Roll text={odds(x.m.price.buyYes)} /></b>
             </button>
           ))}
         </div>

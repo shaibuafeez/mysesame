@@ -6,6 +6,7 @@ import { AgentToast } from '@/components/gd/Agent';
 import { FollowToast } from '@/components/gd/People';
 import { AgentProvider } from '@/lib/gd/agentClient';
 import { AlertToast, Footer, Header, LimitsSheet, TabBar } from '@/components/gd/Chrome';
+import { DemoBanner } from '@/components/gd/Demo';
 import { ProfileHost } from '@/components/gd/Crowd';
 import { SearchHost } from '@/components/gd/Search';
 import { ViewNavHost } from '@/components/gd/ViewNav';
@@ -35,6 +36,7 @@ export default function GameDayLayout({ children }: { children: ReactNode }) {
         <GameDay>
           <AgentProvider>
           <Header />
+          <DemoBanner />
           {children}
           <Footer />
           <TabBar />

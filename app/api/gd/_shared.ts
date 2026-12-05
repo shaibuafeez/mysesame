@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { VenueError } from '@/lib/gd/venue';
+import { isBlockedPlace } from '@/lib/gd/geo';
 
-// Jupiter Predict refuses US and South Korea IPs, and Vercel's default region is in Virginia.
+// Venues refuse US IPs, and Vercel's default region is in Virginia, so venue routes run in Europe.
 export const EU = ['lhr1', 'fra1', 'cdg1'];
 
 export const noStore = { 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store', 'Vercel-CDN-Cache-Control': 'no-store' };
@@ -9,12 +10,21 @@ export const noStore = { 'Cache-Control': 'private, no-store', 'CDN-Cache-Contro
 export const isAddress = (a: unknown): a is string => typeof a === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 export const isMarketId = (a: unknown): a is string => typeof a === 'string' && /^[A-Za-z0-9_-]{3,100}$/.test(a);
 
-/** Where the venue will not take new orders: Jupiter's own list (US, KR) plus the OFAC-sanctioned
- *  places Polymarket blocks completely. Read from the deploy's edge header; absent in local dev. */
-export const NO_TRADE = new Set(['US', 'KR', 'IR', 'SY', 'CU', 'KP']);
+/** Where bets are refused (lib/gd/geo.ts): World's restricted list plus South Korea. Read from the
+ *  deploy's edge headers; absent in local dev. */
+export { NO_TRADE, NO_PERPS, NO_PHOENIX } from '@/lib/gd/geo';
 export const countryOf = (req: Request) => req.headers.get('x-vercel-ip-country')?.toUpperCase() || null;
+export const regionOf = (req: Request) => req.headers.get('x-vercel-ip-country-region')?.toUpperCase() || null;
+/** Is betting off where this request comes from? */
+export const betsBlocked = (req: Request) => isBlockedPlace(countryOf(req), regionOf(req));
 
-export function ok(data: unknown) { return NextResponse.json(data, { headers: noStore }); }
+/** Venue titles sometimes carry em or en dashes ("Highest Temperature in Toronto \u2014 Dec 4"); Sesame's copy
+ *  uses none. Between numbers a dash reads "to", anywhere else a comma. Tickers, mints and signatures
+ *  never contain these characters, so cleaning the whole reply is safe. */
+const undash = (json: string) => json.replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, '$1 to $2').replace(/\s*[\u2013\u2014]\s*/g, ', ');
+export function ok(data: unknown) {
+  return new NextResponse(undash(JSON.stringify(data)), { headers: { ...noStore, 'content-type': 'application/json' } });
+}
 
 export function fail(e: unknown) {
   // Anything that is not the venue's own answer is a bug or an outage worth seeing in the logs.

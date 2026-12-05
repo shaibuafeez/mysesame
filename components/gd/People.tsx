@@ -6,7 +6,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cents, useLeaders, useNow } from '@/lib/gd/client';
+import { odds, useLeaders, useNow } from '@/lib/gd/client';
 import { agoShort, move, tailHref, usd0, nameOf } from '@/lib/gd/people';
 import { usePeople, usePeopleFeed } from '@/lib/gd/peopleClient';
 import type { FeedBet } from '@/lib/gd/types';
@@ -37,14 +37,14 @@ export function PeopleTabs({ current }: { current: 'following' | 'top' }) {
 }
 
 const Bars = () => (
-  <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden><rect x="0" y="5" width="2.4" height="7" rx="1.2" fill="var(--vm)" /><rect x="4.8" y="1" width="2.4" height="11" rx="1.2" fill="var(--vm)" /><rect x="9.6" y="6.5" width="2.4" height="5.5" rx="1.2" fill="var(--vm)" /></svg>
+  <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden><rect x="0" y="5" width="2.4" height="7" rx="1.2" fill="var(--ink)" /><rect x="4.8" y="1" width="2.4" height="11" rx="1.2" fill="var(--ink)" /><rect x="9.6" y="6.5" width="2.4" height="5.5" rx="1.2" fill="var(--ink)" /></svg>
 );
 
 function Price({ b }: { b: FeedBet }) {
   const d = move(b);
   return (
     <span className="px">
-      {cents(b.price)}{b.now != null && b.open && <>, <b className={d > 0 ? 'up' : d < 0 ? 'dn' : ''}>now {cents(b.now)}</b></>}
+      odds {odds(b.price)}{b.now != null && b.open && <>, <b className={d > 0 ? 'up' : d < 0 ? 'dn' : ''}>now {odds(b.now)}</b></>}
     </span>
   );
 }

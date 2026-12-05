@@ -6,7 +6,7 @@
 // nothing here ranks a side, and nothing is shown for a game the person has not chosen.
 
 import Link from 'next/link';
-import { cents, typeLabel, useForYou, useSuggested } from '@/lib/gd/client';
+import { odds, typeLabel, useForYou, useSuggested } from '@/lib/gd/client';
 import type { ForYouGame, Game, Line, Mkt, Score } from '@/lib/gd/types';
 import { useGD } from './GD';
 import { countdown, leadOf, Logo, Row, statusOf } from './parts';
@@ -35,11 +35,11 @@ const gameName = (g: Game) => g.title.replace(/^[^:]{2,40}:\s+/, '').replace(/\s
 function Price({ g, m, yes, paired }: { g: Game; m: Mkt; yes: boolean; paired: boolean }) {
   const p = yes ? m.price.buyYes : m.price.buyNo;
   const text = sideText(m, yes, paired);
-  // 99¢ and up means nobody is offering that side this second: say so instead of quoting it.
-  if (p == null || p >= 0.985) return <span className="gd-fyp off"><span>{text}</span><small>No price</small></span>;
+  // A price at the top means nobody is offering that side this second: say so instead of quoting it.
+  if (p == null || p >= 0.985) return <span className="gd-fyp off"><span>{text}</span><small>No odds</small></span>;
   return (
-    <Link href={href(g, m, yes)} className="gd-fyp" aria-label={`${text}, ${cents(p)} a share. Opens the order ticket.`}>
-      <span>{text}</span><b className="d">{cents(p)}</b>
+    <Link href={href(g, m, yes)} className="gd-fyp" aria-label={`${text}, odds ${odds(p)}. Opens the bet slip.`}>
+      <span>{text}</span><b className="d">{odds(p)}</b>
     </Link>
   );
 }
@@ -124,7 +124,7 @@ export default function ForYouSection({ heldGames, ownMarkets, now }: { heldGame
       {sugGames.length > 0 && (
         <div className="gd-card gd-list">
           <div className="gd-fy-next">
-            <span className="k">{sug?.source === 'jupiter' ? 'Suggested by Jupiter from your bets' : `More from ${sug?.leagues.slice(0, 2).join(' and ') || 'your leagues'}`}</span>
+            <span className="k">{`More from ${sug?.leagues.slice(0, 2).join(' and ') || 'your leagues'}`}</span>
           </div>
           {sugGames.map((g) => <Row key={g.id} g={g} now={now} />)}
         </div>

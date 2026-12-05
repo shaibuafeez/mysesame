@@ -43,7 +43,7 @@ async function swap(taker: string, direction: 'toSol' | 'toUsdc', amount: number
 async function fresh(address: string): Promise<Balances | null> {
   try {
     const j = await (await fetch(`/api/gd/balance?owner=${address}`, { cache: 'no-store' })).json();
-    return { usdc: Number(j.usdc) || 0, sol: Number(j.sol) || 0, solUsd: null, at: Date.now() };
+    return { usdc: Number(j.usdc) || 0, cash: Number(j.cash) || 0, sol: Number(j.sol) || 0, solUsd: null, at: Date.now() };
   } catch { return null; }
 }
 

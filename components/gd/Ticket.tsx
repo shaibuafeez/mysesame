@@ -11,22 +11,27 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSolWallet } from '@/components/sol/Wallet';
-import { readiness, refreshBalances, SOL_PER_BET, useBalances } from '@/lib/sol/balance';
+import { dollarsOf, readiness, refreshBalances, SOL_PER_BET, useBalances } from '@/lib/sol/balance';
 import { feesCovered } from '@/lib/sol/feeKeeper';
 import { txUrl } from '@/lib/sol/config';
 import {
-  cents, duration, eligibilityBlock, isExpired, limitBlock, money, orderStatus, quoteBuy, quoteSell, sellBlock, sideLabel,
+  cashOutUsd, duration, eligibilityBlock, isExpired, limitBlock, money, orderStatus, quoteBuy, quoteSell, sellBlock, sideLabel,
   signAndExecute, timeToFinal, useNow,
 } from '@/lib/gd/client';
-import { chanceOf, isThin } from '@/lib/gd/odds';
+import { isThin, oddsText } from '@/lib/gd/odds';
+import { upDownSide } from '@/lib/gd/rounds';
 import type { Game, Mkt, Position, Quote } from '@/lib/gd/types';
 import { useGD } from './GD';
 import { Logo } from './parts';
 import Character from './Character';
 import { openAddMoney, SignInButton } from './Account';
+import { Slide } from './Slide';
+import { DemoTicket } from './Demo';
+import { useDemo } from '@/lib/gd/demo';
 import { nameOf } from '@/lib/gd/people';
 
-export type Pick = { kind: 'buy'; m: Mkt; isYes: boolean } | { kind: 'sell'; p: Position };
+/** `label` names the side when the screen knows it better than the market does ("Bitcoin up at 21:40"). */
+export type Pick = { kind: 'buy'; m: Mkt; isYes: boolean; label?: string } | { kind: 'sell'; p: Position };
 /** TypeScript's Pick, renamed here because this file's `Pick` is the ticket's choice. */
 type Pick2<T, K extends keyof T> = { [P in K]: T[P] };
 
@@ -56,7 +61,16 @@ export type Tail = { owner: string; price: number };
 /** A filled buy, for announcing it (a live room tells the people watching). */
 export type Placed = { marketId: string; eventId: string; isYes: boolean; pick: string; usd: number; price: number; signature: string };
 
-export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false }: { pick: Pick; g: Pick2<Game, 'id'> & Partial<Pick2<Game, 'left' | 'right'>>; onClose: () => void; tail?: Tail | null; onPlaced?: (b: Placed) => void; over?: boolean }) {
+type TicketProps = { pick: Pick; g: Pick2<Game, 'id'> & Partial<Pick2<Game, 'left' | 'right'>>; onClose: () => void; tail?: Tail | null; onPlaced?: (b: Placed) => void; over?: boolean };
+
+/** In demo mode a buy opens the practice ticket, which never reaches a venue or a wallet. */
+export default function Ticket(props: TicketProps) {
+  const demo = useDemo();
+  if (demo.on && props.pick.kind === 'buy') return <DemoTicket m={props.pick.m} isYes={props.pick.isYes} label={props.pick.label} g={props.g} onClose={props.onClose} over={props.over} />;
+  return <RealTicket {...props} />;
+}
+
+function RealTicket({ pick, g, onClose, tail, onPlaced, over = false }: TicketProps) {
   const { address, signTransaction, kind, wallet } = useSolWallet();
   const { own, owner, elig, limits, spent, inGames, record, reloadBook, watching } = useGD();
   const now = useNow(1000);
@@ -81,17 +95,15 @@ export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false 
   const isBuy = pick.kind === 'buy';
   const { data: bal } = useBalances(own ? address : null);
   const price = isBuy ? (pick.isYes ? pick.m.price.buyYes : pick.m.price.buyNo) : pick.p.sellPrice;
-  // The chance shown is the market's mid price, the same number the market row shows (the buy price
-  // sits a little above it by the spread and is labelled as a price below).
-  const mid = isBuy && !isThin(pick.m.price) ? chanceOf(pick.m.price) : null;
-  const chance = mid == null || !isBuy ? null : pick.isYes ? mid : 1 - mid;
+  // The odds shown are the buy price's, the same number as the button that opened this ticket.
+  const shownOdds = isBuy && price != null && !isThin(pick.m.price) ? oddsText(price) : null;
   // A finished game takes no new bets, even while its markets wait to resolve at the venue.
   const closed = isBuy && over;
   const base = isBuy ? marketName(pick.m) : '';
   const isWin = isBuy && pick.m.type === 'moneyline' && !/^draw$/i.test(pick.m.title);
   const title = !isBuy ? sideLabel(pick.p)
-    : pick.isYes ? (isWin ? `${base} win` : base)
-      : isWin ? `${base} not to win` : /^draw$/i.test(base) ? 'No draw' : `Not ${base}`;
+    : pick.label ?? upDownSide(pick.m.title, pick.isYes) ?? (pick.isYes ? (isWin ? `${base} win` : base)
+      : isWin ? `${base} not to win` : /^draw$/i.test(base) ? 'No draw' : `Not ${base}`);
 
   // Why the order cannot go ahead, checked in the order a person would want to hear it.
   const block = (() => {
@@ -117,7 +129,7 @@ export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false 
   // little SOL for the network fee and deposit (lib/sol/balance.ts). Unknown balances never block.
   const ready = !own || !address || block ? 'ready' : readiness(bal, isBuy ? amount : 0);
   const fundNote = ready === 'needs-dollars' && bal
-    ? `Your balance is ${money(bal.usdc)}. Add money to bet ${money(amount)}.`
+    ? `Your balance is ${money(dollarsOf(bal))}. Add money to bet ${money(amount)}.`
     : ready === 'needs-fees'
       // Signed-in accounts top up their own fee money from their dollars (lib/sol/feeKeeper.ts).
       ? kind === 'wallet'
@@ -129,12 +141,13 @@ export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false 
   /** What a fresh quote changed, said once, so a price never moves without the person seeing it. */
   const moved = (prev: Quote, next: Quote, why: Why) => {
     const lead = why === 'expired'
-      ? `That price ran out of time${kind === 'wallet' ? ' while your wallet app was open' : ''}, so nothing was sent. Here is a fresh one.`
-      : 'Price updated.';
-    const a = isBuy ? prev.maxPrice : prev.minPrice;
-    const b = isBuy ? next.maxPrice : next.minPrice;
-    const line = a == null || b == null || cents(a) === cents(b) ? 'Same price.'
-      : `${isBuy ? 'Now up to' : 'Now at least'} ${cents(b)}, was ${cents(a)}.`;
+      ? `That quote ran out of time${kind === 'wallet' ? ' while your wallet app was open' : ''}, so nothing was sent. Here is a fresh one.`
+      : isBuy ? 'Odds updated.' : 'Cash out updated.';
+    // A buy is held to its lowest odds (its highest price); a cash out to its lowest amount.
+    const words = (x: Quote) => isBuy ? oddsText(x.maxPrice) : money(x.minPrice != null ? (pick.p.contracts || 0) * x.minPrice : null);
+    const a = words(prev), b = words(next);
+    const line = a === '-' || b === '-' || a === b ? (isBuy ? 'Same odds.' : 'Same amount.')
+      : isBuy ? `Now at least ${b}, were ${a}.` : `Now at least ${b}, was ${a}.`;
     return { text: `${lead} ${line}`, warn: why === 'expired' };
   };
 
@@ -218,24 +231,22 @@ export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false 
 
   const logoTeam = isBuy ? (pick.m.team ?? (g.left && pick.m.title === g.left.name ? g.left : g.right && pick.m.title === g.right.name ? g.right : null)) : null;
   const estimate = isBuy && price && amount >= 5 ? amount / price : null;
-  // What buying both sides would cost above $1: the market's spread, said before any quote.
-  const spread = isBuy && pick.m.price.buyYes != null && pick.m.price.buyNo != null ? Math.max(0, pick.m.price.buyYes + pick.m.price.buyNo - 1) : null;
   return (
     <section className="gd-card gd-ticket" aria-label="Your bet">
       <span className="gd-handle" aria-hidden />
       <div className="gd-tk-head">
         {logoTeam && <Logo t={logoTeam} size={34} />}
         <div style={{ minWidth: 0 }}>
-          <div className="k">{closed ? 'Settled' : isBuy ? `Your bet${chance != null && chance > 0.005 && chance < 0.995 ? ` · ${Math.round(chance * 100)}% chance` : ''}` : 'Sell your bet'}</div>
+          <div className="k">{closed ? 'Settled' : isBuy ? `Your bet${shownOdds ? ` · odds ${shownOdds}` : ''}` : 'Cash out'}</div>
           <h3>{title}</h3>
-          {!isBuy && <p className="sub">You can sell it now for about {money((pick.p.contracts || 0) * (pick.p.sellPrice ?? 0))}.</p>}
+          {!isBuy && <p className="sub">Cash out now for about {money(cashOutUsd(pick.p))}.</p>}
         </div>
         <button type="button" className="gd-x" aria-label="Close ticket" onClick={onClose}>×</button>
       </div>
       {isBuy && tail && (
         <div className="gd-tail">
           <span className="who"><Character owner={tail.owner} size={22} />Same as {nameOf(tail.owner)}</span>
-          <span className="px">They got <b className="d">{cents(tail.price)}</b></span>
+          <span className="px">Their odds <b className="d">{oddsText(tail.price)}</b></span>
         </div>
       )}
 
@@ -247,9 +258,9 @@ export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false 
       ) : phase === 'done' && sig ? (
         <>
           <div className="gd-payout">
-            <span>{/fail|cancel|reject/i.test(status) ? (isBuy ? 'Bet not filled' : 'Sale not filled') : /fill|success|complete/i.test(status) ? (isBuy ? 'Bet placed' : 'Sold') : (isBuy ? 'Bet sent · finishing up' : 'Sale sent · finishing up')}</span>
-            <b>{isBuy ? money(q?.payoutUsd ?? q?.contracts ?? null) : money((pick.p.contracts || 0) * (pick.p.sellPrice ?? 0))}</b>
-            <span>{isBuy ? 'pays if this is right' : 'about what you get back'}</span>
+            <span>{/fail|cancel|reject/i.test(status) ? (isBuy ? 'Bet not filled' : 'Cash out not filled') : /fill|success|complete/i.test(status) ? (isBuy ? 'Bet placed' : 'Cashed out') : (isBuy ? 'Bet sent · finishing up' : 'Cash out sent · finishing up')}</span>
+            <b>{isBuy ? money(q?.payoutUsd ?? q?.contracts ?? null) : money(cashOutUsd(pick.p))}</b>
+            <span>{isBuy ? 'returns if right' : 'about what you get back'}</span>
           </div>
           {finalLine}
           <p className="gd-note">It shows on your board in a few seconds. <a href={txUrl(sig)} target="_blank" rel="noreferrer">Receipt</a></p>
@@ -270,34 +281,28 @@ export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false 
               </div>
               {!q && estimate != null && (
                 <div className="gd-payout">
-                  <span>If this is right, you get about</span>
+                  <span>Returns if right, about</span>
                   <b>{money(estimate)}</b>
                 </div>
               )}
-              {price != null && (
-                <p className="gd-px-why">
-                  Buy price {cents(price)} pays $1 if right.
-                  {spread != null && spread >= 0.01 && <> Includes a {cents(spread)} spread; fees show before you confirm.</>}
-                  {' '}Cash out any time at the live price.
-                </p>
-              )}
+              {price != null && <p className="gd-px-why">Fees show before you confirm. Cash out any time before the result.</p>}
             </>
           )}
 
-          {!isBuy && !q && <p className="gd-px-why">Cashing out sells this bet back now at the current price, before the result.</p>}
+          {!isBuy && !q && <p className="gd-px-why">Cash out takes the live value now, before the result.</p>}
           {q && (
             <div className={`gd-q${phase === 'quoting' ? ' busy' : ''}`} aria-live="polite" aria-busy={phase === 'quoting'}>
               {isBuy ? (
                 <>
                   <div><span>You pay</span><b>{money(q.costUsd ?? amount)}</b></div>
-                  <div><span>Price, at most</span><b>{cents(q.maxPrice)} per $1</b></div>
+                  <div><span>Odds, at least</span><b>{oddsText(q.maxPrice)}</b></div>
                   <div><span>Fees</span><b>{money(q.feeUsd)}</b></div>
-                  <div><span>Pays if right</span><b>{money(q.payoutUsd ?? q.contracts)}</b></div>
+                  <div><span>Returns if right</span><b>{money(q.payoutUsd ?? q.contracts)}</b></div>
                 </>
               ) : (
                 <>
-                  <div><span>You get about</span><b>{money((pick.p.contracts || 0) * (pick.p.sellPrice ?? 0))}</b></div>
-                  <div><span>Price, at least</span><b>{cents(q.minPrice)} per $1</b></div>
+                  <div><span>You get about</span><b>{money(cashOutUsd(pick.p))}</b></div>
+                  <div><span>At least</span><b>{money(q.minPrice != null ? (pick.p.contracts || 0) * q.minPrice : null)}</b></div>
                   <div><span>Fees</span><b>{money(q.feeUsd)}</b></div>
                 </>
               )}
@@ -307,8 +312,8 @@ export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false 
           {simBad && phase !== 'quoting' && <p className="gd-note err">{plain(q!.simulation!.error ?? 'This bet would not go through right now.')} Nothing was sent.</p>}
           {notice && phase !== 'quoting' && <p className={`gd-note ${notice.warn ? 'warn' : 'news'}`} role="status">{notice.text}</p>}
           {q && !simBad && (phase === 'quoting'
-            ? <p className="gd-note">Getting a fresh price…</p>
-            : phase === 'quoted' && stale && <p className="gd-note warn">Price is out of date.</p>)}
+            ? <p className="gd-note">{isBuy ? 'Getting fresh odds…' : 'Getting a fresh cash out…'}</p>
+            : phase === 'quoted' && stale && <p className="gd-note warn">{isBuy ? 'These odds are out of date.' : 'This cash out is out of date.'}</p>)}
           {fundNote && !block && (
             <div className="gd-ready" role="status">
               <p>{fundNote}</p>
@@ -323,17 +328,18 @@ export default function Ticket({ pick, g, onClose, tail, onPlaced, over = false 
 
           {!address && !watching ? <><SignInButton label="Sign in to bet" /><p className="gd-geo">Not available in the US, South Korea and a few other countries.</p></>
             : phase === 'quoting' ? (
-              <button type="button" className="gd-pill ink" disabled>{q ? 'Getting a fresh price…' : 'Getting your price…'}</button>
+              <button type="button" className="gd-pill ink" disabled>{isBuy ? (q ? 'Getting fresh odds…' : 'Getting your odds…') : 'Getting your cash out…'}</button>
             ) : !q || stale || simBad ? (
               <button type="button" className="gd-pill ink" disabled={!!block || !!fundNote || !own} onClick={() => void getQuote('tap')}>
-                {stale || simBad ? 'Get a fresh price' : isBuy ? 'Review bet' : 'Review sale'}
+                {stale || simBad ? (isBuy ? 'Get fresh odds' : 'Get a fresh cash out') : isBuy ? 'Review bet' : 'Review cash out'}
+              </button>
+            ) : phase === 'signing' || phase === 'filling' ? (
+              <button type="button" className="gd-pill ink" disabled>
+                {phase === 'signing' && kind === 'wallet' ? `Approve in ${wallet?.name ?? 'your wallet app'}…` : isBuy ? 'Placing your bet…' : 'Cashing out…'}
               </button>
             ) : (
-              <button type="button" className="gd-pill ink" disabled={!!block || phase === 'signing' || phase === 'filling'} onClick={() => void sign()}>
-                {phase === 'signing' ? (kind === 'wallet' ? `Approve in ${wallet?.name ?? 'your wallet app'}…` : isBuy ? 'Placing your bet…' : 'Selling…')
-                  : phase === 'filling' ? (isBuy ? 'Placing your bet…' : 'Selling…')
-                    : isBuy ? `Place bet · ${money(q.costUsd ?? amount)}` : 'Sell now'}
-              </button>
+              <Slide label={isBuy ? `Slide to bet ${money(q.costUsd ?? amount)}` : 'Slide to cash out'} a11y={isBuy ? `Place bet, ${money(q.costUsd ?? amount)}` : 'Cash out now'}
+                disabled={!!block} onConfirm={() => void sign()} />
             )}
         </>
       )}

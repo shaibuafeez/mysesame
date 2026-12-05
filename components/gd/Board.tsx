@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { useSolWallet } from '@/components/sol/Wallet';
 import { txUrl } from '@/lib/sol/config';
 import { SignInButton } from '@/components/gd/Account';
-import { cents, claim, isOpen, isStale, kickoff, money, positionState, sideLabel, signed, useLocalHour, useNow } from '@/lib/gd/client';
+import { cashOutUsd, claim, isOpen, isStale, kickoff, money, odds, positionState, sideLabel, signed, useLocalHour, useNow } from '@/lib/gd/client';
 import type { Board, Game, Position, Score } from '@/lib/gd/types';
 import { useGD } from './GD';
 import ForYouSection from './ForYou';
@@ -23,6 +23,7 @@ import { countdown, kindOf, LaterTile, leadOf, LiveTile, Logo, makePicker, Odds,
 import { SesameMark } from './Mark';
 import Character from './Character';
 import { AppleMark } from './payIcons';
+import { TryDemo } from './Demo';
 
 const heroLogo = (t: Game['left']) => (kindOf(t.logo) === 'flag' ? 62 : 88);
 
@@ -95,22 +96,21 @@ function HeroGame({ g, s, ps, now, p }: { g: Game; s?: Score; ps: Position[]; no
       {lead && (
         <div className="gd-sheet gd-stake">
           <div className="line">
-            <span className={`gd-yes${lead.isYes ? '' : ' no'}`}>{lead.isYes ? 'YES' : 'NO'}</span>
-            <b>{sideLabel(lead)}{/^draw$/i.test(lead.marketTitle) ? '' : ' to win'}</b>
-            <span className="meta">Avg. price {cents(lead.avgPrice)}{open.length > 1 ? ` · ${open.length - 1} more bet${open.length > 2 ? 's' : ''} on this game` : ''}</span>
+            <b>{lead.isYes ? `${sideLabel(lead)}${/^draw$/i.test(lead.marketTitle) ? '' : ' to win'}` : sideLabel(lead)}</b>
+            <span className="meta">{lead.avgPrice ? `Odds ${odds(lead.avgPrice)}` : ''}{lead.avgPrice && open.length > 1 ? ' · ' : ''}{open.length > 1 ? `${open.length - 1} more bet${open.length > 2 ? 's' : ''} on this game` : ''}</span>
             {pct != null && <span className="pct"><b>{pct}%</b><span>the market&rsquo;s chance</span></span>}
           </div>
           {pct != null && <div className="gd-bar lg"><span style={{ width: `${pct}%`, background: sideColor }} /><span style={{ flex: 1, background: 'var(--track)' }} /></div>}
           <div className="gd-figs">
-            <div><div className="k" style={{ marginBottom: 4 }}>{open.length > 1 ? 'Total in play' : watching && !own ? 'Put in' : 'You put in'}</div><div className="v">{money(cost)}</div></div>
+            <div><div className="k" style={{ marginBottom: 4 }}>{open.length > 1 ? 'Staked in all' : 'Staked'}</div><div className="v">{money(cost)}</div></div>
             <div><div className="k" style={{ marginBottom: 4 }}>Worth now</div><div className="v">{money(worth)}<small className={pnl > 0.004 ? 'up' : pnl < -0.004 ? 'dn' : ''}>{signed(pnl)}</small></div></div>
-            <div><div className="k" style={{ marginBottom: 4 }}>Pays if right</div><div className="v">{money(pays)}</div></div>
+            <div><div className="k" style={{ marginBottom: 4 }}>Returns if right</div><div className="v">{money(pays)}</div></div>
             <div className="act">
-              {own && lead.sellPrice != null && positionState(lead).tone === 'live' && (
-                <Link href={`/gameday/${g.id}?sell=${lead.pubkey}`} className="gd-pill glass">Sell at {cents(lead.sellPrice)}</Link>
+              {own && cashOutUsd(lead) != null && positionState(lead).tone === 'live' && (
+                <Link href={`/gameday/${g.id}?sell=${lead.pubkey}`} className="gd-pill glass">Cash out {money(cashOutUsd(lead))}</Link>
               )}
               <Link href={`/gameday/${g.id}`} className="gd-pill ink round" aria-label="Open the game">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
               </Link>
             </div>
           </div>
@@ -149,7 +149,7 @@ function ClaimCard({ g, s, p, pic }: { g: Game; s?: Score; p: Position; pic: Pic
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="gd-check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
           <b style={{ fontSize: 15 }}>{own ? 'You called it' : 'Called it'}</b>
-          <span style={{ fontSize: 13, color: 'var(--ink3)' }}>{sideLabel(p)}, bought at {cents(p.avgPrice)}</span>
+          <span style={{ fontSize: 13, color: 'var(--ink3)' }}>{sideLabel(p)}{p.avgPrice ? `, at odds ${odds(p.avgPrice)}` : ''}</span>
         </div>
         <div className="amt d">{money(p.payoutUsd)}</div>
         {own ? <button type="button" className="gd-pill ink" style={{ width: '100%', height: 52 }} disabled={busy} onClick={() => void go()}>{busy ? 'Collecting…' : `Collect ${money(p.payoutUsd)}`}</button>
@@ -170,8 +170,11 @@ function Intro({ href }: { href: string }) {
     <section className="gd-intro" aria-label="About Sesame">
       <button type="button" className="x" aria-label="Dismiss" onClick={close}>×</button>
       <h1 className="d">Bet on live sports.</h1>
-      <p>Pick a side at the market&rsquo;s price, watch the game play out, and cash out whenever you like.</p>
-      <Link href={href} className="gd-pill ink">Watch a live game</Link>
+      <p>Pick a side at the live odds, watch the game play out, and cash out whenever you like.</p>
+      <div className="gd-intro-ctas">
+        <Link href={href} className="gd-pill ink">Watch a live game</Link>
+        <TryDemo className="inline" />
+      </div>
     </section>
   );
 }
@@ -185,7 +188,7 @@ function Featured({ g, s, now, p }: { g: Game; s?: Score; now: number; p: Pic })
       <Link href={`/gameday/${g.id}`} className="gd-stretch" aria-label={`${g.left.name} v ${g.right.name}`} />
       <Photo g={g} p={p} />
       <div className="gd-top" style={{ top: 22, left: 22, right: 22 }}>
-        <span className="gd-gchip">Biggest game on now</span>
+        <span className="gd-gchip">{st.live ? 'Biggest game on now' : 'Biggest game next'}</span>
         <span className="gd-gchip">{st.live && <span className="gd-dot" />}{st.text}</span>
       </div>
       <HeroScore g={g} s={s} now={now} cap={g.leagueName} />
@@ -230,6 +233,7 @@ function ConnectCard({ g, pic }: { g?: Game; pic: Pic }) {
           <span className="marks" aria-hidden><AppleMark size={16} /><GoogleG /><MailMark /></span>
           <span>Sign in to bet</span>
         </SignInButton>
+        <TryDemo />
         <button type="button" className="gd-cc-live" disabled={busy} onClick={() => void seeLive()}>
           <span className="faces" aria-hidden>{FACES.map((f) => <Character key={f} owner={f} size={28} />)}</span>
           <span className="t">{busy ? 'Finding live bets…' : 'See someone\u2019s live bets'}</span>
@@ -279,7 +283,9 @@ function Tonight({ next, now }: { next: Game | null; now: number }) {
 
 // ── the board ───────────────────────────────────────────────────────────────────────────────────
 
-export default function BoardScreen({ initial, intro = false }: { initial?: Board | null; intro?: boolean }) {
+/** The board. With `only` (the Esports tab), one sport's board: its live matches, what is next, and
+ *  your bets on it, without the rest of the home page. */
+export default function BoardScreen({ initial, intro = false, only }: { initial?: Board | null; intro?: boolean; only?: string }) {
   const gd = useGD();
   const { book, owner, own, watching, watch } = gd;
   // The server's copy until the live poll's first answer arrives.
@@ -291,14 +297,14 @@ export default function BoardScreen({ initial, intro = false }: { initial?: Boar
   const [allLater, setAllLater] = useState(false);
   const scores = useMemo(() => ({ ...(board?.scores ?? {}), ...(book?.scores ?? {}) }), [board, book]);
   const positions = book?.positions ?? [];
-  const games = board?.games ?? [];
+  const games = useMemo(() => (board?.games ?? []).filter((g) => !only || g.sport === only), [board, only]);
 
   const byGame = useMemo(() => {
     const m = new Map<string, Position[]>();
     for (const p of positions) if (p.eventId) { if (!m.has(p.eventId)) m.set(p.eventId, []); m.get(p.eventId)!.push(p); }
     return m;
   }, [positions]);
-  const bookGames = book?.games ?? [];
+  const bookGames = (book?.games ?? []).filter((g) => !only || g.sport === only);
   const openGames = bookGames.filter((g) => (byGame.get(g.id) ?? []).some((p) => positionState(p).tone === 'live'))
     .sort((a, b) => Number(!!b.live) - Number(!!a.live) || (a.beginAt ?? 0) - (b.beginAt ?? 0));
   const claimable = positions.filter((p) => p.claimable && !p.claimed).sort((a, b) => b.payoutUsd - a.payoutUsd);
@@ -314,7 +320,9 @@ export default function BoardScreen({ initial, intro = false }: { initial?: Boar
   const liveAll = games.filter((g) => g.live && !scores[g.id]?.ended && !dead(g));
   const inSport = (g: Game) => sport === 'All' || g.sport === sport;
   const live = liveAll.filter(inSport).sort((a, b) => Number(!!fresh(b)) - Number(!!fresh(a)) || b.volumeUsd - a.volumeUsd);
-  const later = games.filter((g) => !g.live && g.beginAt && g.beginAt * 1000 > now && g.beginAt * 1000 - now < 12 * 3600_000).sort((a, b) => (a.beginAt ?? 0) - (b.beginAt ?? 0));
+  // Esports run round the clock but sparsely: their tab looks two days ahead, the home page twelve hours.
+  const ahead = (only ? 48 : 12) * 3600_000;
+  const later = games.filter((g) => !g.live && g.beginAt && g.beginAt * 1000 > now && g.beginAt * 1000 - now < ahead).sort((a, b) => (a.beginAt ?? 0) - (b.beginAt ?? 0));
   const sportsHere = SPORTS.filter((s) => liveAll.some((g) => g.sport === s));
   const featured = [...liveAll].filter(fresh).sort((a, b) => b.volumeUsd - a.volumeUsd)[0] ?? liveAll[0] ?? later[0];
 
@@ -369,21 +377,23 @@ export default function BoardScreen({ initial, intro = false }: { initial?: Boar
         </section>
       )}
 
-      {intro && !owner && <Intro href={featured ? `/gameday/${encodeURIComponent(featured.id)}` : '#live'} />}
-      <Ticker />
+      {!only && <>
+        {intro && !owner && <Intro href={featured ? `/gameday/${encodeURIComponent(featured.id)}` : '#live'} />}
+        <Ticker />
 
-      <AgentStrip />
+        <AgentStrip />
 
-      <LiveNow />
+        <LiveNow />
 
-      <FollowingRow />
+        <FollowingRow />
+      </>}
 
       {boardErr && !board && <Updating />}
 
       <section className={`gd-hero${second ? '' : ' one'}`} aria-label="Your games">
         {hero ? <HeroGame g={hero} s={scores[hero.id]} ps={byGame.get(hero.id) ?? []} now={now} p={heroPic} />
           : featured ? <Featured g={featured} s={scores[featured.id]} now={now} p={heroPic} />
-            : <SkHero />}
+            : only && board ? <p className="gd-empty">No {only.toLowerCase()} matches are on right now. New ones are added as they are scheduled.</p> : <SkHero />}
         {second === 'claim' && claimGame && <ClaimCard g={claimGame} s={scores[claimGame.id]} p={claimable[0]} pic={secondPic} />}
         {second === 'game' && openGames[1] && <HeroGame g={openGames[1]} s={scores[openGames[1].id]} ps={byGame.get(openGames[1].id) ?? []} now={now} p={secondPic} />}
         {second === 'connect' && <ConnectCard g={connectGame} pic={secondPic} />}
@@ -398,9 +408,11 @@ export default function BoardScreen({ initial, intro = false }: { initial?: Boar
         </section>
       )}
 
-      <ForYouSection heldGames={openGames.map((g) => g.id)} ownMarkets={positions.map((p) => p.marketId)} starters={starters} now={now} />
+      {!only && <>
+        <ForYouSection heldGames={openGames.map((g) => g.id)} ownMarkets={positions.map((p) => p.marketId)} starters={starters} now={now} />
 
-      <ForYouFeed now={now} />
+        <ForYouFeed now={now} />
+      </>}
 
       <section className="gd-sec" id="live" aria-labelledby="live-h">
         <div className="gd-sh">
@@ -415,7 +427,7 @@ export default function BoardScreen({ initial, intro = false }: { initial?: Boar
             </div>
           )}
         </div>
-        {!board ? <><SkTiles n={3} /><SkRows n={4} /></> : !live.length ? <p className="gd-empty">{sport === 'All' ? 'Nothing is live this minute. The next games are below.' : `No ${sport.toLowerCase()} is live this minute.`}</p> : (
+        {!board ? <><SkTiles n={3} /><SkRows n={4} /></> : !live.length ? <p className="gd-empty">{only ? (later.length ? 'Nothing is live this minute. The next matches are below.' : 'Nothing is live this minute.') : sport === 'All' ? 'Nothing is live this minute. The next games are below.' : `No ${sport.toLowerCase()} is live this minute.`}</p> : (
           <>
             {liveTiles2.length > 0 && <div className="gd-tiles">{liveTiles2.map((g, i) => <LiveTile key={g.id} g={g} s={scores[g.id]} now={now} p={livePics[i]} />)}</div>}
             {liveRest2.length > 0 && (
@@ -431,12 +443,12 @@ export default function BoardScreen({ initial, intro = false }: { initial?: Boar
         )}
       </section>
 
-      <CrowdFeed />
+      {!only && <CrowdFeed />}
 
       {later.length > 0 && (
         <section className="gd-sec" aria-labelledby="later-h">
           <div className="gd-sh">
-            <div><h2 id="later-h">{when === 'tonight' ? 'Later tonight' : 'Later today'}</h2></div>
+            <div><h2 id="later-h">{only ? 'Coming up' : when === 'tonight' ? 'Later tonight' : 'Later today'}</h2></div>
             {later.length > 3 && <button type="button" className="gd-pill glass sm r" onClick={() => setAllLater((a) => !a)}>{allLater ? 'Show fewer' : `Full schedule · ${later.length}`}</button>}
           </div>
           <div className="gd-tiles">{laterTop.map((g, i) => <LaterTile key={g.id} g={g} now={now} p={laterPics[i]} />)}</div>
@@ -444,7 +456,7 @@ export default function BoardScreen({ initial, intro = false }: { initial?: Boar
         </section>
       )}
 
-      <Tonight next={nextHeld} now={now} />
+      {!only && <Tonight next={nextHeld} now={now} />}
     </main>
   );
 }

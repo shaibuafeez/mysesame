@@ -2,7 +2,7 @@
 
 // Everything that is not a game: politics, crypto, the economy, culture, tech, finance and weather.
 // Each question ("Fed decision in December?") has answers that trade as yes/no markets, so they
-// read like a side of a game: the price is the market's chance, and a share pays $1 if it happens.
+// read like a side of a game: each answer has its odds, and a bet returns stake times odds if it happens.
 // The category page lists the busiest questions; the question page lists every answer with the
 // same order ticket the games use.
 
@@ -11,17 +11,18 @@ import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { tailFrom } from '@/lib/gd/people';
 import { useLockScroll } from '@/lib/gd/lockScroll';
-import { cents, compact, useNow, useTopic, useTopics, displayTz } from '@/lib/gd/client';
+import { compact, odds, useNow, useTopic, useTopics, displayTz } from '@/lib/gd/client';
 import type { Mkt, Topic } from '@/lib/gd/types';
 import { CatIcon, catLabel } from './Cats';
 import { useGD } from './GD';
 import { LaterTile, LiveTile, makePicker } from './parts';
 import Ticket, { type Pick } from './Ticket';
 import { Roll } from './Roll';
+import { RoundsCard } from './Rounds';
 import { SkCards, SkPanel, SkRows, SkTiles, Updating, isGone } from './Loading';
 
 
-const pct = (x: number | null) => (x == null ? '–' : x < 0.01 ? '<1%' : x > 0.99 ? '>99%' : `${Math.round(x * 100)}%`);
+const pct = (x: number | null) => (x == null ? '-' : x < 0.01 ? '<1%' : x > 0.99 ? '>99%' : `${Math.round(x * 100)}%`);
 
 function closes(iso: string | null, now: number): string {
   if (!iso) return 'Open until it settles';
@@ -87,7 +88,9 @@ export function TopicsScreen({ cat }: { cat: string }) {
   const list = data?.category === cat ? data.topics : null;
   return (
     <main className="gd-main" id="top">
+      {cat === 'crypto' && <RoundsCard />}
       {err && !list && <Updating />}
+      {cat === 'crypto' && list && list.length > 0 && <div className="gd-sh gd-qhead"><div><span className="sub">Longer bets on where crypto goes</span><h2>Questions</h2></div></div>}
       {!list ? <SkCards n={6} /> : !list.length ? <p className="gd-empty">Nothing is open in {catLabel(cat).toLowerCase()} right now.</p> : (
         <section className="gd-qgrid" aria-label={`${catLabel(cat)} questions`}>
           {list.map((t, i) => <TopicCard key={t.id} t={t} now={now} big={i < 2} />)}
@@ -126,7 +129,7 @@ export function EsportsScreen() {
   );
 }
 
-/** One question: every answer with its yes and no price, and the order ticket beside them. */
+/** One question: every answer with its yes and no odds, and the bet slip beside them. */
 export function TopicScreen({ id }: { id: string }) {
   const now = useNow(60_000);
   const { data: v, err } = useTopic(id);
@@ -186,7 +189,7 @@ export function TopicScreen({ id }: { id: string }) {
                 return (
                   <div key={m.id} className="gd-mk">
                     <div className="t">
-                      <span className="gd-q-pct d">{open ? pct(m.price.buyYes) : '–'}</span>
+                      <span className="gd-q-pct d">{open ? pct(m.price.buyYes) : '-'}</span>
                       <span style={{ minWidth: 0 }}>
                         <b>{label}</b>
                         {!open && <span>{m.result ? `Settled: ${m.result}` : 'Closed, waiting for a result'}</span>}
@@ -194,10 +197,10 @@ export function TopicScreen({ id }: { id: string }) {
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button type="button" className="gd-px" aria-pressed={picked(m, true)} disabled={!open || m.price.buyYes == null} onClick={() => setPick({ kind: 'buy', m, isYes: true })}>
-                        <small>Yes</small><b><Roll text={cents(m.price.buyYes)} /></b>
+                        <small>Yes</small><b><Roll text={odds(m.price.buyYes)} /></b>
                       </button>
                       <button type="button" className="gd-px" aria-pressed={picked(m, false)} disabled={!open || m.price.buyNo == null} onClick={() => setPick({ kind: 'buy', m, isYes: false })}>
-                        <small>No</small><b><Roll text={cents(m.price.buyNo)} /></b>
+                        <small>No</small><b><Roll text={odds(m.price.buyNo)} /></b>
                       </button>
                     </div>
                   </div>
@@ -221,8 +224,8 @@ export function TopicScreen({ id }: { id: string }) {
           <div className={`gd-tkwrap${pick ? '' : ' idle'}`}>
             {pick ? <Ticket pick={pick} g={{ id: t.id }} tail={tail} onClose={() => setPick(null)} /> : (
               <section className="gd-card gd-ticket">
-                <div className="k">Order ticket</div>
-                <h3 style={{ margin: 0 }}>Pick yes or no to see what it pays.</h3>
+                <div className="k">Bet slip</div>
+                <h3 style={{ margin: 0 }}>Pick yes or no to see what it returns.</h3>
               </section>
             )}
           </div>

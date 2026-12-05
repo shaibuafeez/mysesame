@@ -24,13 +24,13 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Why:** the production board went empty twice on 2 Dec when the free Jupiter key hit its 60 requests a minute.
 - **Proof:** deployed with `sesame-12uwkvzq8`. Root cause (rate limit) seen as a 429 from Jupiter in a fresh run.
 
-### Phoenix perps on Trade (local, not deployed)
+### Phoenix perps on Trade (live since the 5 Dec deploy)
 - **What:** venue switch Jupiter | Phoenix (`/gameday/trade?venue=phoenix`). Phoenix shows its live order book (14 levels, every second), mark price, funding (a year), open interest, max leverage and its own candles. Trading: one-time activation (Phoenix co-signs), deposit from the wallet's USDC (Rise SDK), isolated market orders (Phoenix's transaction builder), cash out (reduce-only), move the Phoenix balance back. Every transaction is simulated on the server before the wallet sees it. Blocked for the US, Canada, the UK and the other blocked countries.
 - **Files:** `lib/perps/phoenix.ts`, `app/api/phoenix/[action]/route.ts`, `components/gd/Trade.tsx`, `components/gd/gd.css`. SDK `@ellipsis-labs/rise` 0.11.1 (pinned).
 - **Proof:** all read endpoints answered with live data (SOL, BTC, ETH); an order ($6 BTC long, 3×) and a withdrawal simulated OK as a real Phoenix trader; activation and deposit transactions build (the deposit's simulation fails only for lack of USDC in that test wallet, which shows the instruction is right); screenshots of the venue on desktop and phone and the ticket.
 - **Not verified:** a real signed Phoenix trade (needs Afeez's approval and a small amount).
 
-### Continue with Solflare (local, not deployed)
+### Continue with Solflare (live since the 5 Dec deploy)
 - **What:** a first-class Solflare button in sign-in: Solflare's own icon when installed; on a phone without it, opens Sesame in Solflare's in-app browser; on a computer, links to get it.
 - **Files:** `components/gd/Account.tsx`.
 - **Proof:** screenshot of the sign-in sheet. **Not verified:** connecting a real Solflare wallet.
@@ -41,3 +41,224 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 
 ### GitHub About
 - Repo description and website updated (not a product feature).
+
+## 2026-12-03 (Thu)
+
+### Repository
+- **What:** new private repo `shaibuafeez/mysesame` (public at submission). The code as of 30 Nov is one commit dated 30 Nov and labelled "pre-hackathon baseline" (`ed8f726`); every hackathon feature since is its own squash-merged pull request: #1 live rooms, #2 domain and reliability, #3 Solflare, #4 World ID, #5 Phoenix, #6 docs.
+- **Proof:** `main` on GitHub matches the working tree file for file; no co-author lines in any commit. The earlier private repo stays as the `legacy` remote.
+
+## 2026-12-04 (Fri)
+
+### Demo mode, no real money (web) (P0-3)
+- **What:** "Try with practice money" on the home page (first card and the sign-in card, no sign-in). A "Demo mode, no real money" banner on every screen, the live rooms included. While it is on, any buy opens a practice ticket (live buy price, what it pays) that never reaches a venue or a wallet; practice bets live in this browser only and never mix with real books. The Book page shows practice money, each practice bet next to its game's live score with "Live value, updates with prices", and Cash out (or Collect once settled). `?demo=1` on any link turns it on.
+- **Files:** `lib/gd/demo.ts`, `components/gd/Demo.tsx`, `components/gd/Ticket.tsx` (practice ticket in front of the real one), `components/gd/BookView.tsx`, `components/gd/Board.tsx`, `app/gameday/layout.tsx`, `components/gd/gd.css`, `scripts/demo-flow.mjs`.
+- **Proof:** `node scripts/demo-flow.mjs` in a fresh headless browser with no wallet: home, try demo, banner, a live tennis match (Monday v Faurel), practice ticket, $10 at 22¢, book shows it next to the live score worth $9.55, cash out, practice money $90.00 to $99.55. Whole flow 3.6 s on the local server. Screenshots of each step.
+- **Not verified:** on the deployed site (not deployed yet).
+
+### iPhone: practice mode and first-run story (from the Yosuku app)
+- **What:** the iPhone app had no way to bet (sign-in not built), so practice mode makes it work end to end: "Use practice money" from the ticket, a practice ticket at the live price, the "Demo mode, no real money" banner with the practice balance, and a practice book on the Book tab with live scores and cash out. A first-launch story in the style of the Yosuku app (four full-bleed photos, one line each, Skip, "Try with practice money" or "Just look around"), shown once.
+- **Files:** `mobile/src/practice.tsx`, `mobile/src/practiceBook.tsx`, `mobile/src/ticket.tsx`, `mobile/app/(tabs)/book.tsx`, `mobile/app/onboarding.tsx`, `mobile/app/_layout.tsx`, `mobile/assets/onboarding/` (photos from the Yosuku app, Afeez's own).
+- **Proof:** type check clean; screenshot of the first-run story in the iPhone 17 Pro Max simulator.
+- **Not verified:** tapping through practice mode on the phone (the simulator cannot be tapped from here; needs Afeez).
+
+### World replaces Jupiter as the venue (live since the 5 Dec deploy)
+- **What:** every game, price, score, bet, book and record now comes from World (world.xyz), one of the judges, a self-custodial prediction market on Solana. Jupiter Predict is gone from the product. One adapter (`lib/gd/venue.ts`) speaks World's metadata and order APIs, so the web app, the iPhone app, the agent and the AI connector all moved at once.
+  - Board: World's sports events (NBA, NFL, NHL, college, UFC, Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, MLS and more), capped per league so one league cannot flood it. Soccer draws are their own market.
+  - Live scores: World's live feed (sportsdata.io), turned to the right side of each game by its home and away markets. Games not yet started show their kickoff, never a 0:0.
+  - Game page: winner markets plus the spread and total ladders. Chance history from World's own price history (no more Polymarket).
+  - Bets: World's order API builds the transaction, the person's wallet signs, World's Lander sends it. Bets pay from CASH (World's dollar, what wins are paid in) when the wallet has enough, else from USDC. Cash out sells back to USDC. Wins pay out by themselves, so a won bet shows "Won, paying out" instead of a claim button.
+  - Before anything is built, a wallet short of dollars or of SOL for the network fee is told so in plain words ("You have $0.02. Add money to place this bet.").
+  - Balance counts USDC plus CASH.
+  - Crowd and rooms: World's public fills on the board's busiest games.
+  - Top: World has no leaderboard, so Top ranks the people betting on today's games by their own World activity this week (realized profit, money put in, right and wrong calls), and says so on the page.
+  - Countries: betting is off everywhere on World's restricted list (the US and its territories, the UK, France, Germany, Italy, Japan, Australia, Singapore, Thailand, Taiwan and the rest), plus South Korea and the sanctioned regions of Ukraine, on the server and in the app. Perps keep their own shorter lists.
+- **Why:** World is judging. Sesame is the game-day screen on top of an existing venue, and World is a Solana-native one.
+- **Files:** `lib/gd/venue.ts` (World adapter), `lib/gd/jupiter.ts` (old adapter, unused, kept for rollback), `lib/gd/geo.ts`, `lib/gd/chance.ts`, `lib/gd/client.ts`, `lib/gd/book.ts`, `lib/gd/types.ts`, `lib/sol/balance.ts`, `lib/sol/feeKeeper.ts`, `lib/agent/engine.ts`, `lib/agent/mcp.ts`, `app/api/gd/{_shared,quote,cashout,eligibility,balance}`, `app/api/perps/open`, `app/api/phoenix/[action]`, `components/gd/{Match,Room,Leaders,Board,Ticket,Account,Trade,Chrome,Record,ForYou}.tsx`, `mobile/app/(tabs)/leaders.tsx`, terms and privacy, `scripts/world-probe.mjs`, `scripts/demo-flow.mjs` (`--soon`).
+- **Proof (local server, real World data):** every `/api/gd` route answered 200 (board, event, scores, crowd, chance, depth, search, topics, trending, record, book, pnl, livebook, leaders with 40 ranked bettors). Unsigned buy and sell transactions build; a sell simulated OK. Screenshots of the board, a game page (Viking v Feyenoord, kickoff shown), a room (76ers v Hawks), a public book, Top and People on a phone. Practice flow in a fresh browser on Bayern Munich v Paderborn: $10 at 85¢, worth $9.82 in the book, cashed out, practice money $90.00 to $99.82, 2.3 s. Type check clean (web and iPhone), 20 unit tests pass.
+- **Deployed (2026-12-04, about 17:00 WAT):** `WORLD_API_KEY` added to Vercel production by Afeez. Built as a production deployment without the domain (`sesame-i8ijdptiq`, `dpl_6tMA6cuKNN2dV4TQCn6T5njWTu61`) and checked there first: World's metadata and order APIs both answer from Vercel's European regions (board 152 games, game, crowd, chance, Top, eligibility, and an unsigned sell transaction built by World's order API). Then promoted to mysesame.app. On the live site: `node scripts/demo-flow.mjs https://mysesame.app --soon` passed in a fresh browser (practice $10 on Bayern Munich at 85¢, worth $9.82, cashed out, $90.00 to $99.82, 3.5 s); screenshots of the board, a game page and Top on a phone; terms name World.
+- **Not verified:** a real signed World bet (no devnet; needs Afeez's approval and a tiny amount). Buy simulations failed for every public wallet tried, and each of those wallets lacked the dollars or the SOL to pay, so this is not yet proof either way. Live scores during a game (no game was live at the time; first ones tonight from 19:45 UTC). The iPhone app against the new data on a device.
+- **Commit:** TODO (deployed from the working tree; commits and PRs waiting for Afeez).
+
+### Categories match World (live since the 5 Dec deploy)
+- **What:** World has no esports and no tech markets (its categories are sports, politics, crypto, economics, culture, finance and weather; searches for Counter-Strike, League of Legends, Dota and Valorant return nothing). The Esports and Tech tabs were empty on the live site, so they are gone from the web and iPhone category bars, the footer and the agent's sports; old `/gameday/c/esports` and `/c/tech` links land on the board, and an unknown category is a 404 instead of quietly showing politics. World's titles carry em dashes ("Highest Temperature in Toronto — Dec 4"); every `/api/gd` reply now reads "Toronto, Dec 4", and number ranges read "58 to 59°F". The board's top card says "Biggest game next" when nothing is live (it said "on now" before kickoff).
+- **Files:** `components/gd/Cats.tsx`, `components/gd/Chrome.tsx`, `components/gd/Board.tsx`, `app/gameday/c/[cat]/page.tsx`, `app/api/gd/topics/route.ts`, `app/api/gd/_shared.ts`, `lib/gd/venue.ts`, `lib/gd/agent.ts`, `mobile/src/cats.ts`.
+- **Proof:** live site before the fix: esports tab "No esports matches are open right now", tech 0 markets. Local after: topics for esports 404, weather titles without dashes, screenshot of the Weather page; type check clean (web and iPhone).
+
+### Phoenix first on Trade (web, local, not deployed)
+- **What:** Trade opens on Phoenix (its live order book) instead of Jupiter Perps; Phoenix is listed first, Jupiter Perps one tap away or with `?venue=jupiter`. Page description and README updated.
+- **Why:** Phoenix is one of the judges, and its order book is the richer screen.
+- **Files:** `components/gd/Trade.tsx`, `app/gameday/trade/page.tsx`, `README.md`.
+- **Proof:** local screenshot: Trade opens on Phoenix with SOL price, funding, open interest, chart and order book.
+
+### Trade tab in the phone app (iPhone and Android, local)
+- **What:** a sixth tab, Trade, after Agent as on the website. Redesigned the same day after Afeez rejected the first version as a generic exchange template: coin marks for SOL, BTC and ETH; the live Phoenix price as the hero with its change over the chart's range; the chart edge to edge with a live dot and the price in a pill; calm Short and Long buttons right under it; Phoenix's live order book below, built like the website's: a card with Price and Size, six offers to sell and six bids, the mid price and spread between them, and bars for the running depth. Funding and open interest jargon removed from the main screen. Every colour comes from Sesame's theme, the same tokens as the website: ink and paper, ink and card buttons with ink arrows, green and red only for gains and losses and the chart's direction, the coins' own marks. Long and Short open a tray (amount, boost 2× to 20×, what you control, where it ends, Phoenix's fee). The phone has no sign-in yet, so the tray trades practice money at the live price under the "Demo mode, no real money" banner, and open practice trades show with their live value and Cash out. `?demo=1` turns practice on, as on the website. Same Expo code for iPhone and Android.
+- **Files:** `mobile/app/(tabs)/trade.tsx`, `mobile/src/perps.tsx`, `mobile/src/practice.tsx` (practice trades), `mobile/src/ticket.tsx` (reusable tray), `mobile/src/tabbar.tsx`, `mobile/src/ui.tsx` (trade icon), `mobile/src/format.ts`, `mobile/app/(tabs)/_layout.tsx`, `mobile/app/_layout.tsx` (development-only switch to skip the first-run story).
+- **Proof:** type check clean. iPhone 17 Pro simulator, reading mysesame.app: the tab with live Phoenix data (SOL $64.30); the Long tray with practice on ($10 at 5× = $50, 0.7788 SOL, ends at about $52.64, fee $0.02, matching the website's maths); a practice long placed (balance $100.00 to $89.98) showing its live profit with Cash out. After the redesign: screenshots of the top of the screen, the Long tray ($10 at 5× = $50 of SOL, ends at about $52.96, fee $0.02) and the scrolled screen with the open practice trade and the order book.
+- **Not verified:** on an Android device (no Android SDK on this Mac); tapping Cash out on the phone (the simulator cannot be tapped from here). Real trades on the phone wait for sign-in.
+
+## 2026-12-05 (WAT)
+
+### Phone Trade tab rebuilt on Yosuku's trade flow (live since the 5 Dec deploy)
+- **What:** at Afeez's direction, the phone Trade tab now follows the trade flow of his earlier Yosuku phone app (`suioverflow/mobile`), in Sesame's own colours. The screen: coin mark, name and "SOL · up to 25× on Phoenix" with a three-coin switcher; the price rolling digit by digit and flashing green or red as Phoenix moves it, with its change over the chart's range; the chart in a card (ink line over a soft green or red area, a dot at the live price, your entry as a dashed line when you hold one); three facts (leverage, fee, open interest); your practice trades (tap one to close it); Phoenix's order book at the bottom; Short and Long floating above the tab bar. The ticket: Long/Short switch, centred amount with +$1/+$5/+$10/+$25, a leverage slider from 1× to the market's maximum, "If SOL rises 5%: +$2.50" and "Closes at a loss at", size and Phoenix's fee, slide to confirm, then a "You're long SOL" receipt. The close tray: what you are up or down, 25%, 50% or all, what you get back, slide to close. Practice trades can now be closed in part.
+- **Reused, not new:** the rolling number, the leverage slider and slide to confirm are ported from Afeez's Yosuku app (pre-hackathon code); the layout follows its market screen and trays. New this week: wiring them to Phoenix's live market and order book, practice trades with partial closes, the receipt and close flows for Sesame, and the screen itself.
+- **Files:** `mobile/app/(tabs)/trade.tsx`, `mobile/src/perps.tsx`, `mobile/src/practice.tsx`, new `mobile/src/rolling.tsx`, `mobile/src/slider.tsx`, `mobile/src/slide.tsx`, `mobile/src/ui.tsx` (check icon).
+- **Proof:** type check clean. iPhone 17 Pro simulator reading mysesame.app, dark and light: the screen (SOL $56.27, down 14.92% over the past day, live from Phoenix), the ticket ($10 at 5×: if SOL rises 5% +$2.50, closes at a loss at $46.12, size $50.00, fee about $0.02 at 0.035%), a placed practice long with its receipt (entry $56.30, practice balance $79.96 to $69.94), the close tray on a practice short (+$6.40, you get back $16.40), and the order book at the bottom.
+- **Not verified:** dragging the slider and the slide by hand (the simulator cannot be touched from here; the receipt was checked through a development-only switch that places the trade); an Android device.
+
+### Vermilion accent removed, web and phone (live since the 5 Dec deploy)
+- **What:** the vermilion accent is gone from both apps. The demo banner, the demo card, live marks, the go-live and agent buttons, the top leader and text selection now use ink (black in light mode, white in dark). Live rooms sit over video, so their live marks are white. The door logo lost its coloured stripe: the crack now shows the background. The browser icon, the Apple touch icon and the share image use the new logo.
+- **Why:** Afeez does not see vermilion as Sesame's colour and asked for it to be removed.
+- **Files:** `components/gd/gd.css`, `components/sol/sol.css`, `app/globals.css` (selection colour and one bot link only), `components/gd/Mark.tsx`, `Live.tsx`, `People.tsx`, `Loading.tsx`, `app/icon.svg`, `app/apple-icon.png`, `app/opengraph-image.tsx`, `app/error.tsx`; phone `src/theme.ts` (token removed), `ui.tsx`, `practice.tsx`, `practiceBook.tsx`, `loading.tsx`, `people.tsx`, `perps.tsx`, `ticket.tsx`, `agentui.tsx`, `app/(tabs)/agent.tsx`, `app/(tabs)/leaders.tsx`.
+- **Proof:** no vermilion left in either app's code (grep for the token and its hex values). Both apps typecheck. Screenshots checked: website board, demo mode, demo book and People in light and dark; phone book in demo mode, dark only (the simulator did not switch to light).
+- **Not changed:** losses still show in the down colour (#FF6B4A dark, #B8442B light). Old unused bot styles in `app/globals.css` still mention vermilion but no Sesame page uses them.
+
+### Footer lists every category and Trade (live since the 5 Dec deploy)
+- **What:** the footer's Markets column now uses the same list as the category bar (adds Culture and Weather), and the Sesame column links to Trade.
+- **Checked:** World has 0 open Esports or Tech events (asked World's events API by category on 5 Dec), so the 7 categories in the bar are all World offers. The live site still shows empty Esports and Tech tabs until the next deploy.
+
+### Slide to confirm everywhere money moves, web and phone (live since the 5 Dec deploy)
+- **What:** a stray tap can no longer place a bet. Every money-moving confirm is now one slide. Website: the bet ticket ("Slide to bet $10", and "Slide to cash out" when selling), the practice ticket, each practice bet in the book, "Cash out everything", opening a perp on Phoenix or Jupiter (green for long, red for short) and cashing out each perp. Phone: the practice bet ticket and each practice bet's cash out, joining the Trade tab, which had it already. Let go before 85% and it springs back with nothing sent; a plain click only nudges the knob; keyboard users press Enter or Space; reduced motion stops the shine. While a bet is signing or filling, the slide gives way to the status ("Approve in Solflare…", "Placing your bet…").
+- **Why:** Afeez asked for slide to bet everywhere, as better UX than a button.
+- **Files:** new `components/gd/Slide.tsx` (the website twin of `mobile/src/slide.tsx`) and its styles in `gd.css`; `Ticket.tsx`, `Demo.tsx`, `CashOut.tsx`, `Trade.tsx`; phone `src/ticket.tsx`, `src/practiceBook.tsx`.
+- **Proof:** headless browser test on the local site, dark and light: a click placed nothing and nudged the knob, a half drag sprang back with nothing placed, a full slide placed a $10 practice bet, and a slide in the book cashed it out (open practice bets 1 to 0). Both apps typecheck and the phone app bundles. Not seen on the phone: the ticket and book slides need a tap, which the simulator can't take from here. Real-money slides were not exercised (no approved real bet yet); they call the same functions the buttons did.
+
+### Esports back, from Jupiter, in the same board, ticket and book as World (live since the 5 Dec deploy)
+- **What:** World lists no esports (checked live: 488 sports events, none esports), so esports come from Jupiter Predict, and only esports. A fan sees no venue switch: esports matches sit on the board beside World's games (with an Esports filter in Live now), an Esports tab in the category bar and the footer opens an esports-only board, and a match page has its free broadcast, 12 markets, the chance chart (Polymarket's history) and the same ticket and slide. The book shows the wallet's World and Jupiter bets together; cash out everything builds both venues' transactions in one list; a Jupiter win is collected with one signature. Phone: Esports is back in the category row (its esports screen was already there).
+- **How:** `lib/gd/venue.ts` is now a router in front of `worldVenue.ts` (World, unchanged, moved) and `jupiter.ts`. Ids decide the venue (`venueId.ts`: World tickers start "WX", Jupiter's "POLY-"); a sale or claim goes where the wallet holds the position; a Jupiter quote is tagged when built so its signed transaction goes back to Jupiter. World's answer always comes first: Jupiter's part waits at most 2.5 seconds on the board and 4 on the book, then shows its last good copy or simply no esports, never an error. Jupiter's free key allows about 60 calls a minute, so: esports are read once a minute; an empty wallet's Jupiter positions once a minute and a wallet with Jupiter bets every 8 seconds; settled bets are drawn from what the positions reply already says (no read per game), and only games still in play are read in full. `SESAME_ESPORTS=off` hides esports and stops new esports bets, while bets already placed stay visible and cashable. Geo: World's blocked list already covers Jupiter's own (US, South Korea, sanctioned countries), so esports betting is off wherever either venue bars it. All routes run in Europe as before. Leaders, people, records and P&L, suggestions and the agent stay World only.
+- **Why:** Afeez: use Jupiter only where World does not offer, for a seamless UX.
+- **Files:** `lib/gd/venue.ts` (new router), `lib/gd/worldVenue.ts` (World adapter, moved from `venue.ts`), `lib/gd/venueId.ts`, `lib/gd/venueError.ts`, `lib/gd/jupiter.ts` (esports section; book, for-you and search take their game list as a parameter; light games from positions), `lib/gd/chancePoly.ts` (Polymarket history, restored), `lib/gd/chance.ts`, `components/gd/Board.tsx` (`only` for the Esports tab), `components/gd/Cats.tsx`, `app/gameday/c/[cat]/page.tsx`, `components/gd/Chrome.tsx` ("Markets by World and Jupiter"), `mobile/src/cats.ts`, `.env.example`, `lib/gd/agent.ts` (comment).
+- **Proof:** `lib/gd/venue.test.ts`, 17 tests: id routing, board merge and fallbacks (Jupiter down, Jupiter slow, last good copy), World bets never touching Jupiter, esports bets tagged and executed on Jupiter, sells and claims by holding, cash out across both venues, the off switch, geo cover. Full suite 37 passed. Live on the local server: board 166 games including 35 esports (5 live, 25 with a broadcast); a match page with its stream, markets and score; chance history and depth; search "T1" finds the LoL matches; a public wallet's book merged 19 Jupiter bets on 17 games in 2.1 s cold, 4 ms warm; an unsigned sale on that wallet came back tagged for Jupiter with a passing simulation; cash out everything built its claims (10 of 16 bets were skipped as "try again" when the free key hit its minute limit). Headless browser, dark and light: Esports tab current with 11 esports matches and no sports, Esports filter in Live now, a match page, that wallet's book, and a practice bet on Team Spirit v LGD Gaming placed with the slide and cashed out (1 to 0). Not done: no real esports bet (needs Afeez's approval and a tiny amount); not seen on the phone (no simulator here has Expo Go).
+
+### Solflare's own mark on the sign-in button (live since the 5 Dec deploy)
+- **What:** the Solflare button in the sign-in sheet ("Continue with Solflare", "Get Solflare" or "Open in Solflare") now carries Solflare's yellow mark, the same whether or not Solflare is installed, in place of a generic wallet glyph.
+- **Why:** Afeez asked for the Solflare logo on the button.
+- **Files:** `components/gd/Account.tsx` (the mark, drawn inline from the icon Solflare ships in `@solana/wallet-adapter-solflare` 0.6.34; downloaded with Afeez's OK into a scratch folder, only the icon copied).
+- **Proof:** headless browser screenshots of the sheet, dark on a computer and light on a phone.
+
+### Every wallet in plain sight on the sign-in sheet (live since the 5 Dec deploy)
+- **What:** the "I already use a crypto wallet +" fold is gone. Under email, every other way in is an equal tile, two to a row: Google, Apple, Solflare (its own mark, always shown), then every Solana wallet the browser has, each with its own icon. Errors show under the tiles. The sheet is shorter, so on a phone everything fits without scrolling.
+- **Why:** Afeez: the wallet option was hidden, terrible UX.
+- **Files:** `components/gd/Account.tsx` (`WalletTiles` replaces `SolflareButton` and `WalletList`), `components/gd/gd.css` (tiles; the old fold and list styles removed).
+- **Proof:** headless screenshots, desktop dark and phone light, with no wallet installed and with two test wallets registered through Wallet Standard (tiles: Google, Apple, Get Solflare, Test Wallet A, Test Wallet B). Typecheck passes.
+
+### Phoenix: every market, orders at a price, take profit and stop loss, a live stream (live)
+- **What:** the Trade screen on Phoenix now covers all 115 Phoenix markets, not just SOL, BTC and ETH: one button opens a searchable list grouped as Crypto (56), Stocks (52), Commodities (4) and Currencies (3), with each market's own logo, price, 24h change and an "After hours" tag. `?sym=NVDA` deep links. Tap any price in the order book and the ticket opens there ("At a price", long under the market, short over it); "Now" still fills at once. Take profit and stop loss are switches on the ticket with the dollar result at each price, sent in the same transaction as the order. Waiting orders show under "Waiting at your price" with Cancel, and as a dot on their level in the book. Positions show their take profit, stop loss and "ends at" price. Your other Phoenix trades are listed with a tap to open them.
+- **How:** builders use Phoenix's own endpoints: `place-isolated-market-order-enhanced` (with `greaterTrigger`/`lessTrigger` for the exits), `place-isolated-limit-order-enhanced` (post-only, so an order at a price never fills by surprise) and `place-isolated-limit-order-with-conditionals`; cancel uses the SDK's `buildCancelOrdersById` and returns the margin of an order that sat alone. Prices snap to each market's tick. The order book and the live price now stream from Phoenix's public WebSocket (`wss://perp-api.phoenix.trade/v1/ws`, the `orderbook` and `markPrice` channels) straight to the browser through one shared socket (`lib/perps/phxLive.ts`, about 60 lines, not the 1.2 MB SDK). Polling is only the fallback.
+- **Rate limits, found while testing:** Phoenix allows about one request a second per address, and from this machine it answered 429 to everything for a while. Now the server waits out Phoenix's Retry-After, serves the last good answer meanwhile, and says "Phoenix is busy for a moment" in plain words instead of `rate_limited`. Prices come from one shared stats call instead of one call per market. Public market data (markets, price, book, chart) is cached by Vercel's CDN for 1 to 15 seconds with stale-while-revalidate. Order builders always read the account fresh.
+- **Files:** `lib/perps/phoenix.ts`, new `lib/perps/phxLive.ts`, `app/api/phoenix/[action]/route.ts` (`cancel`, `price?syms=`, `open` takes `price`, `tp`, `sl`; CDN headers), `components/gd/Trade.tsx`, `components/gd/gd.css`, `.vercelignore` (now also excludes `.dev.vars`, see below).
+- **Proof:** every order shape was simulated against Phoenix's live program as an active trader (no signature, nothing sent): limit long, market long with TP and SL, short at a price with TP and SL, AAPL at 3x with a stop loss after hours. Refusals come back in plain words: a price that would cross, a stop on the wrong side, a stop past where the trade ends. The cool-down was tested with a fake Phoenix: a 429 serves the last prices, no call goes out while cooling, and only a market never read before gets the busy message. Headless browser on mysesame.app, dark desktop and light phone: picker with 115 markets, search "nvda", NVDA chosen, a bid tapped, ticket at that price with both exits; one socket, 131 frames in about 9 seconds, no HTTP book polls. CDN check: MISS, STALE, HIT. Three fresh loads of the Trade screen: book on screen at 2.6, 7.1 and 2.9 seconds; the slow one stalled before the page drew, not on market data. Not done: no real Phoenix order (that comes last, with Afeez's approval); Phoenix positions in Your book; the phone's Trade tab still shows only SOL, BTC and ETH.
+
+### Deploy, 5 Dec, about 20:05 WAT
+- **What:** production (mysesame.app) moved to the current working tree: everything above marked "live since the 5 Dec deploy", plus the Phoenix work. Builds `sesame-1vyw36mu7` then `sesame-odknzasqi` (CDN caching), each checked on its own URL before promotion. Not committed to git yet.
+- **Security:** a scan of every file the deploy uploads, for every value in `.env.local`, found one: `infra/live-worker/.dev.vars` (the live worker's `LIVE_KEY`) was not in `.vercelignore`. It is now excluded and was not in these uploads. Earlier deploys may have uploaded it: Vercel keeps deployment source private to the team, but rotating `LIVE_KEY` is the safe move.
+
+
+### Limits v2: the agent's caps, taken as far as World allows (local, not deployed)
+- **What:** three things. (1) **Agent wallets, built and tested:** the agent bets from a wallet that belongs to Sesame Limits (no private key exists for it). The agent key can only call `bet`, which calls the venue with the program signing for the wallet, then measures the wallet before and after: stablecoins out must fit the per-bet cap and the daily budget, something must come back for anything that left, token accounts must stay the wallet's with no delegate or close authority, the wallet itself must not change, and at most 0.01 SOL may leave. Only the owner can withdraw. (2) **Proof that World refuses it:** World's swap program checks every other program in a transaction and refuses unless each is on its own list. So no limits program, ours or Swig or any other, can sit inside a World bet. (3) **So the deployed program stays the capped release:** money reaches the agent's pocket only through `spend`, under the per-bet cap and the daily budget, from a vault only the owner can withdraw from. The most the agent can lose for you is the daily budget, even if Sesame's server were taken over. Agent wallets sit behind a build feature that the deploy build leaves out.
+- **Why:** Afeez: "for the limits dont be lazy do the most impressive thing". We built the strongest version first, then checked it against World's real program before spending real SOL on a deploy that World would refuse.
+- **How the proof works:** `onchain/scripts/world-shield.mjs` asks World to build a real $2 bet, copies every mainnet account it touches onto a local validator (World's programs cloned from mainnet), and simulates the same bet in different company. Mainnet is only read and nothing is sent. Results (market `WXUFCFIGHT-261205GSANLRIL-GSAN`, 5 Dec):
+  - passes: alone; as World built it; with System Program or Token-2022 instructions before and after; with a Memo after.
+  - refused (World's own error 15999, `InvalidInstructionData`): with an Address Lookup Table instruction after; with a Sesame Limits instruction before; with one after; called from inside Sesame Limits.
+  - One limit of the copy: World's market program is built for a newer program format than the local validator runs, so even the passing bets stop there. That stop is the same in every variant.
+- **Files:**
+  - `onchain/programs/sesame-limits/src/agent.rs` (new): agent wallets.
+  - `onchain/programs/sesame-limits/src/lib.rs`: wiring behind `agent-wallet`, errors 6010 to 6019.
+  - `onchain/programs/sesame-limits/Cargo.toml`: `agent-wallet` and `test-venue` features.
+  - `onchain/programs/mock-venue/` (new, test only): a stand-in venue with eight attack modes.
+  - `onchain/tests/agent.test.ts` (new).
+  - `onchain/scripts/world-shield.mjs` (new).
+  - `lib/agent/limits.ts`: agent wallet instructions and decoding. `limitsRefusal` now counts only this program's own errors, by reading which program failed first.
+  - `onchain/README.md`: "Where the limit sits, and why" and "Agent wallets".
+  - Stale "Jupiter" comments corrected in `lib/agent/engine.ts` and `lib/agent/limitsWallet.ts`, since the agent bets on World.
+- **Proof:**
+  - `LIMITS_IT=1 npx vitest run onchain`: 25 passed. That is 9 for the deploy build and 16 for agent wallets: the cap to one millionth of a dollar, the daily budget, sales never capped, and each of the 8 attacks refused with this program's own error, plus revoke, owner-only withdraw and a new agent key.
+  - Full suite: 37 passed. Typecheck passes.
+  - Deploy build: `target/deploy/sesame_limits.so`, 279,496 bytes. Mainnet rent is 0.72 SOL; the devnet copy holds 0.71.
+- **Not done:**
+  - Mainnet deploy (needs Afeez's approval: about 1.5 SOL in the wallet during the deploy, about 0.73 SOL kept as rent).
+  - The allowed and refused mainnet transactions.
+  - Setting `AGENT_LIMITS=1` and `NEXT_PUBLIC_LIMITS_CLUSTER=mainnet-beta` on Vercel.
+
+### Odds and money instead of cents, across the website (local, not deployed)
+- **What:** every number a bettor taps or holds now reads the way sportsbooks write it.
+  - **Prices become decimal odds:** a 62¢ price shows as 1.61.
+  - **Held bets read as money:** "Staked $10 at 2.44 · returns $24.39 if right" and "Cash out $13.41", not "Avg. price 41¢" and "Sell at 55¢".
+  - **A football game's three winner markets read as a sportsbook's Match result:** Monaco 1.88, Draw 2.61, Angers 9.76.
+  - **Their other sides read as Double chance:** "Not Angers" is Monaco or draw, "No draw" is Monaco or Angers, "Not Monaco" is Draw or Angers.
+  - **Two-sided games** show one Who wins row.
+  - **The bet slip** shows the odds, "Returns if right" and the exact return from the quote after fees.
+  - **The agent** reads and speaks odds: "Back Barcelona at 2.50 or better", "@ 2.1", "when the odds reach 3". It still understands "under 40¢".
+  - Bars and charts that show who is favoured keep the chance in %. No "¢" is left on the website.
+- **Why:** Afeez, looking at the match screen: "i seee these numbers i am confused". Non-crypto bettors know odds, stakes, returns and cash out, not prices per share.
+- **How:** one formatter (`oddsText` in `lib/gd/odds.ts`, re-exported as `odds`) replaces `cents` everywhere, so the compiler listed every screen still showing cents. New `cashOutUsd` and `betLine` in `lib/gd/client.ts`. The odds on a button come from its buy price (1 ÷ price, before fees), the same number the slip shows.
+- **Files:**
+  - Match screen: `components/gd/Match.tsx` (`ResultCard`, odds buttons, held bets).
+  - Bet slip: `components/gd/Ticket.tsx`.
+  - Board and side pills: `components/gd/Board.tsx`, `components/gd/parts.tsx`.
+  - Book and record: `BookView.tsx` ("Staked"), `Record.tsx` ("Bet placed", "Cashed out").
+  - Live, watch and room: `Live.tsx`, `Watch.tsx`, `Room.tsx`.
+  - Feeds and suggestions: `Crowd.tsx`, `People.tsx`, `ForYou.tsx`.
+  - Markets: `Depth.tsx`, `Topics.tsx`.
+  - Demo mode and cash out: `Demo.tsx`, `CashOut.tsx`.
+  - Agent: `Agent.tsx`, `lib/gd/agent.ts` (`targetPrice`, `oddsWord`), `lib/agent/engine.ts`, `lib/agent/mcp.ts`, `app/api/gd/agent/[action]/route.ts`, `app/gameday/agent/preview/Preview.tsx`.
+  - Copy: terms ("Odds and risk"), question and category page descriptions.
+  - Styles: `components/gd/gd.css` (`.gd-result`).
+  - Also fixed: the round "open the game" arrow on the board was white on white in dark mode.
+- **Proof:**
+  - Typecheck passes. Full suite: 38 passed, including the new `lib/gd/agent.test.ts`, which covers 12 phrasings: odds, cents and amounts that must not read as odds.
+  - Headless browser on the local server, dark desktop and light and dark phone:
+    - Monaco v Angers shows Match result and Double chance. Phone labels wrap instead of cutting off.
+    - Tapping Monaco opens a slip with "Your bet · odds 1.88" and "Returns if right, about $9.39" on $5.
+    - A real World bettor's public book and board cards show "Staked", "Odds 21.02", "Returns if right" and staked to cash out.
+- **Deployed** 5 Dec, about 22:15 WAT: `sesame-e20gsr7tw`, promoted to mysesame.app. The live match page serves Match result and Double chance, with no "¢".
+- **Phone app, same change (local, in the working tree):**
+  - The phone uses the website's own odds formatter (`lib/gd/odds.ts`, through `mobile/src/format.ts`), so a price reads the same on both.
+  - **Game screen:** a Match result and Double chance card, odds on every button, and "Few offers right now" in place of a thin price.
+  - **Bet slip:** "Your bet · odds X" and "Returns if right". A No side opened from a link uses World's own wording, "No draw".
+  - **Book:** "Staked" and "Returns if right"; each leg reads staked to cash out.
+  - **Practice book:** "Staked $10.00 at 2.86".
+  - **Elsewhere:** the Live strip, watch bar, questions and People feed show odds, and the agent says "at 2.50 or better".
+  - Proof: phone typecheck passes and no "¢" is left in `mobile/app` or `mobile/src`. Checked by eye in the iOS simulator, in dark mode:
+    - game screen and slip on Monaco v Angers;
+    - practice book with a test practice bet;
+    - Live home.
+  - Not seen by eye: the People "Top" feed and the agent tab. Both compile.
+
+### Bitcoin up or down: a live card for World's 5 minute, 15 minute and 1 hour rounds
+- **Deployed 5 Dec, about 23:10 WAT:** `sesame-i0wykiwfm` (dpl_GqKpxQm8fwWuYpjDqFsifG3yMrog), promoted to mysesame.app. Checked on the live domain in a fresh headless browser: the card, live odds, and a slip reading "Bitcoin up, ends 23:10".
+- **Label fix, deployed 5 Dec, about 23:27 WAT:** `sesame-cjw7nsurh` (dpl_BsBcFEek6rC23PvnoEiH4YKKoedE), promoted to mysesame.app. On a phone the "To beat" label could sit on top of the price line. It now looks for a clear spot on the dashed line: by the final minute first, then the clear spot nearest the finish, on either side, and it stays put while that spot is clear (`lib/charts/liveChart.ts`). Checked live on a phone width for the 5 minute, 15 minute and 1 hour rounds.
+- **What:** a live Bitcoin card at the top of Crypto (`/gameday/c/crypto`). World runs back-to-back Bitcoin rounds: Up wins if Chainlink's 60-second average price at the close is at least the one at the open. Sesame used to hide them.
+  - **The card shows:**
+    - the live price;
+    - how far above or below the price to beat it is ("Right on the price to beat" inside $26);
+    - a countdown;
+    - Up and Down odds that open the normal bet slip ("Bitcoin up, ends 23:00");
+    - the last 10 results.
+  - **The chart is a race to a finish line.** It runs from the round's open to a chequered flag at its close. The line and its fill turn green above the price to beat and red below it, and the final minute is shaded.
+  - **Bets close for the last minute.** That minute is the one Chainlink averages for the result. The card says so and shows the running average of that minute.
+  - **It rolls to the next round by itself.** A "Last round: Up/Down" chip shows for two minutes after a round ends.
+- **Why:** Afeez asked, "what about bitcoin 5 15mis markets". World lists 60 live crypto up or down rounds at a time (Bitcoin, Ethereum, Solana, XRP, Hyperliquid), and `lib/gd/worldVenue.ts` was filtering all of them out.
+- **Live price, and why it is lined up:**
+  - World settles on Chainlink's BTC/USD 60-second average, which has no public feed. Pyth's public Hermes now answers 401. The live line therefore uses **Phoenix's BTC stream**: public, no key, about 17 prices a second, already used by the Trade screen.
+  - Measured at two round opens (21:40 and 21:45 UTC, 5 Dec), Phoenix's mark sat $33 to $56 above World's price to beat, and its 60-second average sat $66 to $69 above. Drawn raw, a round that is level would look $66 up.
+  - So each round is drawn on its own scale: the price to beat minus Phoenix's average over the minute before the open.
+  - **Backtest on 22 finished rounds** (17 of 5 minutes, 5 of 15 minutes, 20:20 to 21:40 UTC): the lined-up price called the winner correctly in 22 of 22. The median gap to Chainlink's close was $15.72, and the largest was $36.69.
+  - The footer says "Live price from Phoenix. Result from Chainlink."
+- **Also fixed on the way:**
+  - **Names:** round bets read "Bitcoin up, 5 min" and "Bitcoin down, 5 min" everywhere (book, feed, slip, practice). Before, the down side would have read "Not BTC price up in next 5 mins?" (`upDownSide` in `lib/gd/rounds.ts`).
+  - **Demo mode:** practice bets outside games (questions as well as rounds) now get a price and a result from the new `/api/gd/markets/[id]`. Before, they looked themselves up as games and never valued, because the event endpoint answers "not a game".
+- **Files:**
+  - New: `components/gd/Rounds.tsx`, `lib/gd/rounds.ts`, `lib/gd/rounds.test.ts`, `app/api/gd/rounds/route.ts`, `app/api/gd/markets/[id]/route.ts`.
+  - World data: `lib/gd/worldVenue.ts` (`rounds()`, `eventMarkets()`, Up and Down labels), `lib/perps/phoenix.ts` (`phxMinutes`).
+  - Chart: `lib/charts/liveChart.ts` (`setWindow`: a fixed round window with a finish line, a shaded last minute, and each side of the line in its own colour).
+  - Screens: `components/gd/Topics.tsx` (card on Crypto), `components/gd/Ticket.tsx` and `components/gd/Demo.tsx` (side labels), `lib/gd/demo.ts`, `lib/gd/client.ts`, `lib/gd/types.ts`, `components/gd/gd.css`.
+- **Proof:**
+  - Typecheck and lint are clean. Tests: 41 passed, including the new round tests.
+  - Headless browser on the local server, dark desktop and light phone, plus light desktop on the 1 hour round:
+    - a live round with odds (Up 3.24 / Down 1.41);
+    - the final minute with "Bets closed" and "Averaging about $43,570";
+    - the bet slip "Bitcoin up, ends 23:00 · odds 5.29".
+  - Demo mode: the practice slip and a practice bet valued live in the practice book ("Staked $5.00 at 8.91 · Worth now $5.39").
+  - World's quote path accepts a round market and stops at "You have $0.00" for an empty wallet.
+- **Not done:** no real-money bet placed on a round. Not in the phone app.

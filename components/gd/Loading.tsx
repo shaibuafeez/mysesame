@@ -1,6 +1,6 @@
 'use client';
 
-// While a section loads: Sesame's door easing ajar and shut, the vermilion light widening as it
+// While a section loads: Sesame's door easing ajar and shut, the crack widening as it
 // opens ("open sesame"), over soft shimmering outlines of the cards about to arrive, so nothing
 // jumps when the data lands.
 

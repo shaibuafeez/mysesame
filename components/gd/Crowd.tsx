@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cents, compact, money, signedCompact, since, useCrowd, useNow, usePnl, useRecord } from '@/lib/gd/client';
+import { compact, odds, money, signedCompact, since, useCrowd, useNow, usePnl, useRecord } from '@/lib/gd/client';
 import type { Game, Trade } from '@/lib/gd/types';
 import { useSolWallet } from '@/components/sol/Wallet';
 import { Sheet } from './Account';
@@ -54,8 +54,8 @@ function TradeRow({ t, now, fresh, showGame }: { t: Trade; now: number; fresh: b
       </button>
       <Link href={`/gameday/${encodeURIComponent(t.eventId)}`} className="gd-tr-what">
         <span className="l1">{t.isBuy
-          ? <><b className="d">{money(t.amountUsd)}</b> on <b>{shortName(t.pick)}</b>{t.price != null && <em> at {cents(t.price)}</em>}</>
-          : <>Cashed out <b className="d">{money(t.amountUsd)}</b> of <b>{shortName(t.pick)}</b>{t.price != null && <em> at {cents(t.price)}</em>}</>}</span>
+          ? <><b className="d">{money(t.amountUsd)}</b> on <b>{shortName(t.pick)}</b>{t.price != null && <em> at {odds(t.price)}</em>}</>
+          : <>Cashed out <b className="d">{money(t.amountUsd)}</b> of <b>{shortName(t.pick)}</b></>}</span>
         {showGame && <span className="l2">{gameTitle(t.eventTitle)}</span>}
       </Link>
       <span className="gd-tr-when">{since(t.at, now)}</span>
@@ -86,7 +86,7 @@ export function Ticker() {
   if (items.length < 3) return null;
   const row = (k: string) => items.map((t) => (
     <Link key={`${k}${t.id}`} href={`/gameday/${encodeURIComponent(t.eventId)}`} className="gd-tick-i" tabIndex={k === 'b' ? -1 : undefined}>
-      <Character owner={t.owner} size={22} /><b className="d">{compact(t.amountUsd)}</b> on <b>{shortName(t.pick)}</b>{t.price != null && <em>{cents(t.price)}</em>}
+      <Character owner={t.owner} size={22} /><b className="d">{compact(t.amountUsd)}</b> on <b>{shortName(t.pick)}</b>{t.price != null && <em>{odds(t.price)}</em>}
     </Link>
   ));
   return (
@@ -204,10 +204,10 @@ function ProfileSheet({ owner, onClose }: { owner: string; onClose: () => void }
       {err && !data ? <Updating /> : !data ? <span className="gd-sk" style={{ height: 160 }} /> : (
         <>
           <div className="gd-prof-stats">
-            <div><small>Record</small><b className="d">{p ? `${p.correct}–${p.wrong}` : '–'}</b></div>
-            <div><small>Right</small><b className="d">{rate != null ? `${rate}%` : '–'}</b></div>
-            <div><small>Profit</small><b className={`d ${p && p.realizedPnlUsd > 0 ? 'up' : p && p.realizedPnlUsd < 0 ? 'dn' : ''}`}>{p ? signedCompact(p.realizedPnlUsd) : '–'}</b></div>
-            <div><small>Volume</small><b className="d">{p ? compact(p.volumeUsd) : '–'}</b></div>
+            <div><small>Record</small><b className="d">{p ? `${p.correct}-${p.wrong}` : '-'}</b></div>
+            <div><small>Right</small><b className="d">{rate != null ? `${rate}%` : '-'}</b></div>
+            <div><small>Profit</small><b className={`d ${p && p.realizedPnlUsd > 0 ? 'up' : p && p.realizedPnlUsd < 0 ? 'dn' : ''}`}>{p ? signedCompact(p.realizedPnlUsd) : '-'}</b></div>
+            <div><small>Volume</small><b className="d">{p ? compact(p.volumeUsd) : '-'}</b></div>
           </div>
           {line && line.pnl.length > 2 ? <PnlChart points={line.pnl} height={120} quiet caption={`from their history, ${new Date(line.pnl[0].at * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} on`} /> : !line ? <span className="gd-sk" style={{ height: 150 }} /> : null}
           {!you && openBets.length > 0 && <div className="gd-pp-feed">{openBets.map((b) => <BetCard key={b.id} b={b} now={clock} compact />)}</div>}

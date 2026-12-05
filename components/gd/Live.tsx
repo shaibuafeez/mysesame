@@ -7,7 +7,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cents, isOver, useEventView, useNow } from '@/lib/gd/client';
+import { isOver, odds, useEventView, useNow } from '@/lib/gd/client';
 import { useAgent } from '@/lib/gd/agentClient';
 import { usePeopleFeed } from '@/lib/gd/peopleClient';
 import { usd0, nameOf } from '@/lib/gd/people';
@@ -25,7 +25,7 @@ import { useIsHuman } from '@/lib/gd/humanClient';
 import { worldOnClient } from '@/lib/gd/world';
 import { sides } from './parts';
 
-const Bars = ({ c = 'var(--vm)' }: { c?: string }) => (
+const Bars = ({ c = 'var(--ink)' }: { c?: string }) => (
   <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden><rect x="0" y="5" width="2.4" height="7" rx="1.2" fill={c} /><rect x="4.8" y="1" width="2.4" height="11" rx="1.2" fill={c} /><rect x="9.6" y="6.5" width="2.4" height="5.5" rx="1.2" fill={c} /></svg>
 );
 /** "League: A vs. B" → "A v B". */
@@ -95,7 +95,7 @@ function GamePanel({ gameId, onPick }: { gameId: string; onPick: (m: Mkt, isYes:
       <div className="px">
         {ss.map((x) => (
           <button key={x.m.id} type="button" disabled={x.m.status !== 'open' || x.m.price.buyYes == null || isOver(v.score)} onClick={() => onPick(x.m, true)}>
-            <small>{x.name}</small><b className="d">{x.m.price.buyYes == null ? '–' : cents(x.m.price.buyYes)}</b>
+            <small>{x.name}</small><b className="d">{odds(x.m.price.buyYes)}</b>
           </button>
         ))}
       </div>
@@ -106,7 +106,7 @@ function GamePanel({ gameId, onPick }: { gameId: string; onPick: (m: Mkt, isYes:
 function BetRow({ b, onSame, mine }: { b: Pick2Bet; onSame?: () => void; mine?: boolean }) {
   return (
     <div className="gd-lv-bet">
-      <span className="t"><b>{usd0(b.usd)} on {b.pick}</b><small>at {cents(b.price)}</small></span>
+      <span className="t"><b>{usd0(b.usd)} on {b.pick}</b><small>at {odds(b.price)}</small></span>
       {!mine && onSame && <button type="button" className="gd-pp-same" onClick={onSame}>Same bet</button>}
     </div>
   );

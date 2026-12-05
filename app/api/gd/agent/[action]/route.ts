@@ -14,7 +14,7 @@
 //   applied  { kind, signature, usd? }       after the wallet sent one of those: verify, then record
 
 import { NextResponse } from 'next/server';
-import { DAILY_CHOICES, parseAsk, usd, validRules, type AgentAppId } from '@/lib/gd/agent';
+import { DAILY_CHOICES, oddsWord, parseAsk, usd, validRules, type AgentAppId } from '@/lib/gd/agent';
 import { eventView } from '@/lib/gd/venue';
 import { ownerOf, verifyOwner } from '@/lib/agent/auth';
 import { addWebToken, getAgent, hashToken, logEvent, newId, newToken, seal, unseal, updateAgent } from '@/lib/agent/store';
@@ -123,7 +123,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
           const order = { ...res.order, id: newId(), createdAt: Date.now(), status: 'waiting' as const, via: app ?? ('sesame' as const) };
           r.orders.unshift(order);
           r.orders = r.orders.slice(0, 100);
-          logEvent(r, 'order', `Waiting: ${usd(order.amount)} on ${order.pick} under ${Math.round(order.below * 100)}¢`);
+          logEvent(r, 'order', `Waiting: ${usd(order.amount)} on ${order.pick} at ${oddsWord(order.below)} or better`);
           return r;
         });
         return ok({ reply: res.reply, order: r.orders[0], view: await viewOf(r, true) });
@@ -134,7 +134,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
           const o = r.orders.find((x) => x.id === b.orderId);
           if (!o || o.status !== 'waiting') throw new SetupError('That bet is no longer waiting.');
           o.status = 'cancelled';
-          logEvent(r, 'cancelled', `Cancelled: ${o.pick} under ${Math.round(o.below * 100)}¢`);
+          logEvent(r, 'cancelled', `Cancelled: ${o.pick} at ${oddsWord(o.below)} or better`);
           return r;
         });
         return ok(await viewOf(r, true));

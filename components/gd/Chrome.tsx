@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { AccountMenu, AddMoneyHost } from './Account';
 import { SearchButton } from './Search';
 import { SesameLogo } from './Mark';
-import { CatBar } from './Cats';
+import { CATS, CatBar } from './Cats';
 import { ThemeToggle } from './Theme';
 import { countryName, DEFAULT_LIMITS, eligibilityBlock, money, type Limits, useLocalHour } from '@/lib/gd/client';
 import { useGD } from './GD';
@@ -176,8 +176,9 @@ export function AlertToast() {
 }
 
 const FOOT_COLS: { h: string; links: { label: string; href?: string; limits?: boolean }[] }[] = [
-  { h: 'Sesame', links: [{ label: 'Board', href: '/gameday' }, { label: 'Live now', href: '/gameday#live' }, { label: 'Your book', href: '/gameday/book' }, { label: 'Agent', href: '/gameday/agent' }, { label: 'People', href: '/gameday/people' }] },
-  { h: 'Markets', links: [{ label: 'Sports', href: '/gameday' }, { label: 'Esports', href: '/gameday/c/esports' }, { label: 'Politics', href: '/gameday/c/politics' }, { label: 'Crypto', href: '/gameday/c/crypto' }, { label: 'Economy', href: '/gameday/c/economics' }] },
+  { h: 'Sesame', links: [{ label: 'Board', href: '/gameday' }, { label: 'Live now', href: '/gameday#live' }, { label: 'Your book', href: '/gameday/book' }, { label: 'Trade', href: '/gameday/trade' }, { label: 'Agent', href: '/gameday/agent' }, { label: 'People', href: '/gameday/people' }] },
+  // Every category World offers, the same list as the bar under the header.
+  { h: 'Markets', links: CATS.map((c) => ({ label: c.label, href: c.href })) },
   { h: 'Company', links: [{ label: 'Terms', href: '/gameday/terms' }, { label: 'Privacy', href: '/gameday/privacy' }, { label: 'Your limits', limits: true }] },
 ];
 
@@ -210,7 +211,7 @@ export function Footer() {
         </div>
         <div className="gd-ft-bot">
           <span>© 2026 Quill Labs</span>
-          <span className="via">Markets by Polymarket via Jupiter Predict</span>
+          <span className="via">Markets by World and Jupiter</span>
         </div>
         <p className="gd-ft-legal">18+ only. Not available in the US, South Korea and a few other countries. Bet only what you can afford to lose.</p>
       </div>

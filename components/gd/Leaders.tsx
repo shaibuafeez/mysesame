@@ -1,8 +1,9 @@
 'use client';
 
-// Leaders. Jupiter Predict's rankings by profit, volume or win rate, this week, this month or all
-// time: a podium for the top three, then the table. Every row opens that bettor's public record and
-// their open bets. Rankings span every Predict market, and say so; a record is history, not a tip.
+// Leaders. Rankings by profit, volume or win rate: a podium for the top three, then the table. Every
+// row opens that bettor's public record and their open bets. With World as the venue there is no
+// venue leaderboard, so the ranking is of the people betting on today's games, by their week on
+// World (scope 'board'), and the page says so. A record is history, not a tip.
 
 import { useState } from 'react';
 import { useSolWallet } from '@/components/sol/Wallet';
@@ -19,7 +20,7 @@ import { nameOf } from '@/lib/gd/people';
 const PERIODS: [LeaderPeriod, string][] = [['weekly', 'This week'], ['monthly', 'This month'], ['all_time', 'All time']];
 const METRICS: [LeaderMetric, string][] = [['pnl', 'Profit'], ['volume', 'Volume'], ['win_rate', 'Win rate']];
 
-const value = (l: Leader, m: LeaderMetric) => (m === 'pnl' ? signed(l.pnlUsd).replace(/\.\d\d$/, '') : m === 'volume' ? compact(l.volumeUsd) : `${l.winRate != null ? Math.round(l.winRate) : '–'}%`);
+const value = (l: Leader, m: LeaderMetric) => (m === 'pnl' ? signed(l.pnlUsd).replace(/\.\d\d$/, '') : m === 'volume' ? compact(l.volumeUsd) : `${l.winRate != null ? Math.round(l.winRate) : '-'}%`);
 const valueTone = (l: Leader, m: LeaderMetric) => (m === 'pnl' ? (l.pnlUsd > 0 ? 'up' : l.pnlUsd < 0 ? 'dn' : '') : '');
 const rate = (l: Leader) => (l.correct + l.wrong > 0 ? l.correct / (l.correct + l.wrong) : null);
 
@@ -33,7 +34,7 @@ function Podium({ list, metric, me }: { list: Leader[]; metric: LeaderMetric; me
           <Character owner={l.owner} size={l.rank === 1 ? 96 : 76} ring />
           <b className="nm">{me === l.owner ? 'You' : nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b>
           <b className={`v d ${valueTone(l, metric)}`}><CountUp value={metric === 'pnl' ? l.pnlUsd : metric === 'volume' ? l.volumeUsd : (l.winRate ?? 0)} format={(n) => value({ ...l, pnlUsd: n, volumeUsd: n, winRate: n }, metric)} /></b>
-          <span className="meta">{l.correct}–{l.wrong} · {rate(l) != null ? `${Math.round(rate(l)! * 100)}% right` : 'no results yet'}</span>
+          <span className="meta">{l.correct}-{l.wrong} · {rate(l) != null ? `${Math.round(rate(l)! * 100)}% right` : 'no results yet'}</span>
         </button>
       ))}
     </div>
@@ -48,6 +49,7 @@ export default function LeadersScreen() {
   const list = data && data.period === period && data.metric === metric ? data.leaders : null;
   const mine = list?.find((l) => l.owner === address) ?? null;
   const pLabel = PERIODS.find((p) => p[0] === period)![1].toLowerCase();
+  const board = data?.scope === 'board';
   const maxVol = Math.max(1, ...(list ?? []).map((l) => l.volumeUsd));
   return (
     <main className="gd-main" id="top">
@@ -56,25 +58,26 @@ export default function LeadersScreen() {
       <section className="gd-mast" style={{ alignItems: 'center' }}>
         <div />
         <div className="gd-mast-r gd-lead-ctl" style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          <div className="gd-seg" role="group" aria-label="Period">
+          {!board && <div className="gd-seg" role="group" aria-label="Period">
             {PERIODS.map(([k, l]) => <button key={k} type="button" aria-pressed={period === k} onClick={() => setPeriod(k)}>{l}</button>)}
-          </div>
+          </div>}
           <div className="gd-seg" role="group" aria-label="Ranked by">
             {METRICS.map(([k, l]) => <button key={k} type="button" aria-pressed={metric === k} onClick={() => setMetric(k)}>{l}</button>)}
           </div>
         </div>
       </section>
+      {board && <p className="gd-fine" style={{ marginTop: -8 }}>People betting on today&rsquo;s games, ranked by their week on World.</p>}
 
       {err && !list ? <Updating /> : !list ? (
         <div className="gd-podium" aria-hidden>{[0, 1, 2].map((i) => <span key={i} className="gd-sk" style={{ height: 260, borderRadius: 28 }} />)}</div>
       ) : !list.length ? <p className="gd-empty">Nobody is ranked here yet.</p> : (
         <>
           <div className="gd-lead-stats">
-            <div><small>Ranked</small><b className="d"><CountUp value={list.length} format={(n) => String(Math.round(n))} /></b><span>bettors {pLabel === 'all time' ? 'all time' : pLabel}</span></div>
+            <div><small>Ranked</small><b className="d"><CountUp value={list.length} format={(n) => String(Math.round(n))} /></b><span>bettors {board ? 'today' : pLabel === 'all time' ? 'all time' : pLabel}</span></div>
             <div><small>Traded by them</small><b className="d"><CountUp value={list.reduce((a, l) => a + l.volumeUsd, 0)} format={compact} /></b><span>across every market</span></div>
-            {(() => { const b = [...list].sort((x, y) => y.correct - x.correct || x.wrong - y.wrong)[0]; return b ? <div><small>Most right calls</small><b className="d">{b.correct}–{b.wrong}</b><span>{nameOf(b.owner)}</span></div> : null; })()}
+            {(() => { const b = [...list].sort((x, y) => y.correct - x.correct || x.wrong - y.wrong)[0]; return b ? <div><small>Most right calls</small><b className="d">{b.correct}-{b.wrong}</b><span>{nameOf(b.owner)}</span></div> : null; })()}
             {metric === 'pnl'
-              ? <div><small>Profit between them</small><b className="d up"><CountUp value={list.reduce((a, l) => a + l.pnlUsd, 0)} format={(n) => `+${compact(n)}`} /></b><span>realized</span></div>
+              ? (() => { const net = list.reduce((a, l) => a + l.pnlUsd, 0); return <div><small>Net between them</small><b className={`d ${net > 0 ? 'up' : net < 0 ? 'dn' : ''}`}><CountUp value={net} format={(n) => `${n < 0 ? '\u2212' : '+'}${compact(Math.abs(n))}`} /></b><span>realized</span></div>; })()
               : metric === 'volume'
                 ? (() => { const n = list.filter((l) => l.pnlUsd > 0).length; return <div><small>In profit</small><b className="d">{Math.round((n / list.length) * 100)}%</b><span>of the biggest traders</span></div>; })()
                 : <div><small>Settled calls</small><b className="d"><CountUp value={list.reduce((a, l) => a + l.correct + l.wrong, 0)} format={(n) => Math.round(n).toLocaleString('en-US')} /></b><span>between them</span></div>}
@@ -93,13 +96,13 @@ export default function LeadersScreen() {
               <button key={l.owner} type="button" className={`gd-lead-row${l.owner === address ? ' me' : ''}`} onClick={() => openProfile(l.owner)}>
                 <span className="rk d">{l.rank}</span>
                 <span className="who"><Character owner={l.owner} size={40} /><b>{l.owner === address ? 'You' : nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b></span>
-                <span className="hide-s rec"><b className="d">{l.correct}–{l.wrong}</b>{rate(l) != null && <span className="gd-bar"><span style={{ width: `${rate(l)! * 100}%`, background: 'var(--ink)' }} /><span style={{ flex: 1, background: 'var(--track)' }} /></span>}</span>
+                <span className="hide-s rec"><b className="d">{l.correct}-{l.wrong}</b>{rate(l) != null && <span className="gd-bar"><span style={{ width: `${rate(l)! * 100}%`, background: 'var(--ink)' }} /><span style={{ flex: 1, background: 'var(--track)' }} /></span>}</span>
                 <span className="hide-s vol"><span className="gd-vol"><i style={{ width: `${Math.max(2, (l.volumeUsd / maxVol) * 100)}%` }} /></span><small>{compact(l.volumeUsd)}</small></span>
                 <b className={`r v d ${valueTone(l, metric)}`}>{value(l, metric)}</b>
               </button>
             ))}
           </section>
-          <p className="gd-fine">Rankings from Jupiter. Characters: &ldquo;Adventurer&rdquo; by Lisa Wischofsky, CC BY 4.0, via DiceBear.</p>
+          <p className="gd-fine">Characters: &ldquo;Adventurer&rdquo; by Lisa Wischofsky, CC BY 4.0, via DiceBear.</p>
         </>
       )}
     </main>

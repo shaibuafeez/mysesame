@@ -3,7 +3,7 @@
 // it, within the same limits; it cannot raise the daily allowance or move money anywhere else.
 // Streamable HTTP, JSON responses only (no server-initiated messages).
 
-import { parseAsk, sideLabel, SPORTS, cents, leftToday, losses, usd, sportOf, type AgentAppId } from '@/lib/gd/agent';
+import { parseAsk, sideLabel, SPORTS, oddsWord, leftToday, losses, usd, sportOf, type AgentAppId } from '@/lib/gd/agent';
 import { board, eventView, VenueError } from '@/lib/gd/venue';
 import type { Game } from '@/lib/gd/types';
 import { getAgent, logEvent, newId, updateAgent } from './store';
@@ -16,7 +16,7 @@ const PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 export const TOOLS = [
   {
     name: 'whats_on',
-    description: 'Games you can bet on right now and soon on Sesame (Jupiter Predict), with each side\'s price in cents. A price is what one share costs; it pays $1 if that side wins.',
+    description: 'Games you can bet on right now and soon on Sesame (World markets), with each side\'s decimal odds: a winning $1 bet returns $1 times the odds, stake included.',
     inputSchema: { type: 'object', properties: { sport: { type: 'string', enum: SPORTS.map((s) => s.id), description: 'Only this sport.' }, live_only: { type: 'boolean' } } },
   },
   {
@@ -26,7 +26,7 @@ export const TOOLS = [
   },
   {
     name: 'ask_agent',
-    description: 'Ask the agent to bet, in plain words, on one game. Example: "Back Barcelona if they drop under 40¢" or "$5 on the Heat". The agent waits until the price is at or below the line, then bets once. It refuses anything outside its limits.',
+    description: 'Ask the agent to bet, in plain words, on one game. Example: "Back Barcelona at 2.50 or better" or "$5 on the Heat". The agent waits until the odds are at or above the line, then bets once. It refuses anything outside its limits.',
     inputSchema: {
       type: 'object', required: ['game', 'instruction'],
       properties: { game: { type: 'string', description: 'The game id from whats_on, or its teams (e.g. "Barcelona Sevilla").' }, instruction: { type: 'string' } },
@@ -48,7 +48,7 @@ const text = (t: string, isError = false) => ({ content: [{ type: 'text', text: 
 const norm = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
 
 function line(g: Game) {
-  const prices = g.winner.map((m) => `${sideLabel(m)} ${m.price.buyYes == null ? '–' : cents(m.price.buyYes)}`).join(', ');
+  const prices = g.winner.map((m) => `${sideLabel(m)} ${m.price.buyYes == null ? '–' : oddsWord(m.price.buyYes)}`).join(', ');
   const when = g.live ? 'LIVE' : g.beginAt ? new Date(g.beginAt * (g.beginAt < 1e12 ? 1000 : 1)).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '';
   return `- ${g.title} [${g.sport}${when ? `, ${when}` : ''}] id=${g.id}: ${prices}`;
 }
@@ -95,7 +95,7 @@ async function callTool(owner: string, app: AgentAppId | null, name: string, arg
       const v = await viewOf(await getAgent(owner), true);
       if (v.status === 'none' || v.status === 'setup') return text('The agent is not turned on yet. The owner turns it on in Sesame.');
       const games = SPORTS.filter((s) => v.rules.games.includes(s.id)).map((s) => s.label).join(', ');
-      const waiting = v.orders.filter((o) => o.status === 'waiting').map((o) => `- ${o.pick} under ${cents(o.below)}, ${usd(o.amount)} (${o.gameTitle}) bet_id=${o.id}`);
+      const waiting = v.orders.filter((o) => o.status === 'waiting').map((o) => `- ${o.pick} at ${oddsWord(o.below)} or better, ${usd(o.amount)} (${o.gameTitle}) bet_id=${o.id}`);
       const recent = v.events.slice(0, 6).map((e) => `- ${e.text}`);
       return text([
         `Status: ${v.status === 'on' ? 'on' : 'paused'}`,
@@ -116,7 +116,7 @@ async function callTool(owner: string, app: AgentAppId | null, name: string, arg
       await updateAgent(owner, (r) => {
         r.orders.unshift({ ...res.order, id, createdAt: Date.now(), status: 'waiting', via: app ?? 'sesame' });
         r.orders = r.orders.slice(0, 100);
-        logEvent(r, 'order', `Waiting: ${usd(res.order.amount)} on ${res.order.pick} under ${cents(res.order.below)}`);
+        logEvent(r, 'order', `Waiting: ${usd(res.order.amount)} on ${res.order.pick} at ${oddsWord(res.order.below)} or better`);
       });
       void tickAgent(owner, true).catch(() => {});
       return text(`${res.reply} (${game.title}, bet_id=${id})`);
@@ -126,7 +126,7 @@ async function callTool(owner: string, app: AgentAppId | null, name: string, arg
         const o = r.orders.find((x) => x.id === args.bet_id);
         if (!o || o.status !== 'waiting') return false;
         o.status = 'cancelled';
-        logEvent(r, 'cancelled', `Cancelled: ${o.pick} under ${cents(o.below)}`);
+        logEvent(r, 'cancelled', `Cancelled: ${o.pick} at ${oddsWord(o.below)} or better`);
         return true;
       });
       return ok ? text('Cancelled.') : text('That bet is not waiting any more.', true);

@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ago, cents, isStale, kickoff, periodLabel } from '@/lib/gd/client';
+import { ago, isStale, odds, kickoff, periodLabel } from '@/lib/gd/client';
 import type { Game, Mkt, Score, Team } from '@/lib/gd/types';
 import { chanceOf, isThin } from '@/lib/gd/odds';
 
@@ -156,9 +156,9 @@ export function Odds({ g, names = true, big, labels = true }: { g: Game; names?:
       {labels && <div className="lb">
         {ss.map((s, i) => (
           <span key={s.m.id}>
-            {s.draw ? <>Draw {s.pct != null ? `${s.pct}%` : '–'}</> : i === 0
-              ? <><b>{s.pct != null ? `${s.pct}%` : '–'}</b>{names ? ` ${s.name}` : ''}</>
-              : <>{names ? `${s.name} ` : ''}<b>{s.pct != null ? `${s.pct}%` : '–'}</b></>}
+            {s.draw ? <>Draw {s.pct != null ? `${s.pct}%` : '-'}</> : i === 0
+              ? <><b>{s.pct != null ? `${s.pct}%` : '-'}</b>{names ? ` ${s.name}` : ''}</>
+              : <>{names ? `${s.name} ` : ''}<b>{s.pct != null ? `${s.pct}%` : '-'}</b></>}
           </span>
         ))}
       </div>}
@@ -199,8 +199,8 @@ export function SidePills({ g }: { g: Game }) {
   return (
     <div className="gd-sides">
       {ss.map((s) => s.pct == null
-        ? <span key={s.m.id} className="gd-pill glass gd-side off">{shortName(s.name)} <b>–</b></span>
-        : <Link key={s.m.id} href={`/gameday/${encodeURIComponent(g.id)}?m=${encodeURIComponent(s.m.id)}&side=yes`} className="gd-pill glass gd-side">{shortName(s.name)} <b>{s.pct}%</b></Link>)}
+        ? <span key={s.m.id} className="gd-pill glass gd-side off">{shortName(s.name)} <b>-</b></span>
+        : <Link key={s.m.id} href={`/gameday/${encodeURIComponent(g.id)}?m=${encodeURIComponent(s.m.id)}&side=yes`} className="gd-pill glass gd-side">{shortName(s.name)} <b>{odds(s.m.price.buyYes)}</b></Link>)}
     </div>
   );
 }
@@ -292,7 +292,6 @@ export function Star({ on, onClick, label }: { on: boolean; onClick: () => void;
   );
 }
 
-export const priceWord = (p: number | null) => (p == null ? '–' : cents(p));
 
 // ── people ──────────────────────────────────────────────────────────────────────────────────────
 

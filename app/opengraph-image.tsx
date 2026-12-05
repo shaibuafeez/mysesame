@@ -13,7 +13,6 @@ export default function Image() {
           <svg width="65" height="100" viewBox="14 5 36 55">
             <defs><clipPath id="arch"><path d="M15 59V23A17 17 0 0 1 49 23V59Z" /></clipPath></defs>
             <g clipPath="url(#arch)">
-              <path d="M30 0H50V64H30Z" fill="#E8461F" />
               <path d="M0 0H34.8L35.6 64H0Z" fill="#F5F3EF" />
               <path d="M38.6 0H64V64H41.4Z" fill="#F5F3EF" />
             </g>

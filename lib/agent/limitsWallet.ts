@@ -6,7 +6,7 @@
 //   2. open (or, after an earlier agent, reset) the allowance: agent key, pocket, daily budget and
 //      per-bet cap, plus the program-owned vault;
 //   3. move the first day's money from the person's USDC into the vault;
-//   4. send the agent and the pocket a little SOL for network fees and Jupiter's refundable deposit.
+//   4. send the agent and the pocket a little SOL for network fees and new token accounts.
 // After that the agent can only call `spend`, and Solana refuses any stake over either cap.
 
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, type TransactionInstruction } from '@solana/web3.js';

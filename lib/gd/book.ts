@@ -80,8 +80,9 @@ export function summarise(games: Game[], positions: Position[]): BookSummary {
 }
 
 export function settled(positions: Position[]): Settled {
-  const won = positions.filter((p) => p.claimable || p.claimed).sort((a, b) => b.payoutUsd - a.payoutUsd);
-  const lost = positions.filter((p) => !p.claimable && !p.claimed && !!p.marketResult).sort((a, b) => b.costUsd - a.costUsd);
+  // A win the venue pays out by itself is marked 'won' until the payout lands.
+  const won = positions.filter((p) => p.claimable || p.claimed || p.marketResult === 'won').sort((a, b) => b.payoutUsd - a.payoutUsd);
+  const lost = positions.filter((p) => !p.claimable && !p.claimed && !!p.marketResult && p.marketResult !== 'won').sort((a, b) => b.costUsd - a.costUsd);
   return {
     won, lost,
     wonUsd: won.reduce((a, p) => a + (p.claimed ? p.claimedUsd || p.payoutUsd : p.payoutUsd), 0),
