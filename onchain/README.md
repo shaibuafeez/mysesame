@@ -57,8 +57,38 @@ Refusals are program errors:
 ## How Sesame uses it
 
 1. **Setup:** you approve one transaction. It creates the agent's pocket, opens your allowance and moves the first day's budget into the vault (`lib/agent/limitsWallet.ts`).
-2. **Each bet:** when a waiting bet's price arrives, the agent first calls `spend(stake)`. Only if Solana accepts does the pocket place the Jupiter Predict order (`lib/agent/engine.ts`).
+2. **Each bet:** when a waiting bet's price arrives, the agent first calls `spend(stake)`. Only if Solana accepts does the pocket place the World bet, which World's Lander co-signs (`lib/agent/engine.ts`).
 3. **The Agent page:** it links your allowance account on Solana Explorer.
+
+## Where the limit sits, and why
+
+The program decides how much money can ever reach the agent's pocket: one stake at a time, each under the per-bet cap, all of them under the daily budget. So the most the agent can lose for you is the daily budget, even if Sesame's server were taken over. What the pocket does with a stake once it holds it is Sesame's code, not this program.
+
+We tried to go further and put the program around the bet itself. That version is built and tested (agent wallets, below). It cannot be used with World, the venue the agent bets on: World's swap program (`DF1ow4…`) checks every other program in the transaction and refuses unless each one is on its own list. Run against copies of the mainnet accounts of a real World bet (`node onchain/scripts/world-shield.mjs <event ticker>`, nothing is sent):
+
+| The same World bet | Result |
+|---|---|
+| alone, or exactly as World built it | passes |
+| with System Program or Token-2022 instructions before and after | passes |
+| with a Memo after | passes |
+| with an Address Lookup Table instruction after | **refused** |
+| with a Sesame Limits instruction before, or after | **refused** |
+| called from inside Sesame Limits | **refused** |
+
+So no limits program (ours, Swig or any other) can sit inside a World bet today. The cap has to sit where the money enters the pocket, and that is what is deployed.
+
+## Agent wallets (built and tested, not deployed)
+
+`src/agent.rs`, behind the `agent-wallet` feature, which the deployed program leaves out. The agent bets from a wallet that belongs to the program (no private key exists for it). The agent key can only call `bet`: the program calls an allowed venue, signing for the wallet, then measures the wallet before and after. It refuses if stablecoins left over the per-bet cap or the daily budget, if money left and nothing came back, if a token account left the wallet or got a delegate or close authority, if the wallet itself changed, or if more than 0.01 SOL left. Only the owner can withdraw. It is ready for a venue that allows being called from another program.
+
+```sh
+cd onchain/programs/sesame-limits && cargo build-sbf --features test-venue \
+  && cp ../../target/deploy/sesame_limits.so ../../target/deploy/sesame_limits_test.so && cargo build-sbf
+cd ../mock-venue && cargo build-sbf
+cd ../../.. && LIMITS_IT=1 npx vitest run onchain/tests/agent.test.ts
+```
+
+16 tests against a stand-in venue with attack modes (`programs/mock-venue`): a bet exactly at the cap passes, one millionth of a dollar more is refused; the daily budget to the cent; sales are never capped; taking the stake with nothing back, burning a position, approving a delegate, handing over or adding a close authority to the money account, draining SOL and taking over the wallet are each refused with this program's own error; a stranger cannot bet; a plain token transfer is not a venue; the venue's co-signer is still required; revoke, owner-only withdraw, and handing the wallet to a new agent key.
 
 ## Verify it yourself
 
@@ -87,7 +117,9 @@ What the suite covers:
 # devnet
 solana program deploy target/deploy/sesame_limits.so --program-id target/deploy/sesame_limits-keypair.json --url devnet
 
-# mainnet (from a funded keypair; the ~1.4 SOL is rent, returned if the program is ever closed)
+# mainnet (target/deploy/sesame_limits.so is the deploy build, without agent wallets). The wallet needs
+# about 1.5 SOL during the deploy; about 0.73 SOL stays as rent (returned if the program is ever closed)
+# and the rest comes back when the deploy finishes.
 solana program deploy target/deploy/sesame_limits.so --program-id target/deploy/sesame_limits-keypair.json --url mainnet-beta --keypair <your keypair>
 anchor idl init 9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq --filepath target/idl/sesame_limits.json --provider.cluster mainnet --provider.wallet <your keypair>
 ```

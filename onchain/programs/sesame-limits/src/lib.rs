@@ -11,12 +11,23 @@
 //!
 //! The person (the owner) can change the caps, take money back, or revoke at any time; revoking also
 //! sends everything in the vault back to them in the same instruction.
+//!
+//! Agent wallets (`agent.rs`, feature `agent-wallet`, not in the deployed program) go further: the
+//! agent bets from a wallet that belongs to this program, by calling the venue from inside `bet`, and
+//! the caps are measured on what actually leaves the wallet. It is tested but not deployed, because
+//! World's swap program refuses to run in a transaction that holds any program outside its own list
+//! (onchain/scripts/world-shield.mjs shows it against copies of the mainnet accounts), so no venue we use can be wrapped.
 
 use anchor_lang::prelude::*;
 use anchor_lang::system_program::{allocate, assign, create_account, transfer as sol_transfer, Allocate, Assign, CreateAccount, Transfer as SolTransfer};
 use anchor_spl::token::{self, InitializeAccount3, Mint, Token, TokenAccount, Transfer};
 
 declare_id!("9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq");
+
+#[cfg(feature = "agent-wallet")]
+pub mod agent;
+#[cfg(feature = "agent-wallet")]
+pub use agent::*;
 
 /// The budget window: 24 hours from the first stake after the previous window ended.
 pub const WINDOW_SECS: i64 = 24 * 60 * 60;
@@ -159,6 +170,44 @@ pub mod sesame_limits {
         }
         emit!(Revoked { owner: ctx.accounts.allowance.owner, returned: balance });
         Ok(())
+    }
+
+    // ── agent wallets ──
+
+    /// The owner opens an agent wallet: the agent key, the stablecoins that count, and the caps.
+    #[cfg(feature = "agent-wallet")]
+    pub fn open_agent(ctx: Context<OpenAgent>, daily_cap: u64, per_bet_cap: u64, mints: Vec<Pubkey>) -> Result<()> {
+        crate::agent::open_agent(ctx, daily_cap, per_bet_cap, mints)
+    }
+
+    /// The owner names the agent key and the caps (clears a revoke).
+    #[cfg(feature = "agent-wallet")]
+    pub fn set_agent(ctx: Context<AgentOwner>, agent: Pubkey, daily_cap: u64, per_bet_cap: u64) -> Result<()> {
+        crate::agent::set_agent(ctx, agent, daily_cap, per_bet_cap)
+    }
+
+    /// The owner stops the agent. Nothing can be bet until the owner names an agent again.
+    #[cfg(feature = "agent-wallet")]
+    pub fn revoke_agent(ctx: Context<AgentOwner>) -> Result<()> {
+        crate::agent::revoke_agent(ctx)
+    }
+
+    /// The agent bets through an allowed venue, within the caps, measured on the wallet itself.
+    #[cfg(feature = "agent-wallet")]
+    pub fn bet<'info>(ctx: Context<'_, '_, 'info, 'info, AgentBet<'info>>, data: Vec<u8>) -> Result<()> {
+        crate::agent::bet(ctx, data)
+    }
+
+    /// The owner takes tokens out of the agent wallet, to an account the owner holds.
+    #[cfg(feature = "agent-wallet")]
+    pub fn withdraw_token<'info>(ctx: Context<'_, '_, 'info, 'info, WithdrawToken<'info>>, amount: u64, decimals: u8) -> Result<()> {
+        crate::agent::withdraw_token(ctx, amount, decimals)
+    }
+
+    /// The owner takes SOL out of the agent wallet.
+    #[cfg(feature = "agent-wallet")]
+    pub fn withdraw_sol(ctx: Context<WithdrawSol>, lamports: u64) -> Result<()> {
+        crate::agent::withdraw_sol(ctx, lamports)
     }
 }
 
@@ -314,4 +363,24 @@ pub enum LimitsError {
     NotThePocket,
     #[msg("Money can only go back to the owner.")]
     NotTheOwner,
+    #[msg("Name one or two stablecoins.")]
+    BadMints,
+    #[msg("The agent can only bet through World.")]
+    NotAVenue,
+    #[msg("The agent's own records cannot be passed to the venue.")]
+    BadAccounts,
+    #[msg("The agent's wallet must stay a plain wallet.")]
+    WalletChanged,
+    #[msg("Too much SOL left the agent's wallet.")]
+    TooMuchSol,
+    #[msg("A token account left the agent's wallet.")]
+    AuthorityChanged,
+    #[msg("A token account of the agent's wallet was closed.")]
+    AccountClosed,
+    #[msg("No one else may be allowed to move or close the agent's tokens.")]
+    DelegateSet,
+    #[msg("Money left the agent's wallet and nothing came back.")]
+    NothingBack,
+    #[msg("That is not a token account.")]
+    NotAToken,
 }

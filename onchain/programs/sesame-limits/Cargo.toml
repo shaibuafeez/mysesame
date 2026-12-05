@@ -15,6 +15,11 @@ cpi = ["no-entrypoint"]
 no-entrypoint = []
 no-idl = []
 no-log-ix-name = []
+# Agent wallets that bet through a venue by CPI (src/agent.rs). Off in the deployed program: World's
+# swap program refuses to run inside another program's transaction, so no venue we use can be wrapped.
+agent-wallet = []
+# Adds the test suite's stand-in venue to the allowed venues. Never set for a deploy.
+test-venue = ["agent-wallet"]
 idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build", "anchor-spl/token_2022"]
 
 [dependencies]
