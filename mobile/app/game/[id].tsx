@@ -10,10 +10,11 @@ import { WebView } from 'react-native-webview';
 import { StatusBar } from 'expo-status-bar';
 import type { EventView, Mkt } from '../../../lib/gd/types';
 import { API, useEventView } from '../../src/api';
-import { cents, kickoff, leadOf, marketName, periodLabel, shortName, sideName, sides, typeLabel, typeRank } from '../../src/format';
+import { odds, kickoff, leadOf, marketName, periodLabel, shortName, sideName, sides, typeLabel, typeRank } from '../../src/format';
 import { PLATFORM_COLOR } from '../../src/games';
 import { useTicket } from '../../src/ticket';
 import { tailFrom } from '../../../lib/gd/people';
+import { isThin } from '../../../lib/gd/odds';
 import { Roll } from '../../src/roll';
 import { useTheme } from '../../src/theme';
 import { Card, Cover, Dot, Flash, GlassChip, Icon, SectionHead, Seg, TeamLogo, tap, Txt } from '../../src/ui';
@@ -111,7 +112,7 @@ function Scoreboard({ v, top, onWatch }: { v: EventView; top: number; onWatch?: 
       {ss.length > 0 && (
         <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, borderRadius: 22, padding: 14, gap: 10, backgroundColor: 'rgba(0,0,0,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {ss.map((x) => <Txt key={x.m.id} v="bodyB" c="white" style={{ fontSize: 13.5 }}>{x.draw ? `Draw ${x.pct ?? '–'}%` : `${shortName(x.name)} ${x.pct ?? '–'}%`}</Txt>)}
+            {ss.map((x) => <Txt key={x.m.id} v="bodyB" c="white" style={{ fontSize: 13.5 }}>{x.draw ? `Draw ${x.pct ?? '-'}%` : `${shortName(x.name)} ${x.pct ?? '-'}%`}</Txt>)}
           </View>
           <View style={{ flexDirection: 'row', height: 7, borderRadius: 7, overflow: 'hidden', gap: 2, backgroundColor: 'rgba(255,255,255,0.2)' }}>
             {ss.map((x, i) => <View key={x.m.id} style={{ flex: Math.max(1, x.pct ?? 0), backgroundColor: x.draw ? 'rgba(255,255,255,0.45)' : i === 0 ? '#FFFFFF' : 'rgba(255,255,255,0.75)' }} />)}
@@ -159,12 +160,12 @@ function Player({ v, top, onClose }: { v: EventView; top: number; onClose: () =>
                 style={({ pressed }) => ({ flex: 1, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#FFFFFF' : pressed ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.09)' })}>
                 <Flash value={x.m.price.buyYes} radius={14} />
                 <Txt v="small" lines={1} style={{ color: on ? '#000' : 'rgba(255,255,255,0.7)', fontSize: 11.5 }}>{x.draw ? 'Draw' : shortName(x.name)}</Txt>
-                <Roll text={cents(x.m.price.buyYes)} size={18} color={on ? '#000' : '#fff'} />
+                <Roll text={odds(x.m.price.buyYes)} size={18} color={on ? '#000' : '#fff'} />
               </Pressable>
             );
           })}
         </View>
-        <Txt v="small" style={{ color: 'rgba(255,255,255,0.5)', textAlign: 'center' }}>{`Live on ${st.kind === 'twitch' ? 'Twitch' : st.kind === 'kick' ? 'Kick' : 'YouTube'}, muted. Streams run a few seconds behind; prices are live.`}</Txt>
+        <Txt v="small" style={{ color: 'rgba(255,255,255,0.5)', textAlign: 'center' }}>{`Live on ${st.kind === 'twitch' ? 'Twitch' : st.kind === 'kick' ? 'Kick' : 'YouTube'}, muted. Streams run a few seconds behind; odds are live.`}</Txt>
       </View>
       <View style={{ height: 0, backgroundColor: t.bg }} />
     </View>
@@ -184,6 +185,9 @@ function Markets({ v }: { v: EventView }) {
   if (!cur) return <Txt v="body" c="ink3">No markets are listed on this game right now.</Txt>;
   const [, list] = cur;
   const picked = (m: Mkt, yes: boolean) => pick?.m.id === m.id && pick.isYes === yes;
+  // Who wins, the sportsbook way: one row of odds, plus double chance when a draw exists.
+  const result = cur[0] === 'moneyline' && list.length >= 2 && list.length <= 3 && list.every((m) => m.status === 'open')
+    ? orderAsGame(list, v.game.winner) : null;
   return (
     <View>
       <SectionHead sub={`${v.markets.length} markets on this game`} title="Pick a side" />
@@ -192,25 +196,26 @@ function Markets({ v }: { v: EventView }) {
           <Seg items={groups.map(([k]) => ({ key: k, label: typeLabel(k) }))} value={cur[0]} onChange={setType} counts={Object.fromEntries(groups.map(([k, l]) => [k, l.length]))} />
         </ScrollView>
       )}
+      {result ? <ResultCard ms={result} picked={picked} open={open} /> : (
       <Card pad={0} style={{ overflow: 'hidden' }}>
         {list.slice(0, 30).map((m, i) => {
           const isOpen = m.status === 'open';
-          const chance = m.price.buyYes != null && m.price.buyYes < 0.995 ? Math.round(m.price.buyYes * 100) : null;
+          const thin = isOpen && isThin(m.price);
           return (
             <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt v="bodyB" lines={2} style={{ fontSize: 15 }}>{m.type === 'moneyline' && !/^draw$/i.test(m.title) ? `${shortName(m.title)} win` : marketName(m)}</Txt>
-                <Txt v="small" c="ink3">{!isOpen ? (m.result ? `Result: ${m.result}` : 'Closed while it waits for a result') : chance != null ? `${chance}% chance` : 'Few offers right now'}</Txt>
+                {(!isOpen || thin) && <Txt v="small" c="ink3">{!isOpen ? (m.result ? `Result: ${m.result}` : 'Closed while it waits for a result') : 'Few offers right now'}</Txt>}
               </View>
               {([true, false] as const).filter((yes) => yes || m.noLabel).map((yes) => {
                 const p = yes ? m.price.buyYes : m.price.buyNo;
                 const on = picked(m, yes);
                 return (
-                  <Pressable key={String(yes)} disabled={!isOpen || p == null} onPress={() => open({ m, isYes: yes })}
+                  <Pressable key={String(yes)} disabled={!isOpen || thin || p == null} onPress={() => open({ m, isYes: yes })}
                     style={({ pressed }) => ({ minWidth: 70, height: 52, paddingHorizontal: 10, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? t.ink : pressed ? t.press : t.soft, opacity: !isOpen || p == null ? 0.4 : 1 })}>
                     <Flash value={p} radius={15} />
-                    <Txt v="small" c={on ? 'onInk' : 'ink3'} lines={1} style={{ fontSize: 11 }}>{yes ? (/^yes$/i.test(m.yesLabel) ? 'Yes' : 'Buy') : m.noLabel ?? 'No'}</Txt>
-                    <Roll text={cents(p)} size={17} color={on ? t.onInk : t.ink} />
+                    <Txt v="small" c={on ? 'onInk' : 'ink3'} lines={1} style={{ fontSize: 11 }}>{yes ? yesWord(m) : m.noLabel ?? 'No'}</Txt>
+                    <Roll text={thin ? '-' : odds(p)} size={17} color={on ? t.onInk : t.ink} />
                   </Pressable>
                 );
               })}
@@ -218,6 +223,58 @@ function Markets({ v }: { v: EventView }) {
           );
         })}
       </Card>
+      )}
     </View>
+  );
+}
+
+/** The word over a market's first button: "Yes", the outcome's own short label ("O 2.5"), or "Back". */
+function yesWord(m: Mkt): string {
+  if (/^yes$/i.test(m.yesLabel)) return 'Yes';
+  return m.yesLabel && m.yesLabel !== m.title && m.yesLabel.length <= 14 ? m.yesLabel : 'Back';
+}
+
+/** Winner markets in the game's own order: left side, draw, right side. */
+function orderAsGame(list: Mkt[], winner: Mkt[]): Mkt[] {
+  const at = (m: Mkt) => { const i = winner.findIndex((w) => w.id === m.id); return i < 0 ? 99 : i; };
+  return list.slice().sort((a, b) => at(a) - at(b));
+}
+
+/** Match result (and double chance) as rows of odds, as on the website. Double chance is the same
+ *  markets' other sides: "Not Angers" is Monaco or draw, "No draw" is either team. */
+function ResultCard({ ms, picked, open }: { ms: Mkt[]; picked: (m: Mkt, yes: boolean) => boolean; open: ReturnType<typeof useTicket>['open'] }) {
+  const t = useTheme();
+  const name = (m: Mkt) => (/^draw$/i.test(m.title) ? 'Draw' : shortName(marketName(m)));
+  const draw = ms.length === 3 ? ms.find((m) => /^draw$/i.test(m.title)) ?? null : null;
+  const teams = ms.filter((m) => m !== draw);
+  const double = draw && teams.length === 2 && ms.every((m) => m.noLabel && m.price.buyNo != null)
+    ? [
+        { m: teams[1], label: `${name(teams[0])} or draw` },
+        { m: draw, label: `${name(teams[0])} or ${name(teams[1])}` },
+        { m: teams[0], label: `Draw or ${name(teams[1])}` },
+      ]
+    : null;
+  const btn = (m: Mkt, yes: boolean, label: string, ticketLabel: string) => {
+    const thin = isThin(m.price);
+    const p = yes ? m.price.buyYes : m.price.buyNo;
+    const on = picked(m, yes);
+    return (
+      <Pressable key={`${m.id}:${yes}`} disabled={thin || p == null} onPress={() => open({ m, isYes: yes, label: ticketLabel })}
+        style={({ pressed }) => ({ flex: 1, minHeight: 58, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 15, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? t.ink : pressed ? t.press : t.soft, opacity: thin || p == null ? 0.4 : 1 })}>
+        <Flash value={p} radius={15} />
+        <Txt v="small" c={on ? 'onInk' : 'ink3'} lines={2} style={{ fontSize: 11.5, textAlign: 'center' }}>{label}</Txt>
+        <Roll text={thin ? '-' : odds(p)} size={18} color={on ? t.onInk : t.ink} />
+      </Pressable>
+    );
+  };
+  return (
+    <Card style={{ gap: 10 }}>
+      <Txt v="small" c="ink3" style={{ fontWeight: '600' }}>{draw ? 'Match result' : 'Who wins'}</Txt>
+      <View style={{ flexDirection: 'row', gap: 8 }}>{ms.map((m) => btn(m, true, name(m), /^draw$/i.test(m.title) ? 'Draw' : `${name(m)} to win`))}</View>
+      {double && <>
+        <Txt v="small" c="ink3" style={{ fontWeight: '600', marginTop: 6 }}>Double chance</Txt>
+        <View style={{ flexDirection: 'row', gap: 8 }}>{double.map((d) => btn(d.m, false, d.label, d.label))}</View>
+      </>}
+    </Card>
   );
 }

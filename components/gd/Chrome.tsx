@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react';
 import { AccountMenu, AddMoneyHost } from './Account';
 import { SearchButton } from './Search';
 import { SesameLogo } from './Mark';
-import { CatBar } from './Cats';
+import { CATS, CatBar } from './Cats';
+import { More } from './More';
 import { ThemeToggle } from './Theme';
 import { countryName, DEFAULT_LIMITS, eligibilityBlock, money, type Limits, useLocalHour } from '@/lib/gd/client';
 import { useGD } from './GD';
@@ -27,8 +28,24 @@ function Eligible() {
   );
 }
 
+const I = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+const TradeI = () => <svg {...I}><path d="M3.5 16.5l5-5 4 4 8-8" /><path d="M15 7.5h5.5V13" /></svg>;
+const AgentI = () => <svg {...I}><rect x="4" y="4" width="16" height="16" rx="5" /><path d="M10 10v4M14 10v4" /></svg>;
+const Chevron = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>;
+
+/** Trade (Phoenix perps) and the agent: one tap away under More, so the main row is about games. */
+export const EXTRA = [
+  { href: '/gameday/trade', label: 'Trade', icon: <TradeI /> },
+  { href: '/gameday/agent', label: 'Agent', icon: <AgentI /> },
+];
+const onExtra = (path: string) => path.startsWith('/gameday/trade') || path.startsWith('/gameday/agent');
+
+/** People opens on its feed: every bet landing now, which is never an empty page. */
+const usePeopleHref = () => '/gameday/people';
+
 export function Header() {
   const path = usePathname();
+  const peopleHref = usePeopleHref();
   return (
     <header className="gd-h">
       <div className="gd-h-in">
@@ -38,10 +55,9 @@ export function Header() {
         <nav className="gd-seg gd-nav" aria-label="Sections">
           <Link href="/gameday" aria-current={path === '/gameday' ? 'page' : undefined}>Board</Link>
           <Link href="/gameday/live" aria-current={path === '/gameday/live' || path.startsWith('/gameday/room') ? 'page' : undefined}>Live</Link>
-          <Link href="/gameday/agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}>Agent</Link>
-          <Link href="/gameday/book" aria-current={path === '/gameday/book' ? 'page' : undefined}>Your book</Link>
-          <Link href="/gameday/people" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>People</Link>
-          <Link href="/gameday/trade" aria-current={path === '/gameday/trade' ? 'page' : undefined}>Trade</Link>
+          <Link href="/gameday/book" aria-current={path === '/gameday/book' ? 'page' : undefined}>My bets</Link>
+          <Link href={peopleHref} aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>Feed</Link>
+          <More items={EXTRA} align="start" active={onExtra(path)} label="More">More<Chevron /></More>
         </nav>
         <div className="gd-h-r">
           <SearchButton />
@@ -56,11 +72,10 @@ export function Header() {
   );
 }
 
-const I = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
-
 /** A phone's floating glass tab bar. Tonight and Live are places on the board. */
 export function TabBar() {
   const path = usePathname();
+  const peopleHref = usePeopleHref();
   const [hash, setHash] = useState('');
   useEffect(() => {
     const on = () => setHash(window.location.hash);
@@ -93,18 +108,15 @@ export function TabBar() {
       <Link href="/gameday/live" aria-label="Live" aria-current={path === '/gameday/live' || path.startsWith('/gameday/room') ? 'page' : undefined}>
         <svg {...I}><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14" /></svg><span className="lb">Live</span>
       </Link>
-      <Link href="/gameday/agent" aria-label="Agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}>
-        <svg {...I}><rect x="4" y="4" width="16" height="16" rx="5" /><path d="M10 10v4M14 10v4" /></svg><span className="lb">Agent</span>
+      <Link href="/gameday/book" aria-label="My bets" aria-current={path === '/gameday/book' ? 'page' : undefined}>
+        <svg {...I}><path d="M5 4.5h11a3 3 0 013 3v12H8a3 3 0 01-3-3z" /><path d="M5 16.5a3 3 0 013-3h11M9 8.5h6" /></svg><span className="lb">My bets</span>
       </Link>
-      <Link href="/gameday/trade" aria-label="Trade" aria-current={path === '/gameday/trade' ? 'page' : undefined}>
-        <svg {...I}><path d="M3.5 16.5l5-5 4 4 8-8" /><path d="M15 7.5h5.5V13" /></svg><span className="lb">Trade</span>
+      <Link href={peopleHref} aria-label="Feed" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>
+        <svg {...I}><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0" /><path d="M16 5.2a3.5 3.5 0 010 6.6M18 14.2a6.5 6.5 0 013.5 5.8" /></svg><span className="lb">Feed</span>
       </Link>
-      <Link href="/gameday/book" aria-label="Book" aria-current={path === '/gameday/book' ? 'page' : undefined}>
-        <svg {...I}><path d="M5 4.5h11a3 3 0 013 3v12H8a3 3 0 01-3-3z" /><path d="M5 16.5a3 3 0 013-3h11M9 8.5h6" /></svg><span className="lb">Book</span>
-      </Link>
-      <Link href="/gameday/people" aria-label="People" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>
-        <svg {...I}><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0" /><path d="M16 5.2a3.5 3.5 0 010 6.6M18 14.2a6.5 6.5 0 013.5 5.8" /></svg><span className="lb">People</span>
-      </Link>
+      <More items={EXTRA} place="up" active={onExtra(path)} label="More">
+        <svg {...I}><circle cx="5.5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18.5" cy="12" r="1.6" /></svg><span className="lb">More</span>
+      </More>
     </nav>
   );
 }
@@ -176,15 +188,18 @@ export function AlertToast() {
 }
 
 const FOOT_COLS: { h: string; links: { label: string; href?: string; limits?: boolean }[] }[] = [
-  { h: 'Sesame', links: [{ label: 'Board', href: '/gameday' }, { label: 'Live now', href: '/gameday#live' }, { label: 'Your book', href: '/gameday/book' }, { label: 'Agent', href: '/gameday/agent' }, { label: 'People', href: '/gameday/people' }] },
-  { h: 'Markets', links: [{ label: 'Sports', href: '/gameday' }, { label: 'Esports', href: '/gameday/c/esports' }, { label: 'Politics', href: '/gameday/c/politics' }, { label: 'Crypto', href: '/gameday/c/crypto' }, { label: 'Economy', href: '/gameday/c/economics' }] },
+  { h: 'Sesame', links: [{ label: 'Board', href: '/gameday' }, { label: 'Live now', href: '/gameday#live' }, { label: 'My bets', href: '/gameday/book' }, { label: 'Trade', href: '/gameday/trade' }, { label: 'Agent', href: '/gameday/agent' }, { label: 'Feed', href: '/gameday/people' }] },
+  // Every category World offers, the same list as the bar under the header.
+  { h: 'Markets', links: CATS.map((c) => ({ label: c.label, href: c.href })) },
   { h: 'Company', links: [{ label: 'Terms', href: '/gameday/terms' }, { label: 'Privacy', href: '/gameday/privacy' }, { label: 'Your limits', limits: true }] },
 ];
 
-/** The foot of every page: the brand, the way around, who runs it and the house rules. */
-export function Footer() {
+/** The foot of every page: the brand, the way around, who runs it and the house rules. Full-screen
+ *  views (the Live feed, a game's room, the camera when going live) end with their own copy (`over`),
+ *  so the footer is always the last thing you scroll to. */
+export function Footer({ over }: { over?: boolean } = {}) {
   return (
-    <footer className="gd-ft">
+    <footer className={`gd-ft${over ? ' over' : ''}`}>
       <div className="gd-ft-in">
         <div className="gd-ft-top">
           <div className="brand">
@@ -193,7 +208,7 @@ export function Footer() {
           </div>
           <nav className="cols" aria-label="Site">
             {FOOT_COLS.map((c) => (
-              <div key={c.h} className="col">
+              <div key={c.h} className={`col c-${c.h.toLowerCase()}`}>
                 <h2>{c.h}</h2>
                 <ul>
                   {c.links.map((l) => (
@@ -210,7 +225,7 @@ export function Footer() {
         </div>
         <div className="gd-ft-bot">
           <span>© 2026 Quill Labs</span>
-          <span className="via">Markets by Polymarket via Jupiter Predict</span>
+          <span className="via">Markets by World and Jupiter</span>
         </div>
         <p className="gd-ft-legal">18+ only. Not available in the US, South Korea and a few other countries. Bet only what you can afford to lose.</p>
       </div>

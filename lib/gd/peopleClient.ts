@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { usePoll } from './client';
-import type { PeopleFeed } from './types';
+import type { PeopleFeed, PerpsOf } from './types';
 
 const KEY = 'sesame.people';
 const EVENT = 'sesame:people';
@@ -16,8 +16,9 @@ function load(): string[] {
 /** The wallets you follow, shared across tabs and components. */
 export function usePeople() {
   const [list, setList] = useState<string[]>([]);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    const sync = () => setList(load());
+    const sync = () => { setList(load()); setReady(true); };
     const first = setTimeout(sync, 0);
     window.addEventListener('storage', sync);
     window.addEventListener(EVENT, sync);
@@ -29,7 +30,7 @@ export function usePeople() {
     try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode */ }
     window.dispatchEvent(new Event(EVENT));
   }, []);
-  return { follows: list, isFollowing: (o: string) => list.includes(o), toggle };
+  return { follows: list, ready, isFollowing: (o: string) => list.includes(o), toggle };
 }
 
 /** The newest bets of these wallets, refreshed every 30 s. */
@@ -37,3 +38,10 @@ export function usePeopleFeed(owners: string[]) {
   const key = [...new Set(owners)].sort().join(',');
   return usePoll<PeopleFeed>(key ? `/api/gd/people?owners=${key}` : null, 30_000);
 }
+
+/** The open Phoenix positions of these wallets (public), refreshed every 20 s. */
+export function usePerpsOf(owners: string[]) {
+  const key = [...new Set(owners)].sort().slice(0, 16).join(',');
+  return usePoll<PerpsOf>(key ? `/api/gd/perpsof?owners=${key}` : null, 20_000);
+}
+

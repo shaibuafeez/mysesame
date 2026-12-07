@@ -46,7 +46,7 @@ function sample(): AgentView {
     orders: [{ id: 'p1', createdAt: now - 600_000, gameId: 'preview', gameTitle: 'Barcelona vs. Sevilla', marketId: 'preview', pick: 'Barcelona', below: 0.4, amount: 5, status: 'waiting', via: 'sesame' }],
     events: [
       { id: 'pe2', at: now - 20 * 3600_000, kind: 'blocked', text: '$5 on Inter blocked by Solana' },
-      { id: 'pe1', at: now - 40 * 60_000, kind: 'placed', text: '$5 on Barcelona at 38¢' },
+      { id: 'pe1', at: now - 40 * 60_000, kind: 'placed', text: '$5 on Barcelona at 2.63' },
       { id: 'pe0', at: now - 5 * 3600_000, kind: 'on', text: 'Turned on with $20 a day' },
     ],
     apps: [{ id: 'claude', connectedAt: now - 3600_000 }, { id: 'chatgpt', connectedAt: null }, { id: 'grok', connectedAt: null }],

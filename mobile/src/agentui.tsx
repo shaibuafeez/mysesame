@@ -9,7 +9,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { cents, leftToday, usd, type AgentEvent, type AgentView } from '../../lib/gd/agent';
+import { leftToday, oddsWord, usd, type AgentEvent, type AgentView } from '../../lib/gd/agent';
 import type { Game } from '../../lib/gd/types';
 import { isSet, useAgent } from './agent';
 import { sides, shortName } from './format';
@@ -338,7 +338,8 @@ function AskSheet({ game, onClosed }: { game: Game; onClosed: () => void }) {
   const waiting = v.orders.filter((o) => o.gameId === game.id && o.status === 'waiting');
   // The side's name: soccer markets say "Yes" and keep the team in the title.
   const first = sides(game).find((x) => !x.draw);
-  const example = first ? `Back ${shortName(first.name)} if they drop under ${Math.max(5, Math.round(((first.m.price.buyYes ?? 0.5) - 0.05) * 100))}¢` : '';
+  // An odds target a little longer than now, so the example reads as a real limit order.
+  const example = first ? `Back ${shortName(first.name)} at ${oddsWord(Math.max(0.01, (first.m.price.buyYes ?? 0.5) - 0.05))} or better` : '';
 
   const send = async (q0 = text) => {
     const q = q0.trim();
@@ -377,8 +378,8 @@ function AskSheet({ game, onClosed }: { game: Game; onClosed: () => void }) {
               <View key={o.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingLeft: 16, borderRadius: 18, borderWidth: 1, borderColor: t.track2 }}>
                 <G name="clock" size={20} color={t.ink2} width={2} />
                 <View style={{ flex: 1, gap: 1 }}>
-                  <Txt v="bodyB">{`${o.pick} under ${cents(o.below)}`}</Txt>
-                  <Txt v="small" c="ink2" style={{ fontSize: 13 }}>{`${usd(o.amount)}${mk?.price.buyYes != null ? `, now ${cents(mk.price.buyYes)}` : ''}`}</Txt>
+                  <Txt v="bodyB">{`${o.pick} at ${oddsWord(o.below)} or better`}</Txt>
+                  <Txt v="small" c="ink2" style={{ fontSize: 13 }}>{`${usd(o.amount)}${mk?.price.buyYes != null ? `, now ${oddsWord(mk.price.buyYes)}` : ''}`}</Txt>
                 </View>
                 <Small label="Cancel" onPress={() => void a.act('cancel', { orderId: o.id })} />
               </View>
@@ -386,7 +387,7 @@ function AskSheet({ game, onClosed }: { game: Game; onClosed: () => void }) {
           })}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <TextInput value={text} onChangeText={setText} placeholder="Ask your agent" placeholderTextColor={t.ink3} returnKeyType="send" onSubmitEditing={() => void send()}
-              accessibilityLabel="Message your agent" selectionColor={t.vm}
+              accessibilityLabel="Message your agent" selectionColor={t.ink}
               style={{ flex: 1, height: 50, borderRadius: 25, backgroundColor: t.soft, paddingHorizontal: 18, ...F.body, fontSize: 16, color: t.ink }} />
             <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={busy || !text.trim()} onPress={() => void send()}
               style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center', opacity: busy || !text.trim() ? 0.4 : 1 }}>

@@ -10,6 +10,7 @@
 // file holds only types and pure helpers: no fetch, no React, no Node.
 
 import type { Game } from './types';
+import { oddsText } from './odds';
 
 export type AgentSport = 'football' | 'basketball' | 'tennis' | 'esports';
 
@@ -17,7 +18,8 @@ export const SPORTS: { id: AgentSport; label: string; venue: string }[] = [
   { id: 'football', label: 'Football', venue: 'Soccer' },
   { id: 'basketball', label: 'Basketball', venue: 'Basketball' },
   { id: 'tennis', label: 'Tennis', venue: 'Tennis' },
-  { id: 'esports', label: 'Esports', venue: 'Esports' },
+  // No esports for the agent: esports bets go to Jupiter (lib/gd/venue.ts), and the agent's path has
+  // not been checked there.
 ];
 
 export interface AgentRules {
@@ -39,7 +41,8 @@ export const DEFAULT_RULES: AgentRules = { daily: 20, perBet: 5, games: ['footba
 
 export type OrderStatus = 'waiting' | 'placed' | 'cancelled' | 'blocked' | 'expired';
 
-/** "Back Barcelona if they drop under 40¢": a bet the agent places when the price gets there. */
+/** "Back Barcelona at 2.50 or better": a bet the agent places when the odds get there. `below` is
+ *  the buy price that matches those odds (odds of 2.50 is a price of 0.40 or less). */
 export interface AgentOrder {
   id: string;
   createdAt: number;
@@ -104,7 +107,8 @@ export interface AgentView {
 }
 
 /** The exact text a wallet signs to open its agent (checked on the server). */
-export const signInText = (owner: string, iso: string) => `Sesame agent\nWallet: ${owner}\nTime: ${iso}`;
+/** What your wallet signs to sign in to Sesame's own features (the agent, live rooms). */
+export const signInText = (owner: string, iso: string) => `Sign in to Sesame\nWallet: ${owner}\nTime: ${iso}`;
 
 export const leftToday = (v: Pick<AgentView, 'rules' | 'usedToday'>) => Math.max(0, v.rules.daily - v.usedToday);
 
@@ -112,7 +116,8 @@ export const sportOf = (g: Pick<Game, 'sport'>): AgentSport | null =>
   SPORTS.find((s) => s.venue.toLowerCase() === g.sport.toLowerCase())?.id ?? null;
 
 export const losses = (n: number) => `${n} ${n === 1 ? 'loss' : 'losses'}`;
-export const cents = (p: number) => `${Math.round(p * 100)}¢`;
+/** A price as decimal odds, the way the agent says it (a 0.40 price is "2.50"). */
+export const oddsWord = (p: number) => oddsText(p);
 export const usd = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
 export function validRules(r: unknown): AgentRules | null {
@@ -153,13 +158,14 @@ export function findSide(game: Game, words: string) {
 }
 
 /**
- * Reads requests like "Back Barcelona if they drop under 40¢", "put $3 on the Heat below 35c" or
- * "$5 on Sinner under 50". A bet with no price ("put $5 on Arsenal") waits for the current price.
+ * Reads requests like "Back Barcelona at 2.50 or better", "$3 on the Heat when the odds reach 3" or
+ * "$5 on Sinner @ 2.1". Prices in cents still work ("under 40¢"). A bet with no odds ("put $5 on
+ * Arsenal") takes the current odds or better.
  * Checks the agent's own rules; the daily allowance is checked again by Solana when it moves money.
  */
 export function parseAsk(text: string, game: Game, view: Pick<AgentView, 'rules' | 'usedToday' | 'status'>): AskResult {
   const t = text.trim();
-  if (!t) return { ok: false, reply: 'Tell me which side and the price, like “Back Barcelona if they drop under 40¢”.' };
+  if (!t) return { ok: false, reply: 'Tell me which side and the odds, like “Back Barcelona at 2.50 or better”.' };
   if (view.status !== 'on') return { ok: false, reply: view.status === 'paused' ? 'I’m paused. Turn me back on first.' : 'Turn me on first.' };
 
   const sport = sportOf(game);
@@ -169,7 +175,7 @@ export function parseAsk(text: string, game: Game, view: Pick<AgentView, 'rules'
   }
 
   const amt = /\$\s?(\d+(?:\.\d{1,2})?)/.exec(t) ?? /(\d+(?:\.\d{1,2})?)\s?(?:dollars|usd|bucks)\b/i.exec(t);
-  const price = /(?:under|below|less than|drops? to|<)\s*(\d{1,2})\s*(?:¢|c\b|cents?)?/i.exec(t) ?? /(\d{1,2})\s*(?:¢|c\b|cents)/i.exec(t);
+  const target = targetPrice(t);
   const amount = amt ? Number(amt[1]) : view.rules.perBet;
 
   // The side: whatever follows back / on / bet, up to "if", "under", "below" or a price.
@@ -180,8 +186,9 @@ export function parseAsk(text: string, game: Game, view: Pick<AgentView, 'rules'
     return { ok: false, reply: `Which side? ${names}.` };
   }
   const now = side.price.buyYes;
-  const below = price ? Number(price[1]) / 100 : now;
-  if (below == null || below <= 0 || below >= 1) return { ok: false, reply: `Nobody is selling ${sideLabel(side)} right now. Give me a price, like “under 40¢”.` };
+  if (target === 'bad') return { ok: false, reply: 'Odds go from 1.01 to 100, like “at 2.50 or better”.' };
+  const below = target ?? now;
+  if (below == null || below <= 0 || below >= 1) return { ok: false, reply: `Nobody is offering ${sideLabel(side)} right now. Give me odds, like “at 2.50 or better”.` };
 
   if (!(amount > 0)) return { ok: false, reply: 'How much? Say an amount, like “$5”.' };
   if (amount < 5) return { ok: false, reply: 'The smallest bet is $5.' };
@@ -192,6 +199,18 @@ export function parseAsk(text: string, game: Game, view: Pick<AgentView, 'rules'
   return {
     ok: true,
     order: { gameId: game.id, gameTitle: game.title, marketId: side.id, pick: sideLabel(side), below, amount },
-    reply: price ? `Done. ${usd(amount)} if it goes under ${cents(below)}.` : `Done. ${usd(amount)} on ${sideLabel(side)} at ${cents(below)} or better.`,
+    reply: target != null ? `Done. ${usd(amount)} on ${sideLabel(side)} when the odds reach ${oddsWord(below)}.` : `Done. ${usd(amount)} on ${sideLabel(side)} at ${oddsWord(below)} or better.`,
   };
+}
+
+/** The price a request names, from odds ("at 2.50", "odds of 3", "@2.1", "2.5 or better") or, as
+ *  before, from cents ("under 40¢", "35c"). Null when it names none; 'bad' for odds out of range. */
+export function targetPrice(t: string): number | null | 'bad' {
+  const c = /(\d{1,2})\s*(?:¢|c\b|cents?\b)/i.exec(t) ?? /(?:under|below|less than|drops? to|<)\s*(\d{1,2})(?![\d.])/i.exec(t);
+  if (c) return Number(c[1]) / 100;
+  const o = /(?:odds(?:\s+of)?|at|@|reach(?:es)?|hits?|over|above)\s*(\d{1,3}(?:\.\d{1,2})?)(?![\d.]|\s*(?:dollars|usd|bucks))/i.exec(t.replace(/\$\s?\d+(?:\.\d{1,2})?/g, ' '))
+    ?? /(\d{1,3}(?:\.\d{1,2})?)\s*(?:or better|or more|\+)/i.exec(t.replace(/\$\s?\d+(?:\.\d{1,2})?/g, ' '));
+  if (!o) return null;
+  const odds = Number(o[1]);
+  return odds >= 1.01 && odds <= 100 ? 1 / odds : 'bad';
 }

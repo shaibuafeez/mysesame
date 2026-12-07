@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ago, cents, isStale, kickoff, periodLabel } from '@/lib/gd/client';
+import { ago, isStale, odds, kickoff, periodLabel } from '@/lib/gd/client';
 import type { Game, Mkt, Score, Team } from '@/lib/gd/types';
 import { chanceOf, isThin } from '@/lib/gd/odds';
 
@@ -143,6 +143,9 @@ export function sides(g: Game): { m: Mkt; pct: number | null; name: string; draw
   });
 }
 
+/** A side's odds to buy it now, or a dash when the book is too thin to trust. */
+export const sideOdds = (s: { m: Mkt; pct: number | null }) => (s.pct == null ? '-' : odds(s.m.price.buyYes ?? s.pct / 100));
+
 const usable = (c: string | null | undefined) => !!c && /^#[0-9a-f]{6}$/i.test(c);
 
 export function Odds({ g, names = true, big, labels = true }: { g: Game; names?: boolean; big?: boolean; labels?: boolean }) {
@@ -153,12 +156,13 @@ export function Odds({ g, names = true, big, labels = true }: { g: Game; names?:
   const color = (s: (typeof ss)[number], i: number) => s.draw ? 'var(--ink5)' : two ? (i === 0 ? g.left.color! : g.right.color!) : i === 0 ? 'var(--ink)' : 'var(--ink4)';
   return (
     <div className="gd-odds">
+      {/* Odds, the same number the side's button and the ticket show; the bar's widths are the chances. */}
       {labels && <div className="lb">
         {ss.map((s, i) => (
           <span key={s.m.id}>
-            {s.draw ? <>Draw {s.pct != null ? `${s.pct}%` : '–'}</> : i === 0
-              ? <><b>{s.pct != null ? `${s.pct}%` : '–'}</b>{names ? ` ${s.name}` : ''}</>
-              : <>{names ? `${s.name} ` : ''}<b>{s.pct != null ? `${s.pct}%` : '–'}</b></>}
+            {s.draw ? <>Draw <b>{sideOdds(s)}</b></> : i === 0
+              ? <><b>{sideOdds(s)}</b>{names ? ` ${s.name}` : ''}</>
+              : <>{names ? `${s.name} ` : ''}<b>{sideOdds(s)}</b></>}
           </span>
         ))}
       </div>}
@@ -199,8 +203,8 @@ export function SidePills({ g }: { g: Game }) {
   return (
     <div className="gd-sides">
       {ss.map((s) => s.pct == null
-        ? <span key={s.m.id} className="gd-pill glass gd-side off">{shortName(s.name)} <b>–</b></span>
-        : <Link key={s.m.id} href={`/gameday/${encodeURIComponent(g.id)}?m=${encodeURIComponent(s.m.id)}&side=yes`} className="gd-pill glass gd-side">{shortName(s.name)} <b>{s.pct}%</b></Link>)}
+        ? <span key={s.m.id} className="gd-pill glass gd-side off">{shortName(s.name)} <b>-</b></span>
+        : <Link key={s.m.id} href={`/gameday/${encodeURIComponent(g.id)}?m=${encodeURIComponent(s.m.id)}&side=yes`} className="gd-pill glass gd-side">{shortName(s.name)} <b>{odds(s.m.price.buyYes)}</b></Link>)}
     </div>
   );
 }
@@ -256,12 +260,25 @@ export function LaterTile({ g, now, p = photoFor(g, 1) }: { g: Game; now: number
   );
 }
 
+/** A row's square picture: the photo or broadcast frame, or for an esports match with neither (a
+ *  Kick stream, or a Twitch frame that will not load) the game's own mark on its blurred art. */
+function Thumb({ g, p }: { g: Game; p: Pic }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const pic = p && p.src !== broken ? p : null;
+  // eslint-disable-next-line @next/next/no-img-element -- stock photos and broadcast frames, sized by CSS.
+  if (pic) return <img src={pic.src} alt="" loading="lazy" onError={() => setBroken(pic.src)} />;
+  return g.sport === 'Esports' ? <Photo g={g} p={null} /> : null;
+}
+
 export function Row({ g, s, now, p = photoFor(g, 2) }: { g: Game; s?: Score; now: number; p?: Pic }) {
   const st = statusOf(g, s, now);
   const [l, r] = leadOf(s);
+  // A phone has no room for the odds bar, so each side's odds sit at the end of its line.
+  const ss = sides(g).filter((x) => !x.draw);
+  const lo = ss[0] && s?.ended !== true ? sideOdds(ss[0]) : null, ro = ss[1] && s?.ended !== true ? sideOdds(ss[1]) : null;
   return (
     <Link href={`/gameday/${g.id}`} className="gd-row">
-      <span className="gd-thumb">{p && <img src={p.src} alt="" loading="lazy" />}{st.live && <b />}</span>
+      <span className="gd-thumb"><Thumb g={g} p={p} />{st.live && <b />}</span>
       <span className="meta">
         <span className="k">{g.leagueName}</span>
         <span className="st">{st.live && <span className="gd-dot" />}{st.text}</span>
@@ -269,8 +286,8 @@ export function Row({ g, s, now, p = photoFor(g, 2) }: { g: Game; s?: Score; now
       </span>
       <span className="teams">
         <span className="k rowk" style={{ display: 'none', fontSize: 9.5 }}>{g.leagueName} · {st.text}</span>
-        <span className={r ? 'trail' : ''}><Logo t={g.left} size={24} /><span>{g.left.name}</span></span>
-        <span className={l ? 'trail' : ''}><Logo t={g.right} size={24} /><span>{g.right.name}</span></span>
+        <span className={r ? 'trail' : ''}><Logo t={g.left} size={24} /><span>{g.left.name}</span>{lo && <em className="ro d">{lo}</em>}</span>
+        <span className={l ? 'trail' : ''}><Logo t={g.right} size={24} /><span>{g.right.name}</span>{ro && <em className="ro d">{ro}</em>}</span>
       </span>
       <span className="pts">
         {s?.left != null ? <><span className={r ? 'trail' : ''}>{s.left}</span><span className={l ? 'trail' : ''}>{s.right}</span></> : s?.raw && s.raw.length <= 12 && !/[|]|missing/i.test(s.raw) ? <span className="na">{s.raw}</span> : null}
@@ -292,7 +309,6 @@ export function Star({ on, onClick, label }: { on: boolean; onClick: () => void;
   );
 }
 
-export const priceWord = (p: number | null) => (p == null ? '–' : cents(p));
 
 // ── people ──────────────────────────────────────────────────────────────────────────────────────
 

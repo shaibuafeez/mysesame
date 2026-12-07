@@ -6,7 +6,9 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { cents, useLeaders, useNow } from '@/lib/gd/client';
+import { odds, useCrowd, useLeaders, useNow } from '@/lib/gd/client';
+import { useGD } from './GD';
+import { Logo, shortName } from './parts';
 import { agoShort, move, tailHref, usd0, nameOf } from '@/lib/gd/people';
 import { usePeople, usePeopleFeed } from '@/lib/gd/peopleClient';
 import type { FeedBet } from '@/lib/gd/types';
@@ -14,7 +16,7 @@ import Character from './Character';
 import { HumanBadge } from './Human';
 import { openProfile } from './Crowd';
 import { LiveNow } from './Live';
-import { Updating } from './Loading';
+import { BetsFeed, PerpsRow } from './Social';
 
 export function FollowButton({ owner, small }: { owner: string; small?: boolean }) {
   const { isFollowing, toggle } = usePeople();
@@ -30,21 +32,21 @@ export function FollowButton({ owner, small }: { owner: string; small?: boolean 
 export function PeopleTabs({ current }: { current: 'following' | 'top' }) {
   return (
     <nav className="gd-pp-tabs" aria-label="People">
-      <Link href="/gameday/people" aria-current={current === 'following' ? 'page' : undefined}>Following</Link>
+      <Link href="/gameday/people" aria-current={current === 'following' ? 'page' : undefined}>Feed</Link>
       <Link href="/gameday/leaders" aria-current={current === 'top' ? 'page' : undefined}>Top</Link>
     </nav>
   );
 }
 
 const Bars = () => (
-  <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden><rect x="0" y="5" width="2.4" height="7" rx="1.2" fill="var(--vm)" /><rect x="4.8" y="1" width="2.4" height="11" rx="1.2" fill="var(--vm)" /><rect x="9.6" y="6.5" width="2.4" height="5.5" rx="1.2" fill="var(--vm)" /></svg>
+  <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden><rect x="0" y="5" width="2.4" height="7" rx="1.2" fill="var(--ink)" /><rect x="4.8" y="1" width="2.4" height="11" rx="1.2" fill="var(--ink)" /><rect x="9.6" y="6.5" width="2.4" height="5.5" rx="1.2" fill="var(--ink)" /></svg>
 );
 
 function Price({ b }: { b: FeedBet }) {
   const d = move(b);
   return (
     <span className="px">
-      {cents(b.price)}{b.now != null && b.open && <>, <b className={d > 0 ? 'up' : d < 0 ? 'dn' : ''}>now {cents(b.now)}</b></>}
+      odds {odds(b.price)}{b.now != null && b.open && <>, <b className={d > 0 ? 'up' : d < 0 ? 'dn' : ''}>now {odds(b.now)}</b></>}
     </span>
   );
 }
@@ -71,70 +73,68 @@ export function BetCard({ b, now, compact }: { b: FeedBet; now: number; compact?
   );
 }
 
-/** The Following tab: their newest bets, or people to follow. */
+/** The feed: every bet landing now as posts, with who to follow and open trades beside it. */
 export function PeopleScreen() {
-  const { follows } = usePeople();
-  const { data, err } = usePeopleFeed(follows);
-  const now = useNow(30_000);
   return (
-    <main className="gd-main gd-pp-main">
+    <main className="gd-main gd-pp-main gd-fd-page">
       <div className="gd-pp-top">
-        <div>
-          <h1 className="gd-pp-h1">People</h1>
-          <p className="gd-lede">Follow bettors to see their bets as they land. Same bet places their pick for you at today&rsquo;s price.</p>
-        </div>
-        <span className="gd-pp-go">
-          <Link href="/gameday/live/go" className="gd-pp-golive">Go live</Link>
-          <small>Stream a game with your bets on screen</small>
-        </span>
+        <h1 className="gd-pp-h1">Feed</h1>
+        <Link href="/gameday/live/go" className="gd-pp-golive"><CamIcon />Go live</Link>
       </div>
       <PeopleTabs current="following" />
-      <LiveNow />
-      <div className="gd-pp-cols">
-        <div>
-          {!follows.length ? <NoOneYet /> : err && !data ? <Updating /> : !data ? (
-            <div className="gd-pp-feed">{[0, 1, 2].map((i) => <span key={i} className="gd-sk" style={{ height: 118, borderRadius: 20 }} />)}</div>
-          ) : !data.items.length ? <p className="gd-empty">No bets from them lately.</p> : (
-            <div className="gd-pp-feed">{data.items.map((b) => <BetCard key={b.id} b={b} now={now} />)}</div>
-          )}
+      <div className="gd-fd-cols">
+        <div className="main">
+          <LiveNow />
+          <BetsFeed />
         </div>
-        <TopSide />
+        <aside className="side">
+          <WhoToFollow />
+          <PerpsRow />
+        </aside>
       </div>
     </main>
   );
 }
 
-/** Beside the feed on wide screens: this week's best, one tap to follow. */
-function TopSide() {
-  const { data } = useLeaders('weekly', 'pnl');
-  const top = (data?.leaders ?? []).slice(0, 5);
-  return (
-    <aside className="gd-pp-side" aria-label="Top this week">
-      <h2>Top this week</h2>
-      <div className="gd-pp-list">
-        {top.map((l) => (
-          <div key={l.owner} className="row">
-            <button type="button" className="face" aria-label={`Open ${nameOf(l.owner)}`} onClick={() => openProfile(l.owner)}><Character owner={l.owner} size={36} /></button>
-            <span className="t"><b>{nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b><small className={l.pnlUsd >= 0 ? 'up' : 'dn'}>{l.pnlUsd >= 0 ? '+' : '−'}{usd0(Math.abs(l.pnlUsd))} this week</small></span>
-            <FollowButton owner={l.owner} small />
-          </div>
-        ))}
-        {!top.length && [0, 1, 2].map((i) => <span key={i} className="gd-sk" style={{ height: 60 }} />)}
-      </div>
-      <Link href="/gameday/leaders" className="gd-pp-more">See Top</Link>
-    </aside>
-  );
-}
+const CamIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="6.5" width="13" height="11" rx="3" /><path d="M16 10.5l5-3v9l-5-3" /></svg>;
 
-/** Following nobody yet: the faces of this week's best, pointing at the list beside it. */
-function NoOneYet() {
+/** Who to follow: a plain list, the way every feed does it. A face, a name, one line on how their
+ *  week went, their latest bet, and Follow. Only people who got at least one bet right this week:
+ *  those in profit first, then by right calls. Real wallets and real numbers from public history. */
+function WhoToFollow() {
   const { data } = useLeaders('weekly', 'pnl');
-  const top = (data?.leaders ?? []).slice(0, 3);
+  const { data: crowd } = useCrowd();
+  const { board } = useGD();
+  const { isFollowing } = usePeople();
+  const top = (data?.leaders ?? []).filter((l) => l.correct > 0 || l.pnlUsd > 0)
+    .sort((a, b) => Number(b.pnlUsd > 0) - Number(a.pnlUsd > 0) || (b.pnlUsd > 0 ? b.pnlUsd - a.pnlUsd : b.correct - a.correct)).slice(0, 6);
+  const shown = top.filter((l) => !isFollowing(l.owner));
+  if (data && !shown.length) return null;
+  const last = (owner: string) => (crowd?.trades ?? []).find((t) => t.owner === owner && t.isBuy && t.price != null && t.price > 0 && t.price < 1);
   return (
-    <section className="gd-pp-empty">
-      <div className="faces" aria-hidden>{top.map((l) => <Character key={l.owner} owner={l.owner} size={56} ring />)}</div>
-      <b>No one yet</b>
-      <p className="gd-lede" style={{ textAlign: 'center', margin: 0 }}>Follow someone from Top this week, and their bets show up here as they land.</p>
+    <section className="gd-pp-section" aria-labelledby="pp-who-h">
+      <div className="gd-pp-rowh2"><h2 id="pp-who-h" className="gd-pp-h2">Who to follow</h2><Link href="/gameday/leaders" className="gd-pp-more">See Top</Link></div>
+      <div className="gd-card gd-pp-wl">
+        {!data ? [0, 1, 2].map((i) => <span key={i} className="gd-sk" style={{ height: 52, margin: '10px 16px', borderRadius: 14 }} />) : shown.map((l) => {
+          const n = l.correct + l.wrong;
+          const t = last(l.owner);
+          const g = t ? board?.games.find((x) => x.id === t.eventId) : undefined;
+          const team = g && t && t.isYes ? (t.marketTitle === g.left.name ? g.left : t.marketTitle === g.right.name ? g.right : null) : null;
+          return (
+            <div key={l.owner} className="row">
+              <button type="button" className="who" onClick={() => openProfile(l.owner)} aria-label={`Open the record of ${nameOf(l.owner)}`}>
+                <Character owner={l.owner} size={48} />
+                <span className="tx">
+                  <b>{nameOf(l.owner)}<HumanBadge owner={l.owner} size={12} /></b>
+                  <span>{l.pnlUsd > 0 && <em className="up">+{usd0(l.pnlUsd)} this week</em>}{l.pnlUsd > 0 && n > 0 && ' · '}{n > 0 && `${l.correct} of ${n} right`}</span>
+                  {t && <span className="bet">{team && <span className="cr"><Logo t={team} size={18} /></span>}{t.isYes ? `Backed ${shortName(t.pick)}` : `Bet against ${shortName(t.marketTitle)}`} at {odds(t.price)}</span>}
+                </span>
+              </button>
+              <FollowButton owner={l.owner} small />
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

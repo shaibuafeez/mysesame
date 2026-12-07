@@ -15,7 +15,7 @@ const view: AgentView = {
   orders: [{ id: 'o1', createdAt: now, gameId: 'g', gameTitle: 'Barcelona vs. Sevilla', marketId: 'm', pick: 'Barcelona', below: 0.4, amount: 5, status: 'waiting', via: 'sesame' }],
   events: [
     { id: 'e2', at: now - 3 * 60_000, kind: 'blocked', text: '$5 on Inter blocked by Solana' },
-    { id: 'e1', at: now - 40 * 60_000, kind: 'placed', text: '$5 on Barcelona at 38¢' },
+    { id: 'e1', at: now - 40 * 60_000, kind: 'placed', text: '$5 on Barcelona at 2.63' },
     { id: 'e0', at: now - 5 * 3600_000, kind: 'on', text: 'Turned on with $20 a day' },
   ],
   apps: [{ id: 'claude', connectedAt: now }, { id: 'chatgpt', connectedAt: null }, { id: 'grok', connectedAt: null }],
@@ -28,7 +28,7 @@ export function Preview({ s }: { s: string }) {
     address: view.owner, token: 'sk_preview', view, err: null, reload: async () => {}, signIn: async () => 'sk_preview',
     act: (async () => view) as AgentApi['act'],
     turnOn: async () => view, quoteSetup: async () => ({ transaction: '', costSol: 0.046, fundUsd: 20, at: Date.now() }),
-    ask: async () => ({ reply: 'Done. $5 if it goes under 40¢.', order: null, view }),
+    ask: async () => ({ reply: 'Done. $5 on Barcelona when the odds reach 2.50.', order: null, view }),
     fund: async () => view, withdraw: async () => 15, changeDaily: async () => view,
   }), []);
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);

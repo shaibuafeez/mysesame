@@ -104,20 +104,23 @@ function Top() {
   const top = rows?.slice(0, 3) ?? [];
   const rest = rows?.slice(3) ?? [];
   const tint = (l: Leader) => (metric === 'pnl' ? (l.pnlUsd >= 0 ? 'up' : 'dn') : 'ink');
+  // World has no leaderboard of its own: the ranking is the people on today's games, by their week.
+  const board = data?.scope === 'board';
   return (
     <View style={{ gap: 14 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -18 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 18 }}>
-        <Seg items={PERIODS} value={period} onChange={setPeriod} />
+        {!board && <Seg items={PERIODS} value={period} onChange={setPeriod} />}
         <Seg items={METRICS} value={metric} onChange={setMetric} />
       </ScrollView>
+      {board && <Txt v="small" c="ink4">People betting on today&apos;s games, ranked by their week on World.</Txt>}
       {err && !rows && <Txt v="body" c="dn">{err}</Txt>}
       {!rows ? <View style={{ gap: 10 }}><SkHero height={94} radius={24} /><SkRows n={6} /></View> : (
         <>
           <View style={{ gap: 10 }}>
             {top.map((l, i) => (
               <View key={l.owner} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 24, backgroundColor: i === 0 ? t.inkbox : t.card }}>
-                <Txt v="num" c={i === 0 ? 'vm' : 'ink4'} style={{ width: 16, fontSize: 16 }}>{String(i + 1)}</Txt>
-                <View style={{ borderRadius: 40, borderWidth: i === 0 ? 3 : 0, borderColor: t.vm }}><Character owner={l.owner} size={i === 0 ? 54 : 46} /></View>
+                <Txt v="num" c={i === 0 ? 'white' : 'ink4'} style={{ width: 16, fontSize: 16 }}>{String(i + 1)}</Txt>
+                <View style={{ borderRadius: 40, borderWidth: i === 0 ? 3 : 0, borderColor: '#FFFFFF' }}><Character owner={l.owner} size={i === 0 ? 54 : 46} /></View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt v="title" c={i === 0 ? 'white' : 'ink'}>{shortAddr(l.owner)}</Txt>
                   <Txt v="num" c={i === 0 && metric !== 'pnl' ? 'white' : tint(l)} style={{ fontSize: 17 }}>{figure(l, metric)}</Txt>
@@ -141,7 +144,7 @@ function Top() {
               ))}
             </Card>
           )}
-          <Txt v="small" c="ink4">Rankings from Jupiter. Characters: &quot;Adventurer&quot; by Lisa Wischofsky, CC BY 4.0, via DiceBear.</Txt>
+          <Txt v="small" c="ink4">Characters: &quot;Adventurer&quot; by Lisa Wischofsky, CC BY 4.0, via DiceBear.</Txt>
         </>
       )}
     </View>

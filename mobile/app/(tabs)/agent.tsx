@@ -8,7 +8,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  APPS, DAILY_CHOICES, PER_BET_CHOICES, SPORTS, STOP_CHOICES, cents, losses, usd, type AgentRules, type AgentView,
+  APPS, DAILY_CHOICES, PER_BET_CHOICES, SPORTS, STOP_CHOICES, oddsWord, losses, usd, type AgentRules, type AgentView,
 } from '../../../lib/gd/agent';
 import { isSet, useAgent } from '../../src/agent';
 import { ago, Box, Choice, Cta, G, Glyph, LimitReached, Lock, Small, Switch, TodayCard } from '../../src/agentui';
@@ -75,7 +75,7 @@ function NotLinked() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8, paddingLeft: 16, borderRadius: 20, backgroundColor: t.card }}>
         <G name="link" size={18} color={t.ink2} width={2.2} />
         <TextInput value={text} onChangeText={(x) => { setText(x); setBad(false); }} placeholder="Paste link" placeholderTextColor={t.ink3} autoCapitalize="none" autoCorrect={false}
-          accessibilityLabel="Your agent's link" selectionColor={t.vm} onSubmitEditing={() => void go()} returnKeyType="go"
+          accessibilityLabel="Your agent's link" selectionColor={t.ink} onSubmitEditing={() => void go()} returnKeyType="go"
           style={{ flex: 1, height: 44, ...F.body, fontSize: 15, color: t.ink }} />
         <Pressable accessibilityRole="button" disabled={busy || !text.trim()} onPress={() => { tap(); void go(); }}
           style={{ height: 44, paddingHorizontal: 18, borderRadius: 14, backgroundColor: t.ink, justifyContent: 'center', opacity: busy || !text.trim() ? 0.45 : 1 }}>
@@ -144,7 +144,7 @@ function Controls({ v, onEdit }: { v: AgentView; onEdit: () => void }) {
             <View key={o.id} style={[{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 15, paddingHorizontal: 16 }, i ? line : null]}>
               <G name="clock" size={20} color={t.ink} width={2} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Txt v="bodyB" style={{ fontSize: 16 }}>{`${o.pick} under ${cents(o.below)}`}</Txt>
+                <Txt v="bodyB" style={{ fontSize: 16 }}>{`${o.pick} at ${oddsWord(o.below)} or better`}</Txt>
                 <Txt v="small" c="ink2" lines={1} style={{ fontSize: 13 }}>{`${usd(o.amount)} · ${o.gameTitle}`}</Txt>
               </View>
               <Small label="Cancel" disabled={busy} onPress={() => void run(() => a.act('cancel', { orderId: o.id }))} />
@@ -173,7 +173,7 @@ function Controls({ v, onEdit }: { v: AgentView; onEdit: () => void }) {
       <Box style={{ padding: 16, flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1, gap: 1 }}>
           <Txt v="small" c="ink2" style={{ fontSize: 13 }}>Pocket</Txt>
-          <Txt v="num" style={{ fontSize: 17 }}>{v.pocketUsd == null ? '–' : `$${v.pocketUsd.toFixed(2)}`}</Txt>
+          <Txt v="num" style={{ fontSize: 17 }}>{v.pocketUsd == null ? '-' : `$${v.pocketUsd.toFixed(2)}`}</Txt>
         </View>
       </Box>
 

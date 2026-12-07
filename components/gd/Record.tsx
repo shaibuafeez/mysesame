@@ -7,7 +7,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { txUrl } from '@/lib/sol/config';
-import { cents, compact, money, moreActivity, signed, usePnl, useRecord } from '@/lib/gd/client';
+import { compact, odds, money, moreActivity, signed, usePnl, useRecord } from '@/lib/gd/client';
 import type { Activity, PnlPoint } from '@/lib/gd/types';
 import { Updating } from './Loading';
 
@@ -87,7 +87,7 @@ export function RecordSection({ owner, mine }: { owner: string; mine: boolean })
   return (
     <section className="gd-sec" aria-labelledby="rec-h">
       <div className="gd-sh">
-        <div><span className="sub">Every settled bet, across Jupiter Predict</span><h2 id="rec-h">{mine ? 'Your record' : 'Their record'}</h2></div>
+        <div><span className="sub">Every settled bet</span><h2 id="rec-h">{mine ? 'Your record' : 'Their record'}</h2></div>
         <span className="gd-tag r">A record is history, not a tip</span>
       </div>
       {err && !data ? <Updating /> : (
@@ -98,12 +98,12 @@ export function RecordSection({ owner, mine }: { owner: string; mine: boolean })
                 <circle cx="55" cy="55" r={R} fill="none" stroke="var(--track)" strokeWidth="10" />
                 {rate != null && <path d="M55 9a46 46 0 1 1 0 92a46 46 0 1 1 0-92" fill="none" stroke="var(--ink)" strokeWidth="10" strokeLinecap={rate > .04 ? 'round' : 'butt'} pathLength={100} strokeDasharray={`${drawn * 100} 100`} className="gd-ring-arc" />}
               </svg>
-              <span className="mid"><b className="d">{rate != null ? `${Math.round(rate * 100)}%` : '–'}</b><small>right</small></span>
+              <span className="mid"><b className="d">{rate != null ? `${Math.round(rate * 100)}%` : '-'}</b><small>right</small></span>
             </div>
             <div className="nums">
-              <div><small>Record</small><b className="d">{!data ? <span className="gd-sk" style={{ width: 90, height: 30 }} /> : p ? <>{p.correct}<i>–</i>{p.wrong}</> : '–'}</b><span>right – wrong</span></div>
-              <div><small>Profit</small><b className={`d ${p ? tone(p.realizedPnlUsd) : ''}`}>{p ? signed(p.realizedPnlUsd) : '–'}</b><span>realized</span></div>
-              <div><small>Volume</small><b className="d">{p ? compact(p.volumeUsd) : '–'}</b><span>{p ? `${p.trades} trade${p.trades === 1 ? '' : 's'}` : ''}</span></div>
+              <div><small>Record</small><b className="d">{!data ? <span className="gd-sk" style={{ width: 90, height: 30 }} /> : p ? <>{p.correct}<i>-</i>{p.wrong}</> : '-'}</b><span>right - wrong</span></div>
+              <div><small>Profit</small><b className={`d ${p ? tone(p.realizedPnlUsd) : ''}`}>{p ? signed(p.realizedPnlUsd) : '-'}</b><span>realized</span></div>
+              <div><small>Volume</small><b className="d">{p ? compact(p.volumeUsd) : '-'}</b><span>{p ? `${p.trades} trade${p.trades === 1 ? '' : 's'}` : ''}</span></div>
             </div>
           </div>
           <div className="gd-rec-r">
@@ -118,7 +118,7 @@ export function RecordSection({ owner, mine }: { owner: string; mine: boolean })
   );
 }
 
-const WORD: Record<Activity['kind'], string> = { placed: 'Placed', filled: 'Bought', sold: 'Sold', refunded: 'Not filled', lost: 'Lost', collected: 'Collected' };
+const WORD: Record<Activity['kind'], string> = { placed: 'Placed', filled: 'Bet placed', sold: 'Cashed out', refunded: 'Not filled', lost: 'Lost', collected: 'Collected' };
 
 function pickOf(a: Activity) {
   const t = a.marketTitle || 'a market';
@@ -138,11 +138,11 @@ function Icon({ k }: { k: Activity['kind'] }) {
 
 function Row({ a }: { a: Activity & { run?: number } }) {
   const amount = a.kind === 'filled' ? `−${money(a.costUsd)}` : a.kind === 'sold' ? `+${money(a.proceedsUsd)}` : a.kind === 'collected' ? `+${money(a.payoutUsd)}` : a.kind === 'lost' ? (a.pnlUsd != null ? money(a.pnlUsd) : '$0.00') : a.kind === 'refunded' ? 'Returned' : money(a.costUsd || null);
-  const detail = a.kind === 'filled' ? `${a.contracts.toLocaleString('en-US', { maximumFractionDigits: 2 })} shares at ${cents(a.price)}${a.feeUsd ? ` · fee ${money(a.feeUsd)}` : ''}`
-    : a.kind === 'sold' ? `${a.contracts.toLocaleString('en-US', { maximumFractionDigits: 2 })} shares at ${cents(a.price)}${a.pnlUsd != null ? ` · ${signed(a.pnlUsd)}` : ''}`
-      : a.kind === 'collected' ? `${a.contracts.toLocaleString('en-US', { maximumFractionDigits: 2 })} winning shares at $1${a.pnlUsd != null ? ` · ${signed(a.pnlUsd)}` : ''}`
+  const detail = a.kind === 'filled' ? `Odds ${odds(a.price)}${a.feeUsd ? ` · fee ${money(a.feeUsd)}` : ''}`
+    : a.kind === 'sold' ? (a.pnlUsd != null ? `${signed(a.pnlUsd)} on the bet` : 'Before the result')
+      : a.kind === 'collected' ? (a.pnlUsd != null ? `Won · ${signed(a.pnlUsd)} on the bet` : 'Won')
         : a.kind === 'lost' ? 'This side did not win'
-          : a.kind === 'refunded' ? (a.run && a.run > 1 ? 'The price moved before they filled. Nothing was spent.' : 'The price moved before it filled. Nothing was spent.')
+          : a.kind === 'refunded' ? (a.run && a.run > 1 ? 'The odds moved before they filled. Nothing was spent.' : 'The odds moved before it filled. Nothing was spent.')
             : 'Waiting to fill';
   return (
     <div className={`gd-act ${a.kind}`}>
@@ -214,7 +214,7 @@ export function ActivitySection({ owner, mine }: { owner: string; mine: boolean 
   return (
     <section className="gd-sec" aria-labelledby="act-h">
       <div className="gd-sh">
-        <div><span className="sub">{data ? `${data.total.toLocaleString('en-US')} entries on Jupiter Predict` : 'Orders, sales, wins and losses'}</span><h2 id="act-h">{mine ? 'Your activity' : 'Their activity'}</h2></div>
+        <div><span className="sub">{data ? `${data.total.toLocaleString('en-US')} entries` : 'Orders, sales, wins and losses'}</span><h2 id="act-h">{mine ? 'Your activity' : 'Their activity'}</h2></div>
         <div className="gd-seg r" role="group" aria-label="Show">
           {(['all', 'bets', 'wins', 'losses'] as const).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'all' ? 'All' : k === 'bets' ? 'Bets' : k === 'wins' ? 'Wins' : 'Losses'}</button>)}
         </div>

@@ -11,12 +11,14 @@ import { useBarScroll } from '../../src/barScroll';
 import { summarise, type GameExposure } from '../../../lib/gd/book';
 import type { Position, Score } from '../../../lib/gd/types';
 import { liveBookOwner, useBook } from '../../src/api';
-import { cents, gameName, money, sideLabel, signed, statusOf, tone } from '../../src/format';
+import { cashOutUsd, gameName, money, sideLabel, signed, statusOf, tone } from '../../src/format';
 import { useTheme } from '../../src/theme';
 import { Card, Dot, Pill, tap, TeamLogo, Txt } from '../../src/ui';
 import { Sk, SkHero } from '../../src/loading';
 import { isSet, useAgent } from '../../src/agent';
 import { Glyph } from '../../src/agentui';
+import { usePractice } from '../../src/practice';
+import { PracticeBook } from '../../src/practiceBook';
 
 export default function BookTab() {
   const t = useTheme();
@@ -39,25 +41,36 @@ export default function BookTab() {
   const oWorth = others.reduce((a, p) => a + (p.valueUsd ?? (p.sellPrice ?? 0) * p.contracts), 0);
   const oBest = others.reduce((a, p) => a + p.payoutUsd, 0);
   const empty = !!sum && !sum.games.length && !others.length;
+  const practice = usePractice();
 
   return (
     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 110, gap: 26 }}>
       <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Txt v="h1">Book</Txt>
+        <Txt v="h1">My bets</Txt>
         <Pill small label="Sign in" onPress={() => setNote(true)} />
       </View>
       {note && <Txt v="small" c="ink2" style={{ marginTop: -14 }}>Sign-in arrives in the next build.</Txt>}
 
+      {practice.on ? <PracticeBook /> : (
+        <Card pad={18} style={{ gap: 12 }}>
+          <View style={{ gap: 4 }}>
+            <Txt v="h2">Try it with practice money</Txt>
+            <Txt v="body" c="ink2">Live games and live prices. A pretend $100.</Txt>
+          </View>
+          <Pill small label="Start practice" onPress={practice.start} style={{ alignSelf: 'flex-start' }} />
+        </Card>
+      )}
+
       <AgentBets />
 
       <View style={{ gap: 12, padding: 14, borderRadius: 28, backgroundColor: t.dark ? '#0C0C0C' : '#ECE8E1' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot /><Txt v="smallB" c="ink2">Live book · read only</Txt></View>
-        {state === 'none' ? <Txt v="body" c="ink3">No live book this minute.</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot /><Txt v="smallB" c="ink2">Someone’s live bets · read only</Txt></View>
+        {state === 'none' ? <Txt v="body" c="ink3">No live bets to show right now.</Txt>
           : !sum ? <View style={{ gap: 12 }}><Sk h={64} r={18} /><SkHero height={190} radius={22} /></View>
             : empty ? (
               <View style={{ gap: 12 }}>
                 <Txt v="body" c="ink2">All settled.</Txt>
-                <Pill small kind="glass" label="Find another live book" onPress={() => { setOwner(null); setState('busy'); setTries((n) => n + 1); }} style={{ alignSelf: 'flex-start' }} />
+                <Pill small kind="glass" label="See someone else’s bets" onPress={() => { setOwner(null); setState('busy'); setTries((n) => n + 1); }} style={{ alignSelf: 'flex-start' }} />
               </View>
             ) : (
               <>
@@ -102,16 +115,14 @@ function AgentBets() {
 
 function LegRow({ p }: { p: Position }) {
   const t = useTheme();
-  const nowPx = p.sellPrice ?? p.markPrice;
-  const dir = nowPx != null && p.avgPrice != null ? (nowPx > p.avgPrice + 0.004 ? 'up' : nowPx < p.avgPrice - 0.004 ? 'dn' : 'ink') : 'ink';
+  // Staked, then what it cashes out for now.
+  const out = cashOutUsd(p) ?? (p.markPrice != null && p.contracts > 0 ? p.contracts * p.markPrice : null);
+  const dir = out != null ? (out > p.costUsd + 0.005 ? 'up' : out < p.costUsd - 0.005 ? 'dn' : 'ink') : 'ink';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 14, backgroundColor: t.soft }}>
-      <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, backgroundColor: p.isYes ? t.ink : t.track }}>
-        <Txt v="label" c={p.isYes ? 'onInk' : 'ink'} style={{ fontSize: 10 }}>{p.isYes ? 'Yes' : 'No'}</Txt>
-      </View>
       <Txt v="bodyB" lines={1} style={{ flex: 1, fontSize: 14 }}>{sideLabel(p)}</Txt>
-      <Txt v="small" c="ink3">{`${cents(p.avgPrice)} → `}</Txt>
-      <Txt v="num" c={dir} style={{ fontSize: 15 }}>{nowPx != null ? cents(nowPx) : '–'}</Txt>
+      <Txt v="small" c="ink3">{`${money(p.costUsd)} → `}</Txt>
+      <Txt v="num" c={dir} style={{ fontSize: 15 }}>{money(out)}</Txt>
     </View>
   );
 }
@@ -121,12 +132,12 @@ function Nums({ paid, worth, pays }: { paid: number; worth: number; pays: number
   const pnl = worth - paid;
   return (
     <View style={{ flexDirection: 'row', paddingTop: 12, borderTopWidth: 1, borderTopColor: t.line }}>
-      <View style={{ flex: 1 }}><Txt v="label" c="ink4" style={{ fontSize: 9.5 }}>Paid</Txt><Txt v="num" style={{ fontSize: 16 }}>{money(paid)}</Txt></View>
+      <View style={{ flex: 1 }}><Txt v="label" c="ink4" style={{ fontSize: 9.5 }}>Staked</Txt><Txt v="num" style={{ fontSize: 16 }}>{money(paid)}</Txt></View>
       <View style={{ flex: 1 }}>
         <Txt v="label" c="ink4" style={{ fontSize: 9.5 }}>Worth now</Txt><Txt v="num" style={{ fontSize: 16 }}>{money(worth)}</Txt>
         <Txt v="smallB" c={tone(pnl) || 'ink3'} style={{ fontSize: 11 }}>{signed(pnl)}</Txt>
       </View>
-      <View style={{ flex: 1 }}><Txt v="label" c="ink4" style={{ fontSize: 9.5 }}>Pays if right</Txt><Txt v="num" c="up" style={{ fontSize: 16 }}>{money(pays)}</Txt></View>
+      <View style={{ flex: 1 }}><Txt v="label" c="ink4" style={{ fontSize: 9.5 }}>Returns if right</Txt><Txt v="num" c="up" style={{ fontSize: 16 }}>{money(pays)}</Txt></View>
     </View>
   );
 }

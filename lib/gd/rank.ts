@@ -5,6 +5,7 @@
 //   2. candidates      in-network (your teams, your starred games, your people's bets) and
 //                      out-of-network (your leagues and sports, then whatever is busy right now)
 //   3. filters         finished, nothing to bet on, already held, dismissed, more than 48 h away
+//                      (unless it is a followed team's next game, up to a week out)
 //   4. score           a weighted sum of signals, minus dismissals in the same league
 //   5. adjust          out-of-network discount; repeats from one league decay (X's author decay)
 //   6. select          each game once, in its strongest row, with the reason that put it there
@@ -47,6 +48,14 @@ export function rank(games: Game[], scores: Record<string, Score | undefined>, s
   const dismissedByLeague = new Map<string, number>();
   for (const g of games) if (sig.dismissed.has(g.id)) dismissedByLeague.set(g.league, (dismissedByLeague.get(g.league) ?? 0) + 1);
 
+  // Each followed team's next game (the one on now counts), so a team with nothing in the next two
+  // days still shows up.
+  const nextOf = new Map<string, string>();
+  for (const g of [...games].sort((a, b) => (a.beginAt ?? 0) - (b.beginAt ?? 0))) {
+    if (scores[g.id]?.ended) continue;
+    for (const t of [g.left, g.right]) { const k = tk(t.name, g.sport); if (sig.teams.has(k) && !nextOf.has(k)) nextOf.set(k, g.id); }
+  }
+
   const recs: Rec[] = [];
   for (const g of games) {
     // 3. filters
@@ -54,12 +63,14 @@ export function rank(games: Game[], scores: Record<string, Score | undefined>, s
     if (s?.ended || sig.held.has(g.id) || sig.dismissed.has(g.id)) continue;
     const startsIn = g.beginAt ? g.beginAt * 1000 - now : 0;
     const live = g.live || (!!g.beginAt && startsIn <= 0 && startsIn > -4 * HOUR);
-    if (!live && startsIn > 48 * HOUR) continue;
+    const followed = [g.left, g.right].filter((t) => sig.teams.has(tk(t.name, g.sport)));
+    // Within two days, or a followed team's next game up to a week ahead.
+    const next = startsIn <= 7 * 24 * HOUR && followed.some((t) => nextOf.get(tk(t.name, g.sport)) === g.id);
+    if (!live && startsIn > 48 * HOUR && !next) continue;
     const open = g.winner.filter((m) => m.status === 'open' && !isThin(m.price));
     if (!open.length) continue;
 
     // 4. signals
-    const followed = [g.left, g.right].filter((t) => sig.teams.has(tk(t.name, g.sport)));
     const people = sig.peopleBets.get(g.id);
     const leagueShare = (sig.leagueBets.get(g.league) ?? 0) / totalBets;
     const sportShare = (sig.sportBets.get(g.sport) ?? 0) / totalSport;
@@ -121,5 +132,6 @@ export function pickableTeams(games: Game[], now: number): { key: string; name: 
       if (!cur || cur.vol < g.volumeUsd) seen.set(key, { key, name: t.name, sport: g.sport, league: g.leagueName, logo: t.logo, abbr: t.abbr, color: t.color, vol: g.volumeUsd });
     }
   }
-  return [...seen.values()].sort((a, b) => b.vol - a.vol);
+  // Sports teams first: esports volume (Polymarket's) dwarfs World's football and would fill the row.
+  return [...seen.values()].sort((a, b) => Number(a.sport === 'Esports') - Number(b.sport === 'Esports') || b.vol - a.vol);
 }

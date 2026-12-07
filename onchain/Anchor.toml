@@ -7,6 +7,7 @@ skip-lint = false
 
 [programs.localnet]
 sesame_limits = "9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq"
+mock_venue = "3a8KqKBfkpEwtXftKB7VorTfAjvQJvVVyp5KxVAYPQj6"
 
 [programs.devnet]
 sesame_limits = "9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq"

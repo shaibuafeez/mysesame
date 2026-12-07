@@ -3,6 +3,7 @@
 .data
 .env*
 !.env.example
+**/.dev.vars*
 .vercel
 .next
 node_modules

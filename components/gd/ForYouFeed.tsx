@@ -22,7 +22,6 @@ const ROWS: { key: RowKey; title: string }[] = [
   { key: 'busy', title: 'Busy right now' },
 ];
 
-const X = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>;
 const Check = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 
 type Pickable = ReturnType<typeof pickableTeams>[number];
@@ -68,15 +67,12 @@ function TeamSheet({ teams, onClose }: { teams: Pickable[]; onClose: () => void 
   );
 }
 
-function RecRow({ r, scores, now, onNope }: { r: Rec; scores: Record<string, Score | undefined>; now: number; onNope: () => void }) {
+function RecRow({ r, scores, now }: { r: Rec; scores: Record<string, Score | undefined>; now: number }) {
+  // On a busy row the row's title is the reason; elsewhere one line says which team or person.
   return (
-    <div className="gd-rec">
+    <div className="gd-fyr">
       <Row g={r.game} s={scores[r.game.id]} now={now} />
-      <div className="why">
-        {/* On a busy row the row's title is the reason; elsewhere say which team or person. */}
-        <span>{r.row === 'busy' ? '' : r.reason}</span>
-        <button type="button" onClick={onNope} aria-label={`Not interested in ${r.game.title}`} title="Not interested"><X /></button>
-      </div>
+      {r.row !== 'busy' && <div className="why"><span>{r.reason}</span></div>}
     </div>
   );
 }
@@ -141,7 +137,7 @@ export default function ForYouFeed({ now }: { now: number }) {
       {shownRows.map((r) => (
         <div key={r.key} className="gd-card gd-list">
           <div className="gd-fy-next"><span className="k">{r.title}</span></div>
-          {r.items.map((x) => <RecRow key={x.game.id} r={x} scores={scores} now={now} onNope={() => nope.toggle(x.game.id)} />)}
+          {r.items.map((x) => <RecRow key={x.game.id} r={x} scores={scores} now={now} />)}
         </div>
       ))}
       {picking && <TeamSheet teams={pickable} onClose={() => setPicking(false)} />}

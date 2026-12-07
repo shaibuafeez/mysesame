@@ -4,7 +4,7 @@
 // the side being bought; the ink fill is the part a bet of this size would take, so a bet that walks
 // up through several prices shows it before the quote. The venue's quote is still what counts.
 
-import { cents, compact, money, nearBest, useDepth, walk } from '@/lib/gd/client';
+import { odds, compact, money, nearBest, useDepth, walk } from '@/lib/gd/client';
 
 export default function Depth({ marketId, isYes, amount }: { marketId: string; isYes: boolean; amount: number }) {
   const { data } = useDepth(marketId);
@@ -23,17 +23,17 @@ export default function Depth({ marketId, isYes, amount }: { marketId: string; i
   }, { left: amount, out: [] }).out;
   const slips = w?.avg != null && w.avg - best >= 0.01;
   return (
-    <div className="gd-depth" aria-label="What is on offer at each price">
+    <div className="gd-depth" aria-label="What is on offer at each odds">
       <div className="hd">
         <span className="k">On offer</span>
-        <span className="sub">{compact(near)} within 2¢ of {cents(best)}</span>
+        <span className="sub">{compact(near)} near the best odds, {odds(best)}</span>
       </div>
       <div className="lv">
         {show.map((l, i) => {
           const usd = l.price * l.size;
           return (
             <div key={l.price} className={`row${took[i] > 0 ? ' hit' : ''}`}>
-              <span className="p d">{cents(l.price)}</span>
+              <span className="p d">{odds(l.price)}</span>
               <span className="bar">
                 <i style={{ width: `${Math.max(3, (usd / maxUsd) * 100)}%` }} />
                 {took[i] > 0 && <b style={{ width: `${Math.max(2, (took[i] / maxUsd) * 100)}%` }} />}
@@ -46,8 +46,8 @@ export default function Depth({ marketId, isYes, amount }: { marketId: string; i
       {w && amount >= 5 && (
         <p className={`gd-note${w.short || slips ? ' warn' : ''}`}>
           {w.short ? `Only ${money(w.spent)} is on offer on this side right now, less than your ${money(amount)}.`
-            : slips ? `${money(amount)} is more than the best price holds, so it would average about ${cents(w.avg)}. A smaller bet gets ${cents(best)}.`
-              : `${money(amount)} fills at ${cents(w.avg)} on this book.`}
+            : slips ? `${money(amount)} is more than the best odds hold, so it would get about ${odds(w.avg)}. A smaller bet gets ${odds(best)}.`
+              : `${money(amount)} gets odds of about ${odds(w.avg)}.`}
         </p>
       )}
     </div>

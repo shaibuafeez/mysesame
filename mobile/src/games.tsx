@@ -4,7 +4,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import type { Game, Score } from '../../lib/gd/types';
-import { countdown, kickoff, leadOf, shortName, sideName, sides, statusOf } from './format';
+import { countdown, kickoff, leadOf, odds, shortName, sideName, sides, statusOf } from './format';
 import { useTicket } from './ticket';
 import { Roll } from './roll';
 import { useTheme } from './theme';
@@ -53,7 +53,7 @@ export function Hero({ g, s, now }: { g: Game; s?: Score; now: number }) {
               style={({ pressed }) => ({ flex: 1, height: 50, borderRadius: 16, backgroundColor: pressed ? t.press : t.soft, alignItems: 'center', justifyContent: 'center', gap: 0, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
               <Flash value={x.m.price.buyYes} radius={16} />
               <Txt v="small" c="ink2" lines={1} style={{ maxWidth: '90%' }}>{x.draw ? 'Draw' : sideName({ ...g.left, name: x.name }, g.sport)}</Txt>
-              <Roll text={x.m.price.buyYes != null ? `${Math.round(x.m.price.buyYes * 100)}¢` : '–'} size={18} color={t.ink} />
+              <Roll text={odds(x.m.price.buyYes)} size={18} color={t.ink} />
             </Pressable>
           ))}
         </View>
@@ -90,7 +90,7 @@ export function Row({ g, s, now, first }: { g: Game; s?: Score; now: number; fir
           <View style={{ gap: 4, marginTop: 2 }}>
             <OddsBar parts={ss.map((x, i) => ({ pct: x.pct, draw: x.draw, color: ss.length === 2 ? (i === 0 ? g.left.color : g.right.color) : null }))} height={5} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              {ss.map((x) => <Txt key={x.m.id} v="smallB" c="ink2" style={{ fontSize: 11.5 }}>{x.draw ? `Draw ${x.pct ?? '–'}%` : `${x.pct ?? '–'}%`}</Txt>)}
+              {ss.map((x) => <Txt key={x.m.id} v="smallB" c="ink2" style={{ fontSize: 11.5 }}>{x.draw ? `Draw ${x.pct ?? '-'}%` : `${x.pct ?? '-'}%`}</Txt>)}
             </View>
           </View>
         )}

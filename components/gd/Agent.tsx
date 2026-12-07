@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAgent, AgentError, type Prepared } from '@/lib/gd/agentClient';
 import {
-  APPS, DAILY_CHOICES, DEFAULT_RULES, PER_BET_CHOICES, SPORTS, STOP_CHOICES, cents, leftToday, losses, sideLabel, usd,
+  APPS, DAILY_CHOICES, DEFAULT_RULES, PER_BET_CHOICES, SPORTS, STOP_CHOICES, oddsWord, leftToday, losses, sideLabel, usd,
   type AgentEvent, type AgentRules, type AgentView,
 } from '@/lib/gd/agent';
 import type { Game } from '@/lib/gd/types';
@@ -320,7 +320,7 @@ export function Controls({ v, onEdit }: { v: AgentView; onEdit: () => void }) {
           {waiting.map((o) => (
             <div key={o.id} className="gd-ag-row">
               <Clock />
-              <span className="t">{o.pick} under {cents(o.below)}<small>{usd(o.amount)} · {o.gameTitle}</small></span>
+              <span className="t">{o.pick} at {oddsWord(o.below)} or better<small>{usd(o.amount)} · {o.gameTitle}</small></span>
               <button type="button" className="gd-ag-small" disabled={busy} onClick={() => void run(() => a.act('cancel', { orderId: o.id }))}>Cancel</button>
             </div>
           ))}
@@ -338,7 +338,7 @@ export function Controls({ v, onEdit }: { v: AgentView; onEdit: () => void }) {
       <LimitsLink v={v} />
 
       <div className="gd-ag-card pocket">
-        <span className="t"><small>Pocket</small><b>{v.pocketUsd == null ? '–' : `$${v.pocketUsd.toFixed(2)}`}</b></span>
+        <span className="t"><small>Pocket</small><b>{v.pocketUsd == null ? '-' : `$${v.pocketUsd.toFixed(2)}`}</b></span>
         <button type="button" className="gd-ag-small" onClick={() => setMoney('add')}>Add</button>
         <button type="button" className="gd-ag-small" disabled={!v.pocketUsd} onClick={() => setMoney('out')}>Withdraw</button>
       </div>
@@ -580,7 +580,7 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
   const [busy, setBusy] = useState(false);
   const waiting = v.orders.filter((o) => o.gameId === game.id && o.status === 'waiting');
   const lead = game.winner.find((m) => sideLabel(m) !== 'Draw');
-  const example = lead ? `Back ${sideLabel(lead)} if they drop under ${Math.max(5, Math.round(((lead.price.buyYes ?? 0.5) - 0.05) * 100))}¢` : '';
+  const example = lead ? `Back ${sideLabel(lead)} at ${oddsWord(Math.max(0.05, (lead.price.buyYes ?? 0.5) - 0.05))} or better` : '';
 
   const send = async (t = text) => {
     const q = t.trim();
@@ -602,7 +602,7 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
         {waiting.map((o) => (
           <div key={o.id} className="gd-ag-order">
             <Clock />
-            <span className="t">{o.pick} under {cents(o.below)}<small>{usd(o.amount)}{(() => { const m = game.winner.find((x) => x.id === o.marketId); return m?.price.buyYes != null ? `, now ${cents(m.price.buyYes)}` : ''; })()}</small></span>
+            <span className="t">{o.pick} at {oddsWord(o.below)} or better<small>{usd(o.amount)}{(() => { const m = game.winner.find((x) => x.id === o.marketId); return m?.price.buyYes != null ? `, now ${oddsWord(m.price.buyYes)}` : ''; })()}</small></span>
             <button type="button" className="gd-ag-small" onClick={() => void a.act('cancel', { orderId: o.id })}>Cancel</button>
           </div>
         ))}

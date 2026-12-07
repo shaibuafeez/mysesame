@@ -6,6 +6,8 @@ export interface Team {
   name: string; abbr: string | null; logo: string | null; color: string | null;
   /** Show no icon at all for this side: a player with no real flag (and the other side of that game). */
   bare?: boolean;
+  /** The home side, when the venue says which it is (live scores come as home and away). */
+  home?: boolean;
 }
 
 export interface Price {
@@ -153,6 +155,9 @@ export interface FeedBet {
   open: boolean;
 }
 export interface PeopleFeed { items: FeedBet[]; now: number }
+/** Someone's open perps position on Phoenix, as anyone can read it from the chain. */
+export interface PerpPost { owner: string; sym: string; side: 'long' | 'short'; leverage: number; entry: number; mark: number; marginUsd: number; valueUsd: number; pnlUsd: number }
+export interface PerpsOf { items: PerpPost[]; now: number }
 
 // ── the crowd, records, leaders, depth, search ───────────────────────────────────────────────────
 
@@ -190,7 +195,9 @@ export interface PnlSeries { owner: string; pnl: PnlPoint[]; source: 'jupiter' |
 export type LeaderPeriod = 'weekly' | 'monthly' | 'all_time';
 export type LeaderMetric = 'pnl' | 'volume' | 'win_rate';
 export interface Leader { rank: number; owner: string; pnlUsd: number; volumeUsd: number; predictions: number; correct: number; wrong: number; winRate: number | null }
-export interface Leaders { period: LeaderPeriod; metric: LeaderMetric; leaders: Leader[]; periodStart: string | null; periodEnd: string | null; minPredictions: number; now: number }
+/** `scope` 'board': not the venue's own leaderboard, but the people betting on the board's games,
+ *  ranked by their activity in the window. */
+export interface Leaders { period: LeaderPeriod; metric: LeaderMetric; leaders: Leader[]; periodStart: string | null; periodEnd: string | null; minPredictions: number; now: number; scope?: 'venue' | 'board' }
 
 /** One price level a buyer can take: `price` in dollars per share, `size` in shares. Best first. */
 export interface Level { price: number; size: number }
@@ -211,7 +218,7 @@ export interface CashOut { legs: CashOutLeg[]; skipped: CashOutSkip[] }
 
 export type TopicCat = 'politics' | 'crypto' | 'economics' | 'culture' | 'tech' | 'finance' | 'weather';
 /** One answer to a question, as a price: 30¢ to buy YES is the market's 30% chance. */
-export interface Outcome { marketId: string; label: string; chance: number | null; buyYes: number | null; buyNo: number | null }
+export interface Outcome { marketId: string; label: string; chance: number | null; buyYes: number | null; buyNo: number | null; image?: string | null }
 /** A question with one or more answers ("What price will Bitcoin hit in 2026?" → one per level). */
 export interface Topic {
   id: string; category: string; sub: string | null; title: string; image: string | null;
@@ -220,10 +227,28 @@ export interface Topic {
   outcomes: Outcome[]; openCount: number;
   /** The answers are dates ("by December 31", "March 31, 2027"): outcomes run soonest first. */
   dated?: boolean;
+  /** One market only: a plain yes or no question (its one outcome is labelled Yes). */
+  yesNo?: boolean;
 }
 export interface Topics { category: TopicCat; topics: Topic[]; now: number }
-export interface TopicView { topic: Topic; markets: Mkt[]; now: number }
+export interface TopicView { topic: Topic; markets: Mkt[]; now: number; /** An answer's own picture by market id (a face, a logo). */ art?: Record<string, string> }
 
 /** How each side's chance moved through a game: [ms, price] points, from Polymarket's history. */
 export interface ChanceSide { marketId: string; name: string; draw: boolean; points: [number, number][] }
 export interface Chance { eventId: string; kickoff: number | null; sides: ChanceSide[]; now: number }
+
+// ── up or down rounds ───────────────────────────────────────────────────────────────────────────
+/** World's short crypto rounds: will the price at the end be at least the price at the start. */
+export type RoundPeriod = '5m' | '15m' | '1h';
+/** The round open for bets now. Times are unix seconds; `m` is its yes (up) / no (down) market. */
+export interface Round {
+  id: string; period: RoundPeriod; openTime: number; closeTime: number; toBeat: number | null; m: Mkt; volumeUsd: number; traders: number;
+  /** Added to Phoenix's live price to put it on this round's scale (see rounds() in worldVenue). */
+  offset?: number | null;
+}
+/** A finished round: its line, where it ended, and which side won. */
+export interface PastRound { id: string; openTime: number; closeTime: number; toBeat: number | null; close: number | null; up: boolean | null }
+/** `chart` is Phoenix's BTC price by the minute, [ms, usd], finished minutes only. */
+export interface Rounds { asset: 'BTC'; live: Partial<Record<RoundPeriod, Round>>; past: Partial<Record<RoundPeriod, PastRound[]>>; chart: [number, number][]; now: number }
+/** Any World event's markets, open or settled, with a short title (for practice bets outside games). */
+export interface EventMarkets { id: string; title: string; markets: Mkt[]; now: number }

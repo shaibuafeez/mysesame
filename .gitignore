@@ -71,3 +71,6 @@ services/private-bet-executor/.private-bet-tickets.json
 onchain/target/
 onchain/.keys/
 onchain/test-ledger/
+
+# Local validator ledger for the agent wallet tests.
+onchain/test-ledger-agent/

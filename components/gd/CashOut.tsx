@@ -13,6 +13,7 @@ import { txUrl } from '@/lib/sol/config';
 import { buildCashOut, isExpired, money, runLeg } from '@/lib/gd/client';
 import type { CashOutLeg, CashOutSkip, Position } from '@/lib/gd/types';
 import { Sheet } from './Account';
+import { Slide } from './Slide';
 import { useGD } from './GD';
 
 type Step = { state: 'wait' | 'signing' | 'sending' | 'done' | 'failed'; sig?: string; why?: string };
@@ -98,7 +99,7 @@ function CashOutSheet({ count, onClose }: { count: number; onClose: () => void }
     <Sheet label="Cash out everything" onClose={phase === 'running' ? () => {} : onClose}>
       <div className="gd-si">
         <h2 className="d">Cash out everything</h2>
-        <p>Sells every open bet at no less than 3% under its current price, and collects every win. Each one is its own transaction{kind === 'wallet' ? `, so ${wallet?.name ?? 'your wallet app'} asks once per bet` : ''}.</p>
+        <p>Cashes out every open bet at no less than 3% under its live value, and collects every win. Each one is its own transaction{kind === 'wallet' ? `, so ${wallet?.name ?? 'your wallet app'} asks once per bet` : ''}.</p>
       </div>
       {!legs ? (
         <>
@@ -118,7 +119,7 @@ function CashOutSheet({ count, onClose }: { count: number; onClose: () => void }
                     <b>{l.kind === 'claim' ? `Collect ${l.label}` : `Sell ${l.label}`}</b>
                     <span>{st?.state === 'failed' ? st.why : st?.state === 'done' && st.sig ? <a href={txUrl(st.sig)} target="_blank" rel="noreferrer">Receipt</a> : st?.state === 'signing' ? (kind === 'wallet' ? 'Approve in your wallet app…' : 'Confirming…') : st?.state === 'sending' ? 'Sending…' : l.eventTitle ?? ''}</span>
                   </span>
-                  <b className="d">{l.valueUsd != null ? `${l.kind === 'claim' ? '' : '≈ '}${money(l.valueUsd)}` : '–'}</b>
+                  <b className="d">{l.valueUsd != null ? `${l.kind === 'claim' ? '' : '≈ '}${money(l.valueUsd)}` : '-'}</b>
                 </div>
               );
             })}
@@ -127,14 +128,14 @@ function CashOutSheet({ count, onClose }: { count: number; onClose: () => void }
             <div className="gd-cash-list skip">
               {skipped.map((x) => (
                 <div key={x.positionPubkey} className="gd-cash-row failed">
-                  <span className="mk" aria-hidden>–</span>
+                  <span className="mk" aria-hidden>-</span>
                   <span className="t"><b>{x.label} stays open</b><span>{x.why}</span></span>
                   <b className="d" />
                 </div>
               ))}
             </div>
           )}
-          {failedSim.length > 0 && phase === 'ready' && <p className="gd-note warn">{failedSim.length} of these would not go through right now (the price may have moved). They will be tried anyway; nothing is lost if one fails.</p>}
+          {failedSim.length > 0 && phase === 'ready' && <p className="gd-note warn">{failedSim.length} of these would not go through right now (the odds may have moved). They will be tried anyway; nothing is lost if one fails.</p>}
           {phase === 'done' ? (
             <>
               <p className={`gd-note ${failed ? 'warn' : 'news'}`} role="status">{done ? `Done: ${done} of ${legs.length}. About ${money(backUsd)} is on its way to your balance.` : 'Nothing went through.'}{failed ? ` ${failed} did not; you can try those again.` : ''}</p>
@@ -143,10 +144,10 @@ function CashOutSheet({ count, onClose }: { count: number; onClose: () => void }
                 <button type="button" className="gd-pill ink" onClick={onClose}>Done</button>
               </div>
             </>
+          ) : phase === 'running' ? (
+            <button type="button" className="gd-pill ink" disabled>{`Cashing out ${Math.min(done + failed + 1, legs.length)} of ${legs.length}…`}</button>
           ) : (
-            <button type="button" className="gd-pill ink" disabled={phase === 'running'} onClick={() => void run()}>
-              {phase === 'running' ? `Cashing out ${Math.min(done + failed + 1, legs.length)} of ${legs.length}…` : `Cash out ${legs.length} · about ${money(total)}`}
-            </button>
+            <Slide label={`Slide to cash out about ${money(total)}`} a11y={`Cash out ${legs.length} bet${legs.length === 1 ? '' : 's'}, about ${money(total)}`} onConfirm={() => void run()} />
           )}
           <p className="gd-note" style={{ textAlign: 'center' }}>Prices move during play. Each sale is checked against its price when it is sent.</p>
         </>

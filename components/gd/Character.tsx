@@ -1,31 +1,20 @@
 'use client';
 
-// A bettor as a cartoon character, drawn from their wallet address: the same address always gets
-// the same face, hair and colours. Used where people are the subject (the leaderboard and a
-// bettor's record). The style ("Adventurer" by Lisa Wischofsky, CC BY 4.0, via DiceBear) is about
-// 400 KB, so it loads the first time a character is drawn, not with the page; until then a soft
-// disc holds the space.
-//
-// Only friendly expressions: smiling mouths, and none of the heavy angry brows.
+// A bettor as a drawn person, made from their wallet address: the same address always gets the
+// same face, everywhere. The style is "Notionists" by Zoish (CC0, via DiceBear), the head and
+// shoulders zoomed so the face fills a circle on sand. Never a photo of a real face. The style
+// loads the first time a face is drawn, not with the page; until then the sand disc holds the space.
 
 import { useEffect, useState } from 'react';
 
-const MOUTHS = ['variant01', 'variant02', 'variant22', 'variant23', 'variant25', 'variant26', 'variant27', 'variant28', 'variant29', 'variant30'];
-const BROWS = ['variant03', 'variant04', 'variant05', 'variant06', 'variant08', 'variant09', 'variant10', 'variant11', 'variant12', 'variant13', 'variant14', 'variant15'];
-/** Backgrounds from the paper palette, so a podium of characters reads as one set. */
-const BG = ['F6D9C8', 'D8E6F0', 'E3EBD3', 'F1E0F0', 'FBE8B8', 'D9E8E3', 'EADFD3', 'E4E0F5'];
-
 type Draw = (owner: string) => string;
 let loading: Promise<Draw> | null = null;
-const load = () => (loading ??= Promise.all([import('@dicebear/core'), import('@dicebear/adventurer')]).then(([core, style]) => (owner: string) =>
-  core.createAvatar(style, {
-    seed: owner, radius: 50, backgroundColor: BG,
-    mouth: MOUTHS as never, eyebrows: BROWS as never, glassesProbability: 12, featuresProbability: 20, earringsProbability: 18,
-  }).toDataUri()));
+const load = () => (loading ??= Promise.all([import('@dicebear/core'), import('@dicebear/notionists')]).then(([core, style]) => (owner: string) =>
+  core.createAvatar(style, { seed: owner || 'someone' }).toDataUri()));
 
 const drawn = new Map<string, string>();
 
-export default function Character({ owner, size = 36, ring }: { owner: string; size?: number; ring?: boolean }) {
+function useFace(owner: string): string | null {
   const [got, setGot] = useState<{ owner: string; uri: string } | null>(null);
   const uri = drawn.get(owner) ?? (got?.owner === owner ? got.uri : null);
   useEffect(() => {
@@ -34,11 +23,30 @@ export default function Character({ owner, size = 36, ring }: { owner: string; s
     void load().then((draw) => {
       const u = draw(owner);
       drawn.set(owner, u);
+      if (drawn.size > 400) drawn.delete(drawn.keys().next().value as string);
       if (!dead) setGot({ owner, uri: u });
     });
     return () => { dead = true; };
   }, [owner]);
-  const cls = `gd-av gd-char${ring ? ' halo' : ''}`;
+  return uri;
+}
+
+/** One person in a circle `size` pixels across. */
+export default function Character({ owner, size = 36, ring }: { owner: string; size?: number; ring?: boolean }) {
+  const uri = useFace(owner);
+  // The zoom is in percent (gd.css), so a circle that a layout resizes still frames the face.
+  return (
+    <span className={`gd-av gd-char${ring ? ' halo' : ''}${uri ? '' : ' wait'}`} style={{ width: size, height: size }} aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a generated data: URI; next/image adds nothing here. */}
+      {uri && <img src={uri} alt="" />}
+    </span>
+  );
+}
+
+/** A person filling a picture card: head and shoulders standing on the card's bottom edge. */
+export function CharacterArt({ owner, width, height }: { owner: string; width: number; height: number }) {
+  const uri = useFace(owner);
+  const z = width * 1.18;
   // eslint-disable-next-line @next/next/no-img-element -- a generated data: URI; next/image adds nothing here.
-  return uri ? <img className={cls} src={uri} width={size} height={size} alt="" aria-hidden /> : <span className={`${cls} wait`} style={{ width: size, height: size }} aria-hidden />;
+  return uri ? <img className="gd-char-art" src={uri} alt="" aria-hidden width={z} height={z} style={{ left: (width - z) / 2, top: height - z + width * 0.04 }} /> : null;
 }

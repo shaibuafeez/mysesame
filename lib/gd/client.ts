@@ -9,6 +9,7 @@ import type {
   Board, Book, CashOut, CashOutLeg, Chance, Crowd, Depth, EventView, ForYou, Game, LeaderMetric, LeaderPeriod, Leaders, Level, Mkt, PnlSeries, Position, Quote, Score, SearchHit, Suggested, Topics, TopicView, WalletRecord,
 } from './types';
 import { RPC_URL } from '@/lib/sol/config';
+import { NO_TRADE } from './geo';
 
 // ── fetching ────────────────────────────────────────────────────────────────────────────────────
 
@@ -256,13 +257,12 @@ export function limitBlock(amount: number, gameId: string, limits: Limits, spent
 
 // ── eligibility ─────────────────────────────────────────────────────────────────────────────────
 
-const NO_TRADE = new Set(['US', 'KR', 'IR', 'SY', 'CU', 'KP']);
 export const countryName = (c: string) => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c) ?? c; } catch { return c; } };
 
 export type Eligibility =
   | { state: 'checking' }
   | { state: 'ok'; country: string }
-  | { state: 'blocked'; country: string }
+  | { state: 'blocked'; country: string; region?: boolean }
   | { state: 'paused' }
   | { state: 'unknown' };
 
@@ -277,12 +277,12 @@ export function useEligibility(): { e: Eligibility; retry: () => void } {
     (async () => {
       // Our own server knows the country from the edge; Polymarket's public lookup is asked only
       // when it does not (local development), so no third-party call slows a normal page.
-      const srv = await getJson<{ country: string | null; tradingActive: boolean | null }>('/api/gd/eligibility').catch(() => null);
+      const srv = await getJson<{ country: string | null; blocked: boolean | null; region?: boolean; tradingActive: boolean | null }>('/api/gd/eligibility').catch(() => null);
       const geo = srv?.country ? null : await (fetch('https://polymarket.com/api/geoblock', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ country?: string } | null>);
       if (dead) return;
       const country = (srv?.country || geo?.country || '').toUpperCase();
       if (!country) return setE({ state: 'unknown' });
-      if (NO_TRADE.has(country)) return setE({ state: 'blocked', country });
+      if (srv?.blocked || NO_TRADE.has(country)) return setE({ state: 'blocked', country, region: !!srv?.region });
       if (srv?.tradingActive === false) return setE({ state: 'paused' });
       setE({ state: 'ok', country });
     })();
@@ -291,7 +291,10 @@ export function useEligibility(): { e: Eligibility; retry: () => void } {
   return { e, retry: () => setN((x) => x + 1) };
 }
 
-export function eligibilityBlock(e: Eligibility): string | null {
+/** Why trading is off here, or null. `blocked` is the venue's own list: bets use World's (the default);
+ *  perps pass theirs, so a place only World bars still trades perps. */
+export function eligibilityBlock(e: Eligibility, blocked: Set<string> = NO_TRADE): string | null {
+  if (e.state === 'blocked' && !e.region && !blocked.has(e.country)) return null;
   switch (e.state) {
     case 'ok': return null;
     case 'checking': return 'Checking where you are before betting turns on.';
@@ -410,9 +413,11 @@ export async function orderStatus(orderPubkey: string) {
 
 // ── words and numbers ───────────────────────────────────────────────────────────────────────────
 
-export const money = (n: number | null | undefined, dp = 2) => (n == null ? '–' : `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}`);
-export const signed = (n: number | null | undefined) => (n == null ? '–' : `${n > 0 ? '+' : n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-export const cents = (p: number | null | undefined) => (p == null ? '–' : p >= 0.995 ? '99¢+' : p < 0.01 ? '<1¢' : `${Math.round(p * 100)}¢`);
+export const money = (n: number | null | undefined, dp = 2) => (n == null ? '-' : `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}`);
+export const signed = (n: number | null | undefined) => (n == null ? '-' : `${n > 0 ? '+' : n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+export { oddsText as odds } from './odds';
+import { oddsText } from './odds';
+import { upDownSide } from './rounds';
 
 export function ago(iso: string | null, now: number): string {
   if (!iso) return 'never';
@@ -502,6 +507,8 @@ export const isOpen = (p: Position) => !p.claimed && p.contracts > 0 && !(p.mark
 /** "Raptors", "Not Raptors", "Draw", "No draw". */
 export function sideLabel(p: Pick<Position, 'isYes' | 'marketTitle'>): string {
   const t = p.marketTitle || 'This market';
+  const round = upDownSide(t, p.isYes);
+  if (round) return round;
   if (/^draw$/i.test(t)) return p.isYes ? 'Draw' : 'No draw';
   return p.isYes ? t : `Not ${t}`;
 }
@@ -510,16 +517,26 @@ export function sideLabel(p: Pick<Position, 'isYes' | 'marketTitle'>): string {
 export function positionState(p: Position): { word: string; tone: 'live' | 'won' | 'lost' | 'done' } {
   if (p.claimed) return { word: `Collected ${money(p.claimedUsd)}`, tone: 'done' };
   if (p.claimable) return { word: 'Won, ready to collect', tone: 'won' };
+  if (p.marketResult === 'won') return { word: 'Won, paying out', tone: 'won' };
   if (p.marketResult) return { word: 'Did not win', tone: 'lost' };
   if (p.marketStatus && p.marketStatus !== 'open') return { word: 'Awaiting result', tone: 'live' };
   return { word: 'Open', tone: 'live' };
 }
 
 /** Can this position be sold right now, and if not, why. */
+/** What cashing out pays right now: every share at the best offer this second (fees come off in the
+ *  ticket's quote). Null when nobody is buying. */
+export const cashOutUsd = (p: Pick<Position, 'contracts' | 'sellPrice'>) => (p.sellPrice != null && p.contracts > 0 ? p.contracts * p.sellPrice : null);
+
+/** A held bet in a sportsbook's words: "Staked $10.00 at 2.44 · returns $24.39 if right". */
+export const betLine = (p: Pick<Position, 'costUsd' | 'avgPrice' | 'payoutUsd'>) =>
+  `Staked ${money(p.costUsd)}${p.avgPrice ? ` at ${oddsText(p.avgPrice)}` : ''} · returns ${money(p.payoutUsd)} if right`;
+
 export function sellBlock(p: Position): string | null {
   if (p.claimable) return 'This bet won. Collect it instead.';
+  if (p.marketResult === 'won') return 'This bet won. It pays out to your balance by itself.';
   if (p.marketResult) return 'This bet is settled.';
   if (p.marketStatus && p.marketStatus !== 'open') return 'Selling is closed while this waits for a result.';
-  if (p.sellPrice == null) return 'Nobody is buying this side right now, so it cannot be sold this second.';
+  if (p.sellPrice == null) return 'Nobody is buying this side right now, so it cannot be cashed out this second.';
   return null;
 }

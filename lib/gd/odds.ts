@@ -18,3 +18,16 @@ export function isThin(p: { buyYes: number | null; buyNo: number | null; sellYes
   if (p.buyNo != null) return p.buyYes + p.buyNo - 1 >= THIN_SPREAD;
   return p.sellYes != null && p.buyYes - p.sellYes >= THIN_SPREAD;
 }
+
+/** Decimal odds for a buy price: what $1 returns if right, stake included. A 62¢ price is odds of
+ *  1.61, the way sportsbooks write it. Fees are not in it; the ticket's return is the real quote. */
+export function oddsOf(p: number | null | undefined): number | null {
+  return p == null || !(p > 0) ? null : 1 / p;
+}
+export function oddsText(p: number | null | undefined): string {
+  if (p == null || !(p > 0)) return '-';
+  if (p < 0.01) return '100+';
+  return (1 / Math.min(p, 1)).toFixed(2);
+}
+/** The buy price for decimal odds (odds of 2.50 is a 40¢ price). */
+export const priceOfOdds = (o: number) => (o > 1 ? 1 / o : null);

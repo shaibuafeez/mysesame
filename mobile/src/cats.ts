@@ -6,7 +6,6 @@ export const CATS = [
   { key: 'crypto', label: 'Crypto' },
   { key: 'economics', label: 'Economy' },
   { key: 'culture', label: 'Culture' },
-  { key: 'tech', label: 'Tech' },
   { key: 'finance', label: 'Finance' },
   { key: 'weather', label: 'Weather' },
 ] as const;

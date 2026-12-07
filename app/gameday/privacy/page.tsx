@@ -17,7 +17,7 @@ export default function Privacy() {
       </section>
       <section>
         <h2>Services we use</h2>
-        <p>Privy for sign-in, Jupiter for markets and swaps, Vercel for hosting and anonymous page analytics, and card partners (Stripe, MoonPay) if you add money by card. Each handles your data under its own policy.</p>
+        <p>Privy for sign-in, World for markets, Jupiter for the small swaps that keep network-fee money topped up, Vercel for hosting and anonymous page analytics, and card partners (Stripe, MoonPay) if you add money by card. Each handles your data under its own policy.</p>
       </section>
       <section>
         <h2>What we never do</h2>

@@ -1,6 +1,7 @@
 'use client';
 
-// What a person has to bet with: dollars (USDC) and a little SOL for Solana's network fees.
+// What a person has to bet with: dollars (USDC, plus CASH that World pays winning bets in) and a
+// little SOL for Solana's network fees.
 //
 // Every order on Jupiter Predict costs the bettor SOL as well as USDC: the network fee (under
 // 0.0001 SOL) plus a refundable deposit for the order's accounts (about 0.006 to 0.0075 SOL per
@@ -17,7 +18,9 @@ export const SOL_PER_BET = 0.008;
 /** What "add SOL for fees" tops up to: enough for a few open bets at once. */
 export const SOL_TOP_UP = 0.03;
 
-export interface Balances { usdc: number; sol: number; solUsd: number | null; at: number }
+export interface Balances { usdc: number; cash: number; sol: number; solUsd: number | null; at: number }
+/** Dollars to bet with: USDC plus CASH from payouts. */
+export const dollarsOf = (b: Pick<Balances, 'usdc' | 'cash'>) => b.usdc + (b.cash ?? 0);
 interface Entry { data: Balances | null; error: boolean; subs: Set<() => void>; timer: ReturnType<typeof setInterval> | null; inflight: boolean }
 
 const store = new Map<string, Entry>();
@@ -36,7 +39,7 @@ async function read(address: string): Promise<Balances> {
   const [r, price] = await Promise.all([fetch(`/api/gd/balance?owner=${address}`, { cache: 'no-store' }), solPrice()]);
   const j = await r.json();
   if (!r.ok) throw new Error(j?.error ?? 'balance unavailable');
-  return { usdc: Number(j.usdc) || 0, sol: Number(j.sol) || 0, solUsd: price, at: Date.now() };
+  return { usdc: Number(j.usdc) || 0, cash: Number(j.cash) || 0, sol: Number(j.sol) || 0, solUsd: price, at: Date.now() };
 }
 
 function entry(address: string): Entry {
@@ -99,7 +102,7 @@ export function useBalances(address: string | null): { data: Balances | null; er
 /** Whether this account can place a bet of `amount` dollars right now, and if not, why. */
 export function readiness(b: Balances | null, amount: number): 'unknown' | 'ready' | 'needs-dollars' | 'needs-fees' {
   if (!b) return 'unknown';
-  if (b.usdc + 1e-9 < amount) return 'needs-dollars';
+  if (dollarsOf(b) + 1e-9 < amount) return 'needs-dollars';
   if (b.sol < SOL_PER_BET) return 'needs-fees';
   return 'ready';
 }

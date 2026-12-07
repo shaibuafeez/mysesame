@@ -11,7 +11,7 @@ import { useSolWallet } from '@/components/sol/Wallet';
 import { txUrl } from '@/lib/sol/config';
 import { SignInButton } from '@/components/gd/Account';
 import { summarise, settled, type GameExposure } from '@/lib/gd/book';
-import { cents, claim, money, sideLabel, signed, useBook, useNow } from '@/lib/gd/client';
+import { cashOutUsd, claim, money, sideLabel, signed, useBook, useNow } from '@/lib/gd/client';
 import type { Game, Position, Score } from '@/lib/gd/types';
 import { useGD } from './GD';
 import { catLabel } from './Cats';
@@ -21,6 +21,7 @@ import { SkBets, SkPanel } from './Loading';
 import { ActivitySection, RecordSection } from './Record';
 import { Glyph } from './Agent';
 import { useAgent } from '@/lib/gd/agentClient';
+import { DemoBook } from './Demo';
 
 const gameName = (g: Game) => g.title.replace(/^[^:]{2,40}:\s+/, '').replace(/\s*\(BO\d+\)(\s+-\s+.*)?$/i, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+vs\.?\s+/i, ' v ');
 const tone = (n: number) => (n > 0.004 ? 'up' : n < -0.004 ? 'dn' : '');
@@ -45,23 +46,22 @@ function BetCard({ x, s, now }: { x: GameExposure; s?: Score; now: number }) {
       </span>
       <span className="legs">{x.legs.map((p) => <LegRow key={p.pubkey} p={p} />)}</span>
       <span className="nums">
-        <span><small>Paid</small><b className="d">{money(x.cost)}</b></span>
+        <span><small>Staked</small><b className="d">{money(x.cost)}</b></span>
         <span><small>Worth now</small><b className="d">{money(x.worth)}</b><em className={tone(x.pnl)}>{signed(x.pnl)}</em></span>
-        <span><small>Pays if right</small><b className="d up">{money(x.best)}</b></span>
+        <span><small>Returns if right</small><b className="d up">{money(x.best)}</b></span>
       </span>
     </Link>
   );
 }
 
-/** One bet: which side, the price paid and the price now. */
+/** One bet: which side, what went in, and what cashing out pays now. */
 function LegRow({ p }: { p: Position }) {
   const nowPx = p.sellPrice ?? p.markPrice;
   const dir = nowPx != null && p.avgPrice != null ? (nowPx > p.avgPrice + 0.004 ? 'up' : nowPx < p.avgPrice - 0.004 ? 'dn' : '') : '';
   return (
     <span className="leg">
-      <span className={`gd-yes${p.isYes ? '' : ' no'}`}>{p.isYes ? 'YES' : 'NO'}</span>
       <span className="nm">{sideLabel(p)}</span>
-      <span className={`px ${dir}`}>{cents(p.avgPrice)}<i>→</i><b>{nowPx != null ? cents(nowPx) : '–'}</b></span>
+      <span className={`px ${dir}`}>{money(p.costUsd)}<i>→</i><b>{nowPx != null ? money(cashOutUsd(p) ?? p.contracts * nowPx) : '-'}</b></span>
     </span>
   );
 }
@@ -77,9 +77,9 @@ function QuestionCard({ p }: { p: Position }) {
       </span>
       <span className="legs"><LegRow p={p} /></span>
       <span className="nums">
-        <span><small>Paid</small><b className="d">{money(p.costUsd)}</b></span>
+        <span><small>Staked</small><b className="d">{money(p.costUsd)}</b></span>
         <span><small>Worth now</small><b className="d">{money(worth)}</b><em className={tone(pnl)}>{signed(pnl)}</em></span>
-        <span><small>Pays if right</small><b className="d up">{money(p.payoutUsd)}</b></span>
+        <span><small>Returns if right</small><b className="d up">{money(p.payoutUsd)}</b></span>
       </span>
     </Link>
   );
@@ -153,7 +153,7 @@ function SettledCard({ positions, games }: { positions: Position[]; games: Map<s
             const m = msg[p.pubkey];
             return (
               <div key={p.pubkey} className="row">
-                <span className={`mk ${win ? 'w' : 'l'}`} aria-hidden>{win ? '✓' : '–'}</span>
+                <span className={`mk ${win ? 'w' : 'l'}`} aria-hidden>{win ? '✓' : '-'}</span>
                 <span className="t">
                   <b>{sideLabel(p)}</b>
                   <span>{g ? gameName(g) : p.eventTitle ?? ''}{p.claimed ? ' · collected' : ''}</span>
@@ -192,7 +192,7 @@ function BookIntro() {
     <>
       <section className="gd-mast">
         <div>
-          <h1 className="d">Your book</h1>
+          <h1 className="d">My bets</h1>
           <p className="gd-lede">All your bets and their live scores, in one place.</p>
         </div>
         <div className="gd-mast-r">
@@ -212,7 +212,7 @@ function Preview({ owner, state }: { owner: string | null; state: 'idle' | 'busy
   const now = useNow(30_000);
   const sum = useMemo(() => (data ? summarise(data.games, data.positions) : null), [data]);
   return (
-    <div className="gd-bk-prev" aria-label="A live book from the public feed">
+    <div className="gd-bk-prev" aria-label="Someone’s live bets from the public feed">
       <span className="tag"><span className="gd-dot" />Someone&rsquo;s live bets · read only</span>
       {!sum ? <div className="sk">{state === 'none' ? <p className="gd-empty">No live bets to show right now.</p> : <SkBets n={2} />}</div>
         : !sum.games.length && !(data?.others?.length) ? <p className="gd-empty">All settled.</p> : (
@@ -278,16 +278,17 @@ export default function BookView() {
   const day = new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <main className="gd-main" id="top">
+      <DemoBook />
       {!owner ? <BookIntro /> : (
         <>
           <section className="gd-mast">
             <div>
-              <div className="k" style={{ marginBottom: 14 }}>{watching && !own ? 'Viewing someone\u2019s bets · read only' : 'Your bets'} · {day}</div>
-              <h1 className="d">{own ? 'Your book' : 'Their book'}</h1>
+              <div className="k" style={{ marginBottom: 14 }}>{watching && !own ? `Viewing someone\u2019s bets · read only · ${day}` : day}</div>
+              <h1 className="d">{own ? 'My bets' : 'Their bets'}</h1>
             </div>
             <div className="gd-mast-r">
               {own && <CashOutButton positions={positions} />}
-              {watching && !own && <button type="button" className="gd-pill glass" style={{ height: 44, font: '600 14px var(--font-body)' }} onClick={() => watch(null)}>{address ? 'Back to your book' : 'Stop watching'}</button>}
+              {watching && !own && <button type="button" className="gd-pill glass" style={{ height: 44, font: '600 14px var(--font-body)' }} onClick={() => watch(null)}>{address ? 'Back to your bets' : 'Stop watching'}</button>}
             </div>
           </section>
 

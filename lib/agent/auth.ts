@@ -13,7 +13,7 @@ const SPKI_ED25519 = Buffer.from('302a300506032b6570032100', 'hex');
 export { signInText } from '@/lib/gd/agent';
 
 export function verifyOwner(owner: string, message: string, signatureB64: string): boolean {
-  const m = /^Sesame agent\nWallet: (\S+)\nTime: (\S+)$/.exec(message);
+  const m = /^(?:Sign in to Sesame|Sesame agent)\nWallet: (\S+)\nTime: (\S+)$/.exec(message);
   if (!m || m[1] !== owner) return false;
   const at = Date.parse(m[2]);
   if (!Number.isFinite(at) || Math.abs(Date.now() - at) > 10 * 60_000) return false;

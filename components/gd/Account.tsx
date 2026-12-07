@@ -20,7 +20,7 @@ import { createPortal } from 'react-dom';
 import type { Wallet } from '@wallet-standard/base';
 import { useEmbedded, usePrivyPending } from '@/components/sol/Embedded';
 import { useSolWallet } from '@/components/sol/Wallet';
-import { refreshBalances, SOL_PER_BET, useBalances } from '@/lib/sol/balance';
+import { dollarsOf, refreshBalances, SOL_PER_BET, useBalances } from '@/lib/sol/balance';
 import { useFeeKeeper } from '@/lib/sol/feeKeeper';
 import { short } from '@/lib/sol/config';
 import { money } from '@/lib/gd/client';
@@ -61,66 +61,50 @@ const A = () => (
 
 // ── signing in ──────────────────────────────────────────────────────────────────────────────────
 
-const WalletGlyph = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h2M3 9.5h13a2 2 0 002-2V6" /></svg>;
 const SOLFLARE = /solflare/i;
+/** Solflare's own mark, as Solflare ships it in the Solana wallet adapter (@solana/wallet-adapter-solflare
+ *  0.6.34), drawn inline so the button shows it whether or not Solflare is installed. */
+const SolflareMark = ({ s = 18 }: { s?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 50 50" aria-hidden>
+    <rect width="50" height="50" rx="12" fill="#FFEF46" />
+    <path fill="#02050A" stroke="#FFEF46" strokeMiterlimit={10} strokeWidth={0.5} d="M24.23,26.42l2.46-2.38,4.59,1.5c3.01,1,4.51,2.84,4.51,5.43,0,1.96-.75,3.26-2.25,4.93l-.46.5.17-1.17c.67-4.26-.58-6.09-4.72-7.43l-4.3-1.38h0ZM18.05,11.85l12.52,4.17-2.71,2.59-6.51-2.17c-2.25-.75-3.01-1.96-3.3-4.51v-.08h0ZM17.3,33.06l2.84-2.71,5.34,1.75c2.8.92,3.76,2.13,3.46,5.18l-11.65-4.22h0ZM13.71,20.95c0-.79.42-1.54,1.13-2.17.75,1.09,2.05,2.05,4.09,2.71l4.42,1.46-2.46,2.38-4.34-1.42c-2-.67-2.84-1.67-2.84-2.96M26.82,42.87c9.18-6.09,14.11-10.23,14.11-15.32,0-3.38-2-5.26-6.43-6.72l-3.34-1.13,9.14-8.77-1.84-1.96-2.71,2.38-12.81-4.22c-3.97,1.29-8.97,5.09-8.97,8.89,0,.42.04.83.17,1.29-3.3,1.88-4.63,3.63-4.63,5.8,0,2.05,1.09,4.09,4.55,5.22l2.75.92-9.52,9.14,1.84,1.96,2.96-2.71,14.73,5.22h0Z" />
+  </svg>
+);
 
-/** Solflare, first class. Installed: one tap connects it (with its own icon). On a phone without
- *  it: Sesame opens inside Solflare's browser, already connected there. On a computer: get it. */
-function SolflareButton({ onDone }: { onDone: () => void }) {
-  const { wallets, connect } = useSolWallet();
-  const w = wallets.find((x) => SOLFLARE.test(x.name)) ?? null;
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const phone = /iphone|ipad|ipod|android/i.test(navigator.userAgent);
-  const go = async () => {
-    setErr('');
-    if (w) {
-      setBusy(true);
-      try { await connect(w); onDone(); }
-      catch (e) {
-        const m = String(e instanceof Error ? e.message : e);
-        setErr(/reject|cancel|denied|declined|closed/i.test(m) ? 'Cancelled in Solflare.' : m === 'timeout' ? 'Solflare did not answer. Open it, unlock it, then try again.' : 'Solflare could not connect. Unlock it and try again.');
-      } finally { setBusy(false); }
-      return;
-    }
-    if (phone) window.location.href = `https://solflare.com/ul/v1/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`;
-    else window.open('https://solflare.com/download', '_blank', 'noopener,noreferrer');
-  };
-  return (
-    <>
-      <button type="button" className="gd-pill glass wide gd-oauth gd-sf" disabled={busy} onClick={() => void go()}>
-        {busy ? <Spin /> : w?.icon ? <img src={w.icon} alt="" width={18} height={18} /> : <WalletGlyph />}
-        {w ? 'Continue with Solflare' : phone ? 'Open in Solflare' : 'Get Solflare'}
-      </button>
-      {err && <p className="gd-note err" role="alert">{err}</p>}
-    </>
-  );
-}
-
-function WalletList({ onDone }: { onDone: () => void }) {
+/** Every wallet as a tile, in plain sight. Solflare first, always: installed, one tap connects it;
+ *  on a phone without it, Sesame opens inside Solflare's browser, already connected there; on a
+ *  computer without it, get it. Then every other Solana wallet this browser has, with its own icon. */
+function WalletTiles({ onDone, onError }: { onDone: () => void; onError: (m: string) => void }) {
   const { wallets, connect, connecting } = useSolWallet();
   const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState('');
-  // Solflare has its own button above, so it is not listed twice.
-  const list = wallets.filter((w) => !/privy/i.test(w.name) && !SOLFLARE.test(w.name));
+  const sf = wallets.find((x) => SOLFLARE.test(x.name)) ?? null;
+  const others = wallets.filter((w) => !/privy/i.test(w.name) && !SOLFLARE.test(w.name));
+  const phone = /iphone|ipad|ipod|android/i.test(navigator.userAgent);
   const go = async (w: Wallet) => {
-    setErr(''); setBusy(w.name);
+    onError(''); setBusy(w.name);
     try { await connect(w); onDone(); }
     catch (e) {
       const m = String(e instanceof Error ? e.message : e);
-      setErr(/reject|cancel|denied|declined|closed/i.test(m) ? 'Cancelled in your wallet app.' : m === 'timeout' ? `${w.name} did not answer. Open it, unlock it, then try again.` : `${w.name} could not connect. Unlock it and try again.`);
+      onError(/reject|cancel|denied|declined|closed/i.test(m) ? `Cancelled in ${w.name}.` : m === 'timeout' ? `${w.name} did not answer. Open it, unlock it, then try again.` : `${w.name} could not connect. Unlock it and try again.`);
     } finally { setBusy(null); }
   };
-  if (!list.length) return <p className="gd-note">No other wallet app found in this browser. <a href="https://phantom.com" target="_blank" rel="noreferrer">Phantom</a> and <a href="https://backpack.app" target="_blank" rel="noreferrer">Backpack</a> work too.</p>;
+  const getSolflare = () => {
+    if (phone) window.location.href = `https://solflare.com/ul/v1/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`;
+    else window.open('https://solflare.com/download', '_blank', 'noopener,noreferrer');
+  };
+  const off = connecting || !!busy;
   return (
-    <div className="gd-wl">
-      {list.map((w) => (
-        <button key={w.name} type="button" className="gd-wl-b" disabled={connecting && busy !== w.name} onClick={() => void go(w)}>
-          {w.icon && <img src={w.icon} alt="" width={22} height={22} />}<span>{w.name}</span>{busy === w.name && <Spin />}
+    <>
+      <button type="button" className="gd-pill glass gd-si-tile" disabled={off} onClick={() => (sf ? void go(sf) : getSolflare())}
+        aria-label={sf ? 'Continue with Solflare' : phone ? 'Open Sesame in Solflare' : 'Get Solflare'}>
+        {sf && busy === sf.name ? <Spin /> : <SolflareMark />}{sf ? 'Solflare' : phone ? 'Open in Solflare' : 'Get Solflare'}
+      </button>
+      {others.map((w) => (
+        <button key={w.name} type="button" className="gd-pill glass gd-si-tile" disabled={off} onClick={() => void go(w)} aria-label={`Continue with ${w.name}`}>
+          {busy === w.name ? <Spin /> : w.icon ? <img src={w.icon} alt="" width={18} height={18} /> : null}<span>{w.name}</span>
         </button>
       ))}
-      {err && <p className="gd-note err" role="alert">{err}</p>}
-    </div>
+    </>
   );
 }
 
@@ -130,9 +114,6 @@ function SignInSheet({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [walletsPick, setWallets] = useState<boolean | null>(null);
-  // Until the person chooses, the wallet list is open only when email sign-in is not available.
-  const wallets = walletsPick ?? (!emb && !pending);
   const [oauthBusy, setOauthBusy] = useState<'google' | 'apple' | null>(null);
   const [err, setErr] = useState('');
 
@@ -206,19 +187,18 @@ function SignInSheet({ onClose }: { onClose: () => void }) {
                 </button>
               </form>
               <div className="gd-or"><span>or</span></div>
-              <button type="button" className="gd-pill glass wide gd-oauth" disabled={!!oauthBusy} onClick={() => void oauth('google')}>{oauthBusy === 'google' ? <Spin /> : <G />}Continue with Google</button>
-              <button type="button" className="gd-pill glass wide gd-oauth" disabled={!!oauthBusy} onClick={() => void oauth('apple')}>{oauthBusy === 'apple' ? <Spin /> : <A />}Continue with Apple</button>
-              <SolflareButton onDone={onClose} />
-              {err && <p className="gd-note err" role="alert">{err}</p>}
             </>
           )}
-          {!emb && <SolflareButton onDone={onClose} />}
-          {emb ? (
-            <button type="button" className="gd-si-more" aria-expanded={wallets} onClick={() => setWallets(!wallets)}>
-              I already use a crypto wallet <span aria-hidden>{wallets ? '−' : '+'}</span>
-            </button>
-          ) : <p className="sub">Pick the Solana wallet app you use.</p>}
-          {wallets && <WalletList onDone={onClose} />}
+          <div className="gd-si-tiles">
+            {emb && (
+              <>
+                <button type="button" className="gd-pill glass gd-si-tile" disabled={!!oauthBusy} onClick={() => void oauth('google')} aria-label="Continue with Google">{oauthBusy === 'google' ? <Spin /> : <G />}Google</button>
+                <button type="button" className="gd-pill glass gd-si-tile" disabled={!!oauthBusy} onClick={() => void oauth('apple')} aria-label="Continue with Apple">{oauthBusy === 'apple' ? <Spin /> : <A />}Apple</button>
+              </>
+            )}
+            <WalletTiles onDone={onClose} onError={setErr} />
+          </div>
+          {err && <p className="gd-note err" role="alert">{err}</p>}
           <p className="gd-fine">
             Betting is not available in the US, South Korea and a few other countries.
           </p>
@@ -287,7 +267,7 @@ function AddMoneySheet({ onClose, preview }: { onClose: () => void; preview?: Ad
   const emb = useEmbedded();
   const address = preview?.address ?? w.address;
   const live = useBalances(preview ? null : address).data;
-  const data = preview ? { usdc: preview.usdc, sol: 0, solUsd: null, at: 0 } : live;
+  const data = preview ? { usdc: preview.usdc, cash: 0, sol: 0, solUsd: null, at: 0 } : live;
   const canCard = preview ? preview.card : w.kind === 'account' && !!emb;
   const pad = usePad();
   const [view, setView] = useState<View>(preview?.view ?? (canCard ? 'amount' : 'crypto'));
@@ -346,7 +326,7 @@ function AddMoneySheet({ onClose, preview }: { onClose: () => void; preview?: Ad
               : <label><span className="gd-sr">Amount in dollars</span><span aria-hidden>$</span>
                   <input inputMode="decimal" value={amt} size={Math.max(1, amt.length)} onChange={(e) => { setErr(''); const v = e.target.value.replace(/[^\d.]/g, ''); if (Number(v) <= MAX_CARD) setAmt(v); }} />
                 </label>}
-            <small>Balance {data ? money(data.usdc) : '…'}</small>
+            <small>Balance {data ? money(dollarsOf(data)) : '…'}</small>
           </div>
           <div className="chips">
             {AMOUNTS.map((n) => <button key={n} type="button" aria-pressed={amount === n} onClick={() => { setErr(''); setAmt(String(n)); }}>${n}</button>)}
@@ -418,7 +398,7 @@ function AddMoneySheet({ onClose, preview }: { onClose: () => void; preview?: Ad
         <div className="gd-am2 center">
           <span className="ok"><Check size={40} /></span>
           <h2>{money(amount, amount % 1 ? 2 : 0)} added</h2>
-          <small>Balance {data ? money(data.usdc) : '…'}</small>
+          <small>Balance {data ? money(dollarsOf(data)) : '…'}</small>
           <button type="button" className="gd-pill ink wide go" onClick={onClose}>Start betting</button>
         </div>
       )}
@@ -471,14 +451,14 @@ export function AccountMenu() {
   const bets = data ? Math.floor(data.sol / SOL_PER_BET) : null;
   return (
     <div className="gd-acct-w" ref={wrap}>
-      <button type="button" className="gd-acct" aria-expanded={open} aria-label={`Your account, balance ${data ? money(data.usdc) : 'loading'}`} onClick={() => setOpen((o) => !o)}>
-        <span className="bal">{data ? money(data.usdc) : '…'}</span>
+      <button type="button" className="gd-acct" aria-expanded={open} aria-label={`Your account, balance ${data ? money(dollarsOf(data)) : 'loading'}`} onClick={() => setOpen((o) => !o)}>
+        <span className="bal">{data ? money(dollarsOf(data)) : '…'}</span>
         <span className="av face" aria-hidden><Character owner={address} size={30} /></span>
       </button>
       {open && (
         <div className="gd-acct-m" role="menu">
           <div className="who">{who}</div>
-          <div className="big"><b>{data ? money(data.usdc) : '…'}</b><span>to bet</span></div>
+          <div className="big"><b>{data ? money(dollarsOf(data)) : '…'}</b><span>to bet</span></div>
           {bets != null && bets < 1 && kind === 'wallet' && <div className="fee need">Needs a little SOL for network fees</div>}
           <button type="button" className="gd-pill ink wide" role="menuitem" onClick={() => { setOpen(false); openAddMoney(); }}>Add money</button>
           <Link href="/gameday/book" role="menuitem" onClick={() => setOpen(false)}>Your bets and record</Link>

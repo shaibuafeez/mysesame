@@ -8,7 +8,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTopic } from '../../src/api';
 import { catLabel } from '../../src/cats';
-import { cents, closes, compact, pct } from '../../src/format';
+import { closes, compact, odds, pct } from '../../src/format';
 import { tailFrom } from '../../../lib/gd/people';
 import { useTicket } from '../../src/ticket';
 import { Roll } from '../../src/roll';
@@ -92,7 +92,7 @@ export default function Question() {
             return (
               <View key={m.id} style={{ padding: 16, gap: 12, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-                  <Txt v="num" style={{ width: 50, fontSize: 19 }}>{isOpen ? pct(m.price.buyYes) : '–'}</Txt>
+                  <Txt v="num" style={{ width: 50, fontSize: 19 }}>{isOpen ? pct(m.price.buyYes) : '-'}</Txt>
                   <Txt v="bodyB" style={{ flex: 1, fontSize: 15.5 }}>{label}</Txt>
                 </View>
                 {isOpen ? (
@@ -105,7 +105,7 @@ export default function Question() {
                           style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on ? t.ink : pressed ? t.press : t.soft, opacity: p == null ? 0.4 : 1 })}>
                           <Flash value={p} radius={15} />
                           <Txt v="smallB" c={on ? 'onInk' : 'ink2'} style={{ fontSize: 13.5 }}>{yes ? 'Yes' : 'No'}</Txt>
-                          <Roll text={cents(p)} size={18} color={on ? t.onInk : t.ink} />
+                          <Roll text={odds(p)} size={18} color={on ? t.onInk : t.ink} />
                         </Pressable>
                       );
                     })}

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { LiveFeed } from '@/components/gd/Room';
+import LivePage from '@/components/gd/LivePage';
 
-export const metadata: Metadata = { title: 'Live · Sesame', description: 'Every game live right now. Swipe through, jump in.' };
+export const metadata: Metadata = { title: 'Live · Sesame', description: 'Every game live right now, with its score and odds.' };
 
 export default function Page() {
-  return <LiveFeed />;
+  return <LivePage />;
 }
