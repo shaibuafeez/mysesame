@@ -295,7 +295,7 @@ function RealTicket({ pick, g, onClose, tail, onPlaced, over = false }: TicketPr
               {isBuy ? (
                 <>
                   <div><span>You pay</span><b>{money(q.costUsd ?? amount)}</b></div>
-                  <div><span>Odds, at least</span><b>{oddsText(q.maxPrice)}</b></div>
+                  <div><span>Odds</span><b>{q.costUsd && q.payoutUsd ? (q.payoutUsd / q.costUsd).toFixed(2) : oddsText(q.maxPrice)}{q.maxPrice != null && q.costUsd && q.payoutUsd ? <small> at least {oddsText(q.maxPrice)}</small> : null}</b></div>
                   <div><span>Fees</span><b>{money(q.feeUsd)}</b></div>
                   <div><span>Returns if right</span><b>{money(q.payoutUsd ?? q.contracts)}</b></div>
                 </>

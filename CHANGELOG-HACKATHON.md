@@ -378,7 +378,7 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
   - Every soccer and college match was listed and checked by name: Illinois is Fighting Illini, Minnesota is Golden Gophers, and Texas A&M-Corpus Christi is the Southland school.
   - Tests: 42 pass. `tsc` clean.
 
-### Topic pages you can read at a glance (local, not deployed, 7 Dec, WAT)
+### Topic pages you can read at a glance (live, `a67186b`, 7 Dec, WAT)
 
 - **Why:** Afeez said the Politics, Economy and other topic pages were "confusing and hard to understand", then "no logo?". Every card had the same green chart picture, because World sends one stock picture per category. Answers were in a jumbled order ("Above 6.0%, Above 6.5%, Above 4.5%"), used order book numbers ("Above $119,999.99", "25 bps increase"), and cards had no buttons, so nothing said how to bet.
 - **What:**
@@ -404,6 +404,27 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
   - Tapping "Yes 4.70" on Marco Rubio's row opened the bet slip on "Marco Rubio win" at odds 4.70.
   - Tests: 49 pass. `tsc` clean.
 
+### What a judge sees in the first minute (local, not deployed, 7 Dec, WAT)
+
+- **Why:** a side-by-side with World on the same match (Sevilla v Malaga) found the first screens let Sesame down. Prices matched World's. These did not:
+  - Top showed three people at $0 with "no results yet" on the podium.
+  - Following was blank for anyone who follows nobody.
+  - The Sports board led with a live Dota 2 game while a football game was hours away.
+- **What:**
+  - **Top** ranks by volume by default. People with a settled bet rank above people with none, so nobody without a result reaches the podium.
+  - **Following:**
+    - Says "You're not following anyone yet" with a way to Top.
+    - "Who to follow" shows the busiest people with a settled bet when nobody is in profit. Before, it hid.
+    - The People tab opens on Top until you follow someone.
+  - **The Sports board:** with no sports live, the biggest sports game of the next twelve hours leads, ahead of live esports. The team chips list sports teams before esports teams. Today it leads with Sevilla v Malaga at 21:00.
+  - **How a match settles:** under Match result on football games: "Decided after 90 minutes plus stoppage time. Extra time and penalties don't count."
+  - **The price you get:** the confirm step already showed World's real quote (what you pay, fees, the lowest odds accepted, the real return). It now also shows the average odds of the fill, so a 1.46 button that fills at 1.41 says 1.41 before you sign.
+  - Cut an explainer line from The crowd.
+- **Files:** `components/gd/Leaders.tsx`, `components/gd/People.tsx`, `components/gd/Chrome.tsx`, `lib/gd/peopleClient.ts`, `components/gd/Board.tsx`, `lib/gd/rank.ts`, `components/gd/Match.tsx`, `components/gd/Ticket.tsx`, `components/gd/Crowd.tsx`, `components/gd/gd.css`.
+- **Proof (local):**
+  - Headless Chrome at phone size. Top's number 1 is a real bettor at $399 traded, 3-7. Following shows the empty state and "Who to follow". The board leads with Sevilla v Malaga. The Villa v PSG game page shows the settle line.
+  - Tests: 49 pass. `tsc` clean.
+
 ### Deploy, 7 Dec, about 10:40 WAT
 
 - **Commit:** `d41883c` (real team badges, esports row pictures), on mysesame.app.
@@ -421,7 +442,7 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Files:** `components/gd/gd.css`, `components/gd/Board.tsx`.
 - **Proof:** phone screenshots before and after (headless Chrome, 390 px wide).
 
-### A calmer board, and Live rebuilt (local, not deployed, 7 Dec, WAT)
+### A calmer board, and Live rebuilt (live, `a67186b`, 7 Dec, WAT)
 
 - **Why:** Afeez said the site felt like "a lot going on" and asked whether betting and the sections were intuitive. Then: "the live screen is stupid". A walk through on a phone with no wallet found:
   - about 20 places to go before a game;
@@ -452,3 +473,45 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Proof (local):**
   - Headless Chrome screenshots at phone and laptop size: board, both More menus, Live, a game page, and the signed-out slip with practice money.
   - Tests: 42 pass. `tsc` clean.
+
+### Deploy, 7 Dec, about 13:50 WAT
+- `a67186b` to mysesame.app: a calmer board, Live rebuilt, and the topic pages.
+- Checked on the live site: Board, Live, Politics and Economy load. The topics API returns candidates' faces on the 2028 nominee questions. The Live page showed 7 games on.
+
+### Submission files (local, not committed, 7 Dec, WAT)
+- **What:**
+  - `HACKATHON.md` (new): what we built this week, every item linked to its commit, measured from the pre-hackathon baseline `ed8f726`.
+  - `README.md`: opens with the request we answer. The live links are now mysesame.app, plus the practice money link. The limits are described as they are: Swig's allowance on mainnet, Sesame Limits on devnet. Adds why the cap sits before the bet, and the new Live, Topics and Practice money rows.
+  - `.env.example`: 13 settings the code reads were missing (agent storage, Sesame Limits, live rooms, World ID, Jupiter rate). Names and comments only, no values.
+- **Secret scan of the full history (15 commits):** no private keys, API keys, tokens, database URLs or keypair files were ever committed. The long base58 strings are the public devnet transaction links in the README. `scripts/set-live-secrets.sh` holds a Cloudflare Realtime app id, which is an identifier; its token is read from the clipboard and never written down.
+
+### A shorter footer on phones, and "No offers" (local, not deployed, 7 Dec, WAT)
+- **Footer:** on a phone it was taller than a screen: three link columns repeating the tab bar and the category row, with the notices hidden under the tab bar. Now it is the mark, Terms, Privacy and Your limits on one line, then the copyright and the 18+ and country notices, clear of the tab bar. It is about 300 px tall, where it was longer than a screen. Laptops keep the full footer.
+- **No offers:** a side nobody is offering showed a dead button with a dash ("No  -"). It now says "No offers", on topic cards and question pages.
+- **Files:** `components/gd/Chrome.tsx`, `components/gd/Topics.tsx`, `components/gd/gd.css`.
+
+### The social layer, in plain sight (local, not deployed, 7 Dec, WAT)
+- **Why:** Afeez: "I can't even see the social layer, it is almost non existent." It was built but buried: the People tab was blank for new visitors, the live tape sat at the bottom of the board, and nothing let you act on someone's bet without three taps. Research on Rebet, Fliff, Sharpz and MetaMask's social trading (Dec 2026) points at the same pattern: a feed of real bets, one tap to copy or bet against, and a visible record.
+- **What:**
+  - **People betting now**, a row of cards near the top of the board: who, how much, on what, at what odds, with **Same bet** and **Bet against**. It replaces the "Live bets" list that sat at the bottom.
+  - **People opens on a feed** of every bet landing on today's games, with Everyone and Following once you follow someone. The tabs are Feed and Top.
+  - **Same bet and Bet against on every row of The crowd** on game pages.
+  - **Perps, shared:** anyone's open Phoenix positions are public on chain. They show on a person's profile and as "Open trades" on People and Trade, each with **Same trade** and **Other side**. Those open the Trade ticket on that market, side and boost; nothing is sent until you slide. New route `/api/gd/perpsof`.
+  - **"Your book" is now "My bets"** on the website, the phone app and the docs. The address `/gameday/book` is unchanged.
+- **Honest limits:** every card is a real fill or a real position. None of today's 14 busiest bettors holds a Phoenix position, so "Open trades" is hidden today and its cards have not been seen with real data.
+- **Files:** new `components/gd/Social.tsx`, `app/api/gd/perpsof/route.ts`. Changed `Board.tsx`, `People.tsx`, `Crowd.tsx`, `Chrome.tsx`, `Trade.tsx`, `BookView.tsx`, `lib/gd/peopleClient.ts`, `lib/gd/types.ts`, `gd.css`, and the phone app's tab and book screens.
+- **Proof (local):** headless Chrome at phone size. The board shows the row with real bets seconds old. Tapping "Same bet" on Zesty Beaver's Fiorentina bet opened the slip on "Fiorentina win" with "Same as Zesty Beaver, their odds 1.69". Tests: 49 pass. `tsc` clean.
+
+### People becomes Feed, as posts (local, not deployed, 7 Dec, WAT)
+- **Why:** Afeez asked for the People tab to be the Feed, in the style of a social post. He also said the people cards looked too much like Yosuku's, and did not like the scorecards that replaced them.
+- **What:**
+  - **The tab is Feed** in the header, the phone tab bar and the footer. The address is unchanged.
+  - **Each bet is a post:** face, name, time, Follow, and one sentence ("Backed Venezia to beat Sassuolo."). Under it the game is embedded: both badges, the score or kickoff, the stake, their odds, the odds now (green or red by which way it moved) and what it returns. Then Same bet, Bet against and a copy-link button.
+  - **Crowd posts:** when three or more different people back the same side inside half an hour, one post says so with their faces and the total. It is made from the same real fills, never invented.
+  - Several fills by one person on one side count as one post.
+  - **Who to follow is a plain list** beside the feed on a laptop and under it on a phone: face, name, one line on their week, their latest bet, Follow. Only people with at least one right call this week.
+  - **The cards on the board** ("People betting now") lead with the team badge, the odds they got and the odds now, with a wash of the team's colour.
+- **Files:** `components/gd/Social.tsx`, `components/gd/People.tsx`, `components/gd/Chrome.tsx`, `components/gd/Leaders.tsx`, `components/gd/gd.css`.
+- **Proof (local):** headless Chrome at phone and laptop size. The feed showed real posts minutes old, including "3 people backed Venezia in the last half hour, $62.99 between them." `tsc` clean.
+- **Second pass on the posts (7 Dec, evening):** Afeez asked for better after seeing the first version, which read like a table in a grey box. Now one timeline with hairlines between posts, as X and Robinhood Social do it. Each post is a sentence with the money and odds in it ("$31.74 on Sevilla to beat Malaga at 1.41."), then the game as its picture: a photo of the sport, the league, kickoff or live score, both badges with the backed side underlined, and how the bet stands now ("Down 3%, now 1.46"). Actions are quiet: Same bet with the odds now, Bet against, copy link. Follow is a word on the name line.
+

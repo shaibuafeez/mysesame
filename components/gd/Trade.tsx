@@ -8,6 +8,7 @@
 // "cash out" instead of close.
 
 import Link from 'next/link';
+import { PerpsRow } from './Social';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createLiveChart, type LiveChartHandle } from '@/lib/charts/liveChart';
@@ -352,7 +353,7 @@ const numIn = (v: string) => v.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1')
 
 /** The Phoenix order sheet: now or at a price, how much, the boost, and how it can end on its own
  *  (a take profit and a stop loss, sent in the same transaction as the order). */
-function PhoenixTicket({ m, start, trader, onClose, onSent }: { m: PhxMarket; start: { side: Side; price?: number }; trader: PhxTrader | null; onClose: () => void; onSent: (side: Side, kind: 'open' | 'order') => void }) {
+function PhoenixTicket({ m, start, trader, onClose, onSent }: { m: PhxMarket; start: { side: Side; price?: number; lev?: number }; trader: PhxTrader | null; onClose: () => void; onSent: (side: Side, kind: 'open' | 'order') => void }) {
   const { address, signTransaction, kind, wallet } = useSolWallet();
   const { own, elig } = useGD();
   const { data: bal } = useBalances(own ? address : null);
@@ -361,7 +362,8 @@ function PhoenixTicket({ m, start, trader, onClose, onSent }: { m: PhxMarket; st
   const [at, setAt] = useState(start.price ? priceText(start.price, m.tick).replace(/,/g, '') : '');
   const [amt, setAmt] = useState('25');
   const levs = [...new Set([2, 5, 10, 20, m.maxLeverage])].filter((l) => l <= m.maxLeverage).sort((a, b) => a - b);
-  const [lev, setLev] = useState<number>(Math.min(5, m.maxLeverage));
+  // "Same trade" arrives with the other person's boost: the nearest one this market allows, never above it.
+  const [lev, setLev] = useState<number>(() => { const want = Math.min(start.lev ?? 5, m.maxLeverage); return [...levs].reverse().find((l) => l <= want) ?? levs[0]; });
   const [tp, setTp] = useState<string | null>(null);
   const [sl, setSl] = useState<string | null>(null);
   const [busy, setBusy] = useState<'' | 'activating' | 'depositing' | 'building' | 'signing' | 'sending'>('');
@@ -524,7 +526,7 @@ function PhoenixTicket({ m, start, trader, onClose, onSent }: { m: PhxMarket; st
 
 type Pending = { sym: string; side: Side; kind: 'open' | 'close' | 'order'; since: number; size: number; count?: number; venue?: Venue };
 type Venue = 'jupiter' | 'phoenix';
-type TicketFor = { side: Side; price?: number };
+type TicketFor = { side: Side; price?: number; lev?: number };
 /** Wall-clock time, read only in event handlers and timers. */
 const clock = () => Date.now();
 
@@ -558,6 +560,15 @@ export default function TradeScreen() {
   const pbase = pmk?.markets.find((x) => x.sym === sym) ?? null;
   const pm = pbase && live?.sym === sym ? { ...pbase, price: live.v } : pbase;
   const pmine = (pt?.positions ?? []).filter((p) => p.sym === sym);
+  // "Same trade" (or any link) arrives as ?sym=SOL&side=long&lev=5: open the ticket on it once, at
+  // the live price. Nothing is sent until the person slides to confirm.
+  const wantSide = params.get('side');
+  const [usedSide, setUsedSide] = useState(false);
+  if (!usedSide && px && pm && pm.hours !== 'closed' && (wantSide === 'long' || wantSide === 'short')) {
+    setUsedSide(true);
+    const l = Number(params.get('lev'));
+    setTicket({ side: wantSide, lev: l >= 1 && l <= 100 ? l : undefined });
+  }
   const pothers = (pt?.positions ?? []).filter((p) => p.sym !== sym);
   const orders = pt?.orders ?? [];
   const tickOf = (s: string) => pmk?.markets.find((x) => x.sym === s)?.tick;
@@ -804,6 +815,8 @@ export default function TradeScreen() {
           </>)}
         </aside>
       </div>
+
+      <PerpsRow title="Open trades from people on Sesame" />
 
       {picking && pmk && <MarketPicker markets={pmk.markets} current={sym} onPick={pickSym} onClose={() => setPicking(false)} />}
       {ticket && px && pm && (

@@ -1057,7 +1057,8 @@ a.gd-fyp:hover { background: var(--card); box-shadow: inset 0 0 0 1px rgba(var(-
 .gd-qc-yn a.yes:hover { background: color-mix(in srgb, var(--up) 22%, transparent); }
 .gd-qc-yn a.no:hover { background: color-mix(in srgb, var(--dn) 20%, transparent); }
 .gd-qc-yn a:active, .gd-qc-rows a:active { transform: scale(.97); }
-.gd-qc-yn .off { opacity: .4; }
+.gd-qc-yn .off { opacity: .55; }
+.gd-qc-yn b.none, .gd-px b.none { font: 600 12.5px var(--font-body); color: var(--ink3); }
 .gd-qc-rows { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .gd-qc-rows > li { min-width: 0; }
 .gd-qc-rows .r { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 6px 0 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); transition: background .2s, transform .15s var(--ease-out); }
@@ -1626,9 +1627,16 @@ a.gd-fyp:hover { background: var(--card); box-shadow: inset 0 0 0 1px rgba(var(-
 @media (max-width: 900px) { .gd-ft-top { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
 @media (max-width: 760px) {
   .gd-main { padding-bottom: 36px; }
-  .gd-ft-in { padding: 40px 16px 28px; gap: 32px; }
-  .gd-ft .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
-  .gd-ft-legal { margin-top: -16px; }
+  /* On a phone the tab bar and the category row already link every screen and market, so the
+     footer keeps only the mark, the company links on one line, and the notices, clear of the tab bar. */
+  .gd-ft-in { padding: 28px 16px calc(116px + env(safe-area-inset-bottom)); gap: 16px; }
+  .gd-ft-top { gap: 16px; }
+  .gd-ft .brand p, .gd-ft .col.c-sesame, .gd-ft .col.c-markets, .gd-ft .col h2 { display: none; }
+  .gd-ft .cols { display: block; }
+  .gd-ft .col ul { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  .gd-ft .col a, .gd-ft .col button { font-size: 13.5px; }
+  .gd-ft-bot { padding-top: 14px; font-size: 12px; }
+  .gd-ft-legal { margin-top: -8px; font-size: 12px; }
 }
 
 /* Plain text pages (terms, privacy). */
@@ -2409,14 +2417,18 @@ button.gd-gl-glass:active { transform: scale(.94); }
 .gd-pp-rowh2 .gd-pp-more { height: 34px; padding: 0; color: var(--ink3); font-size: 14px; }
 .gd-pp-who { display: flex; gap: 12px; margin: 0 calc(-1 * var(--gd-gut)); padding: 2px var(--gd-gut) 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gd-gut); scrollbar-width: none; }
 .gd-pp-who::-webkit-scrollbar { display: none; }
-.gd-pp-wcard { position: relative; flex: none; display: grid; width: 156px; overflow: hidden; border-radius: 24px; scroll-snap-align: start; background: var(--card); transition: transform 180ms var(--ease-out); }
-.gd-pp-wcard:active { transform: scale(.97); }
-.gd-pp-wcard .hit { position: absolute; inset: 0; z-index: 1; border: 0; background: none; cursor: pointer; }
-.gd-pp-wcard .art { position: relative; display: block; height: 140px; overflow: hidden; background: radial-gradient(rgba(18, 17, 16, .13) 1.1px, transparent 1.4px) 0 0 / 7px 7px, var(--sand); }
-.gd-pp-wcard .t { display: grid; gap: 1px; padding: 11px 12px 0; }
-.gd-pp-wcard .t b { display: inline-flex; align-items: center; gap: 4px; overflow: hidden; font: 700 14.5px var(--font-body); white-space: nowrap; }
-.gd-pp-wcard .t small { color: var(--up); font: 600 12.5px var(--font-body); font-variant-numeric: tabular-nums; }
-.gd-pp-wcard .gd-pp-follow { position: relative; z-index: 2; min-width: 0; margin: 10px 10px 10px; }
+/* Who to follow: a list. Face, name, one line on their week, their latest bet, Follow. */
+.gd-pp-wl { padding: 6px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); }
+.gd-pp-wl .row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-width: 0; }
+.gd-pp-wl .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.gd-pp-wl .tx { min-width: 0; display: grid; gap: 2px; }
+.gd-pp-wl .tx b { display: flex; align-items: center; gap: 4px; font: 700 15.5px var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-pp-wl .tx > span { font: 500 13px var(--font-body); color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gd-pp-wl .tx em { font-style: normal; font-weight: 700; }
+.gd-pp-wl .tx em.up { color: var(--up); }
+.gd-pp-wl .bet { display: flex; align-items: center; gap: 6px; }
+.gd-pp-wl .bet .cr { flex: none; width: 18px; height: 18px; display: grid; place-items: center; }
+.gd-pp-wl .gd-pp-follow { flex: none; }
 /* The footer at the end of full-screen views; the page's own footer is hidden behind them. */
 .gd-ft.over { position: relative; z-index: 3; margin-top: 0; }
 .gd-gl .gd-ft.over { display: none; }
@@ -2619,3 +2631,131 @@ button.gd-gl-glass:active { transform: scale(.94); }
    the blurred art stays, the mark goes. On a live card the mark sits low, under the chips. */
 .gd-photo.main .gd-esc img.mk { display: none; }
 .gd-lvc-art .gd-esc { place-items: end center; padding-bottom: 10px; }
+
+/* How a football match settles, under Match result. */
+.gd-result-rule { margin: -2px 0 2px; font: 500 12.5px/1.4 var(--font-body); color: var(--ink3); }
+/* Following, before you follow anyone. */
+.gd-pp-empty { display: grid; justify-items: start; gap: 6px; padding: 22px; }
+.gd-pp-empty b { font: 700 17px var(--font-display); letter-spacing: -.01em; }
+.gd-pp-empty span { font: 500 14px/1.4 var(--font-body); color: var(--ink3); margin-bottom: 8px; }
+.gd-q small { font-weight: 600; color: var(--ink3); margin-left: 6px; }
+
+/* The social layer: a bet or a trade someone placed. Who and when on a quiet first line; then the
+   side they backed with its badge and the odds they got, large; then the two things you can do. */
+.gd-so-bet { position: relative; display: grid; gap: 14px; padding: 16px; border-radius: 24px; background: var(--card); color: var(--ink); min-width: 0; overflow: hidden; isolation: isolate; }
+.gd-so-bet.tint::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(130% 90% at 0% 0%, color-mix(in srgb, var(--tc) 22%, transparent), transparent 62%); }
+.gd-so-bet header { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gd-so-bet .face { padding: 0; border: 0; background: none; cursor: pointer; display: flex; border-radius: 50%; flex: none; }
+.gd-so-bet .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; font: 600 13px var(--font-body); color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-so-bet .ago { font: 500 12.5px var(--font-body); color: var(--ink3); flex: none; font-variant-numeric: tabular-nums; }
+.gd-so-bet .pick { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
+.gd-so-bet .mark { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink2); font: 800 20px var(--font-display); }
+.gd-so-bet .mark.long { background: color-mix(in srgb, var(--up) 15%, transparent); color: var(--up); }
+.gd-so-bet .mark.short { background: color-mix(in srgb, var(--dn) 14%, transparent); color: var(--dn); }
+.gd-so-bet .nm { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.gd-so-bet .nm b { font: 800 20px/1.15 var(--font-display); letter-spacing: -.025em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-so-bet .nm span, .gd-so-bet .od span { font: 500 12.5px var(--font-body); color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gd-so-bet .od { flex: none; display: grid; gap: 2px; justify-items: end; }
+.gd-so-bet .od b { font-size: 24px; font-weight: 800; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.gd-so-bet .up { color: var(--up) !important; }
+.gd-so-bet .dn { color: var(--dn) !important; }
+.gd-so-bet .acts { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+.gd-so-bet .acts a { height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; font: 650 14px var(--font-body); text-decoration: none; transition: transform .15s var(--ease-out), background .2s; }
+.gd-so-bet .acts a:active { transform: scale(.97); }
+.gd-so-bet .acts em { font-style: normal; font-weight: 800; opacity: .6; font-variant-numeric: tabular-nums; }
+.gd .gd-so-bet .same, .gd-portal .gd-so-bet .same { background: var(--ink); color: var(--on-ink); }
+.gd-so-bet .against { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.gd-so-bet .against:hover { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.gd-so-bet.rail { width: 300px; flex: none; scroll-snap-align: start; }
+.gd-so-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 calc(var(--gd-gut) * -1); padding: 0 var(--gd-gut); }
+.gd-so-row::-webkit-scrollbar { display: none; }
+.gd-so-feed { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+.gd-so-more { justify-self: start; margin-top: 12px; }
+.gd-modal .gd-so-bet { background: var(--soft); }
+.gd-modal .gd-so-row { margin: 0; padding: 0; }
+.gd-seg.sm button { height: 32px; padding: 0 12px; font-size: 13px; }
+/* Same bet / Bet against on a row of the crowd's tape. */
+.gd-tr-acts { display: flex; gap: 6px; flex: none; }
+.gd-tr-acts a { height: 32px; padding: 0 11px; border-radius: 10px; display: grid; place-items: center; font: 650 12.5px var(--font-body); text-decoration: none; white-space: nowrap; }
+.gd .gd-tr-acts .same, .gd-portal .gd-tr-acts .same { background: var(--ink); color: var(--on-ink); }
+.gd-tr-acts .against { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+@media (max-width: 520px) { .gd-tr-acts .against { display: none; } }
+
+/* The feed, as posts: face on the left, then the name line, one sentence, the game embedded, and
+   what you can do. One column, like any timeline; who to follow sits beside it on a laptop. */
+.gd-fd-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 28px; align-items: start; }
+.gd-fd-cols .main, .gd-fd-cols .side { display: grid; gap: 16px; min-width: 0; }
+.gd-fd-cols .side { position: sticky; top: 140px; }
+.gd-fd-cols .side .gd-pp-wl { grid-template-columns: minmax(0, 1fr); }
+.gd-fd-cols .side .gd-so-row { margin: 0; padding: 0; }
+@media (max-width: 1040px) { .gd-fd-cols { grid-template-columns: minmax(0, 1fr); } .gd-fd-cols .side { position: static; } }
+.gd-fd { display: grid; gap: 12px; }
+.gd-fd > .gd-seg { justify-self: start; }
+/* One timeline: posts share a surface and are split by hairlines, the way X and Threads do it. */
+.gd-fd-list { display: grid; border-radius: 24px; background: var(--card); overflow: hidden; }
+.gd-fd-post { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 18px 18px 14px; color: var(--ink); }
+.gd-fd-post + .gd-fd-post { border-top: 1px solid var(--line); }
+.gd-fd-post .face { position: relative; padding: 0; border: 0; background: none; cursor: pointer; display: flex; border-radius: 50%; align-self: start; }
+.gd-fd-post .face.group { cursor: default; }
+.gd-fd-post .face.group i { position: absolute; right: -6px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font: 800 11px var(--font-body); font-style: normal; box-shadow: 0 0 0 2px var(--card); }
+.gd-fd-post .body { display: grid; gap: 10px; min-width: 0; }
+.gd-fd-post header { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.gd-fd-post .nm { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 700 15.5px var(--font-body); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-fd-post b.nm { cursor: default; }
+.gd-fd-post .ago { flex: 1; font: 500 14px var(--font-body); color: var(--ink3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gd-fd-post .ago::before { content: '· '; }
+.gd-fd-post .fl { flex: none; padding: 0; border: 0; background: none; color: var(--ink); font: 700 14px var(--font-body); cursor: pointer; }
+.gd-fd-post .fl.on { color: var(--ink3); font-weight: 600; }
+.gd-fd-post p { margin: -6px 0 0; font: 400 16.5px/1.45 var(--font-body); color: var(--ink2); text-wrap: pretty; }
+.gd-fd-post p b { color: var(--ink); font-weight: 700; }
+.gd-fd-post p .x { color: var(--ink3); font-size: 13.5px; }
+/* The game as the post's picture. */
+.gd-fd-media { position: relative; display: block; aspect-ratio: 2.3 / 1; border-radius: 18px; overflow: hidden; background: #0B0B0B; color: #FFFFFF; text-decoration: none; isolation: isolate; }
+.gd-fd-media .gd-ph, .gd-fd-media .gd-split, .gd-fd-media .gd-esc { position: absolute; inset: 0; z-index: -2; }
+.gd-fd-media::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, .28) 40%, rgba(0, 0, 0, .78) 100%); }
+.gd-fd-media:hover .gd-ph { transform: scale(1.03); }
+.gd-fd-media .top { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; justify-content: space-between; gap: 8px; }
+.gd-fd-media .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font: 600 12px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+.gd-fd-media .match { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-42%); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 14px; }
+.gd-fd-media .tm { display: grid; justify-items: center; gap: 6px; min-width: 0; opacity: .7; }
+.gd-fd-media .tm.on { opacity: 1; }
+.gd-fd-media .tm b { max-width: 100%; font: 700 14.5px var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+.gd-fd-media .tm.on b::after { content: ''; display: block; height: 2px; margin-top: 3px; border-radius: 2px; background: #FFFFFF; }
+.gd-fd-media .sc { display: flex; align-items: baseline; gap: 8px; font-size: 34px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
+.gd-fd-media .sc i { font-style: normal; }
+.gd-fd-media .sc i.tr, .gd-fd-media .sc em { font-style: normal; opacity: .6; }
+.gd-fd-media .vs { font: 600 14px var(--font-body); opacity: .7; }
+.gd-fd-media .stand { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; border-radius: 999px; font: 800 12.5px var(--font-body); font-variant-numeric: tabular-nums; background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.gd-fd-media .stand.up { color: #5BE0A0; }
+.gd-fd-media .stand.dn { color: #FF8A6E; }
+.gd-fd-media .stand em { font-style: normal; font-weight: 600; color: rgba(255, 255, 255, .75); }
+.gd-fd-media.bare { aspect-ratio: auto; padding: 16px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+.gd-fd-media.bare::after { display: none; }
+.gd-fd-acts { display: flex; align-items: center; gap: 4px; margin-left: -10px; }
+.gd-fd-acts a, .gd-fd-acts button { white-space: nowrap; height: 38px; padding: 0 12px; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 7px; background: none; color: var(--ink2); font: 600 14px var(--font-body); text-decoration: none; cursor: pointer; transition: transform .15s var(--ease-out), background .2s, color .2s; }
+.gd-fd-acts a:active, .gd-fd-acts button:active { transform: scale(.96); }
+.gd-fd-acts em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.gd-fd-acts .same { color: var(--ink); font-weight: 700; }
+.gd-fd-acts a:hover, .gd-fd-acts button:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.gd-fd-acts .share { margin-left: auto; margin-right: -10px; font-size: 13px; }
+@media (max-width: 520px) {
+  .gd-fd-list { margin: 0 -16px; border-radius: 0; background: none; }
+  .gd-fd-post { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 16px 16px 10px; }
+  .gd-fd-post .face > :first-child { width: 40px !important; height: 40px !important; }
+  .gd-fd-media { aspect-ratio: 1.9 / 1; }
+  .gd-fd-media .tm b { font-size: 13.5px; }
+  .gd-fd-acts a, .gd-fd-acts button { padding: 0 10px; font-size: 13.5px; }
+}
+@media (min-width: 1041px) { .gd-fd-media { aspect-ratio: 3.4 / 1; } }
+/* A short footer on laptops too: each group of links runs across on one line, not down a column. */
+@media (min-width: 761px) {
+  .gd-ft-in { padding: 36px var(--gd-gut) 28px; gap: 24px; }
+  .gd-ft-top { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .gd-ft .cols { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .gd-ft .col { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: baseline; gap: 12px; }
+  .gd-ft .col h2 { margin: 0; }
+  .gd-ft .col ul { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  .gd-ft-bot { padding-top: 18px; }
+  .gd-ft-legal { margin-top: -14px; }
+}
+

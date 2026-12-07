@@ -46,7 +46,7 @@ export default function BookTab() {
   return (
     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 18, paddingBottom: insets.bottom + 110, gap: 26 }}>
       <View style={{ height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Txt v="h1">Book</Txt>
+        <Txt v="h1">My bets</Txt>
         <Pill small label="Sign in" onPress={() => setNote(true)} />
       </View>
       {note && <Txt v="small" c="ink2" style={{ marginTop: -14 }}>Sign-in arrives in the next build.</Txt>}
@@ -64,13 +64,13 @@ export default function BookTab() {
       <AgentBets />
 
       <View style={{ gap: 12, padding: 14, borderRadius: 28, backgroundColor: t.dark ? '#0C0C0C' : '#ECE8E1' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot /><Txt v="smallB" c="ink2">Live book · read only</Txt></View>
-        {state === 'none' ? <Txt v="body" c="ink3">No live book this minute.</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot /><Txt v="smallB" c="ink2">Someone’s live bets · read only</Txt></View>
+        {state === 'none' ? <Txt v="body" c="ink3">No live bets to show right now.</Txt>
           : !sum ? <View style={{ gap: 12 }}><Sk h={64} r={18} /><SkHero height={190} radius={22} /></View>
             : empty ? (
               <View style={{ gap: 12 }}>
                 <Txt v="body" c="ink2">All settled.</Txt>
-                <Pill small kind="glass" label="Find another live book" onPress={() => { setOwner(null); setState('busy'); setTries((n) => n + 1); }} style={{ alignSelf: 'flex-start' }} />
+                <Pill small kind="glass" label="See someone else’s bets" onPress={() => { setOwner(null); setState('busy'); setTries((n) => n + 1); }} style={{ alignSelf: 'flex-start' }} />
               </View>
             ) : (
               <>

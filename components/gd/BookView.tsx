@@ -192,7 +192,7 @@ function BookIntro() {
     <>
       <section className="gd-mast">
         <div>
-          <h1 className="d">Your book</h1>
+          <h1 className="d">My bets</h1>
           <p className="gd-lede">All your bets and their live scores, in one place.</p>
         </div>
         <div className="gd-mast-r">
@@ -212,7 +212,7 @@ function Preview({ owner, state }: { owner: string | null; state: 'idle' | 'busy
   const now = useNow(30_000);
   const sum = useMemo(() => (data ? summarise(data.games, data.positions) : null), [data]);
   return (
-    <div className="gd-bk-prev" aria-label="A live book from the public feed">
+    <div className="gd-bk-prev" aria-label="Someone’s live bets from the public feed">
       <span className="tag"><span className="gd-dot" />Someone&rsquo;s live bets · read only</span>
       {!sum ? <div className="sk">{state === 'none' ? <p className="gd-empty">No live bets to show right now.</p> : <SkBets n={2} />}</div>
         : !sum.games.length && !(data?.others?.length) ? <p className="gd-empty">All settled.</p> : (
@@ -283,12 +283,12 @@ export default function BookView() {
         <>
           <section className="gd-mast">
             <div>
-              <div className="k" style={{ marginBottom: 14 }}>{watching && !own ? 'Viewing someone\u2019s bets · read only' : 'Your bets'} · {day}</div>
-              <h1 className="d">{own ? 'Your book' : 'Their book'}</h1>
+              <div className="k" style={{ marginBottom: 14 }}>{watching && !own ? `Viewing someone\u2019s bets · read only · ${day}` : day}</div>
+              <h1 className="d">{own ? 'My bets' : 'Their bets'}</h1>
             </div>
             <div className="gd-mast-r">
               {own && <CashOutButton positions={positions} />}
-              {watching && !own && <button type="button" className="gd-pill glass" style={{ height: 44, font: '600 14px var(--font-body)' }} onClick={() => watch(null)}>{address ? 'Back to your book' : 'Stop watching'}</button>}
+              {watching && !own && <button type="button" className="gd-pill glass" style={{ height: 44, font: '600 14px var(--font-body)' }} onClick={() => watch(null)}>{address ? 'Back to your bets' : 'Stop watching'}</button>}
             </div>
           </section>
 

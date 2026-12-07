@@ -155,6 +155,9 @@ export interface FeedBet {
   open: boolean;
 }
 export interface PeopleFeed { items: FeedBet[]; now: number }
+/** Someone's open perps position on Phoenix, as anyone can read it from the chain. */
+export interface PerpPost { owner: string; sym: string; side: 'long' | 'short'; leverage: number; entry: number; mark: number; marginUsd: number; valueUsd: number; pnlUsd: number }
+export interface PerpsOf { items: PerpPost[]; now: number }
 
 // ── the crowd, records, leaders, depth, search ───────────────────────────────────────────────────
 

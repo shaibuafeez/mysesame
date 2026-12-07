@@ -132,5 +132,6 @@ export function pickableTeams(games: Game[], now: number): { key: string; name: 
       if (!cur || cur.vol < g.volumeUsd) seen.set(key, { key, name: t.name, sport: g.sport, league: g.leagueName, logo: t.logo, abbr: t.abbr, color: t.color, vol: g.volumeUsd });
     }
   }
-  return [...seen.values()].sort((a, b) => b.vol - a.vol);
+  // Sports teams first: esports volume (Polymarket's) dwarfs World's football and would fill the row.
+  return [...seen.values()].sort((a, b) => Number(a.sport === 'Esports') - Number(b.sport === 'Esports') || b.vol - a.vol);
 }

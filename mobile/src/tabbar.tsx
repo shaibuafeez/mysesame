@@ -16,7 +16,7 @@ import { F, useTheme } from './theme';
 import { Dot, Icon, tap } from './ui';
 
 const ICON: Record<string, 'home' | 'grid' | 'agent' | 'trade' | 'book' | 'people'> = { index: 'home', markets: 'grid', agent: 'agent', trade: 'trade', book: 'book', leaders: 'people' };
-const LABEL: Record<string, string> = { index: 'Live', markets: 'Markets', agent: 'Agent', trade: 'Trade', book: 'Book', leaders: 'People' };
+const LABEL: Record<string, string> = { index: 'Live', markets: 'Markets', agent: 'Agent', trade: 'Trade', book: 'My bets', leaders: 'People' };
 const INSET = 54; // how far each side draws in when compact
 
 export function TabBar({ state, navigation }: BottomTabBarProps) {

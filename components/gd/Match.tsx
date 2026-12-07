@@ -258,6 +258,7 @@ function ResultCard({ ms, g, pick, onPick, held, theirs }: { ms: Mkt[]; g: Game;
     <div className="gd-card gd-result">
       <div className="h">{draw ? 'Match result' : 'Who wins'}</div>
       <div className="row" style={{ gridTemplateColumns: `repeat(${ms.length}, minmax(0, 1fr))` }}>{ms.map((m) => btn(m, true, name(m)))}</div>
+      {draw && <p className="gd-result-rule">Decided after 90 minutes plus stoppage time. Extra time and penalties don&rsquo;t count.</p>}
       {double && <>
         <div className="h">Double chance</div>
         <div className="row" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>{double.map((d) => btn(d.m, false, d.label))}</div>

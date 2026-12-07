@@ -90,8 +90,8 @@ function TopicCard({ t, now }: { t: Topic; now: number }) {
       )}
       {yn ? (
         <div className="gd-qc-yn">
-          {o.buyYes != null ? <Link href={bet(o.marketId, 'yes')} className="yes"><span>Yes</span><b className="d">{odds(o.buyYes)}</b></Link> : <span className="yes off"><span>Yes</span><b>-</b></span>}
-          {o.buyNo != null ? <Link href={bet(o.marketId, 'no')} className="no"><span>No</span><b className="d">{odds(o.buyNo)}</b></Link> : <span className="no off"><span>No</span><b>-</b></span>}
+          {o.buyYes != null ? <Link href={bet(o.marketId, 'yes')} className="yes"><span>Yes</span><b className="d">{odds(o.buyYes)}</b></Link> : <span className="yes off"><span>Yes</span><b className="none">No offers</b></span>}
+          {o.buyNo != null ? <Link href={bet(o.marketId, 'no')} className="no"><span>No</span><b className="d">{odds(o.buyNo)}</b></Link> : <span className="no off"><span>No</span><b className="none">No offers</b></span>}
         </div>
       ) : (
         <ul className="gd-qc-rows">
@@ -232,10 +232,10 @@ export function TopicScreen({ id }: { id: string }) {
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <button type="button" className="gd-px" aria-pressed={picked(m, true)} disabled={!open || m.price.buyYes == null} onClick={() => setPick({ kind: 'buy', m, isYes: true })}>
-                        <small>Yes</small><b><Roll text={odds(m.price.buyYes)} /></b>
+                        <small>Yes</small>{m.price.buyYes == null && open ? <b className="none">No offers</b> : <b><Roll text={odds(m.price.buyYes)} /></b>}
                       </button>
                       <button type="button" className="gd-px" aria-pressed={picked(m, false)} disabled={!open || m.price.buyNo == null} onClick={() => setPick({ kind: 'buy', m, isYes: false })}>
-                        <small>No</small><b><Roll text={odds(m.price.buyNo)} /></b>
+                        <small>No</small>{m.price.buyNo == null && open ? <b className="none">No offers</b> : <b><Roll text={odds(m.price.buyNo)} /></b>}
                       </button>
                     </div>
                   </div>

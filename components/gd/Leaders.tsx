@@ -43,17 +43,22 @@ function Podium({ list, metric, me }: { list: Leader[]; metric: LeaderMetric; me
 
 export default function LeadersScreen() {
   const [period, setPeriod] = useState<LeaderPeriod>('weekly');
-  const [metric, setMetric] = useState<LeaderMetric>('pnl');
+  const [metric, setMetric] = useState<LeaderMetric>('volume');
   const { data, err } = useLeaders(period, metric);
   const { address } = useSolWallet();
-  const list = data && data.period === period && data.metric === metric ? data.leaders : null;
+  // People with a settled bet rank above people with none, so a podium of $0 and "no results yet"
+  // never tops the board when everyone else is down. The metric's order holds within each group.
+  const raw = data && data.period === period && data.metric === metric ? data.leaders : null;
+  const settled = (l: Leader) => l.correct + l.wrong > 0;
+  const list = raw ? [...raw.filter(settled), ...raw.filter((l) => !settled(l))].map((l, i) => ({ ...l, rank: i + 1 })) : null;
+  const onPodium = list ? Math.min(3, list.filter(settled).length) : 0;
   const mine = list?.find((l) => l.owner === address) ?? null;
   const pLabel = PERIODS.find((p) => p[0] === period)![1].toLowerCase();
   const board = data?.scope === 'board';
   const maxVol = Math.max(1, ...(list ?? []).map((l) => l.volumeUsd));
   return (
     <main className="gd-main" id="top">
-      <h1 className="gd-pp-h1">People</h1>
+      <h1 className="gd-pp-h1">Feed</h1>
       <PeopleTabs current="top" />
       <section className="gd-mast" style={{ alignItems: 'center' }}>
         <div />
@@ -82,8 +87,8 @@ export default function LeadersScreen() {
                 ? (() => { const n = list.filter((l) => l.pnlUsd > 0).length; return <div><small>In profit</small><b className="d">{Math.round((n / list.length) * 100)}%</b><span>of the biggest traders</span></div>; })()
                 : <div><small>Settled calls</small><b className="d"><CountUp value={list.reduce((a, l) => a + l.correct + l.wrong, 0)} format={(n) => Math.round(n).toLocaleString('en-US')} /></b><span>between them</span></div>}
           </div>
-          <Podium key={`${period}:${metric}`} list={list} metric={metric} me={address} />
-          {mine && mine.rank > 3 && (
+          {onPodium > 0 && <Podium key={`${period}:${metric}`} list={list.slice(0, onPodium)} metric={metric} me={address} />}
+          {mine && mine.rank > onPodium && (
             <button type="button" className="gd-card gd-lead-me" onClick={() => openProfile(mine.owner)}>
               <span className="d">#{mine.rank}</span><Character owner={mine.owner} size={36} /><b>You&rsquo;re on the board</b><b className={`d ${valueTone(mine, metric)}`}>{value(mine, metric)}</b>
             </button>
@@ -92,7 +97,7 @@ export default function LeadersScreen() {
             <div className="gd-lead-row hd" aria-hidden>
               <span>#</span><span>Bettor</span><span className="hide-s">Record</span><span className="hide-s">Volume</span><span className="r">{METRICS.find((m) => m[0] === metric)![1]}</span>
             </div>
-            {list.slice(3).map((l) => (
+            {list.slice(onPodium).map((l) => (
               <button key={l.owner} type="button" className={`gd-lead-row${l.owner === address ? ' me' : ''}`} onClick={() => openProfile(l.owner)}>
                 <span className="rk d">{l.rank}</span>
                 <span className="who"><Character owner={l.owner} size={40} /><b>{l.owner === address ? 'You' : nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b></span>

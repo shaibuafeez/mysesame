@@ -14,7 +14,8 @@ import type { Board, Game, Position, Score } from '@/lib/gd/types';
 import { useGD } from './GD';
 import ForYouSection from './ForYou';
 import ForYouFeed from './ForYouFeed';
-import { CrowdFeed, Ticker } from './Crowd';
+import { Ticker } from './Crowd';
+import { BetsRail } from './Social';
 import { SkHero, SkRows, SkTiles, Updating } from './Loading';
 import { AgentStrip } from './Agent';
 import { FollowingRow } from './People';
@@ -311,7 +312,14 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
   // A sports game leads the board when one is on: esports volume (Polymarket) dwarfs World's, and a
   // fan opening Sesame for the game should see a game, not a Counter-Strike qualifier.
   const sportsFirst = (a: Game, b: Game) => Number(a.sport === 'Esports') - Number(b.sport === 'Esports') || b.volumeUsd - a.volumeUsd;
-  const featured = [...liveAll].filter(fresh).sort(sportsFirst)[0] ?? [...liveAll].sort(sportsFirst)[0] ?? later[0];
+  // With no sports live, the biggest sports game of the next twelve hours still beats a live esports
+  // match on the Sports board (a Champions League night over a Dota qualifier). The esports board
+  // keeps its own order.
+  const soonSports = only ? undefined : later.filter((g) => g.sport !== 'Esports').sort((a, b) => b.volumeUsd - a.volumeUsd)[0];
+  const liveSports = liveAll.filter((g) => g.sport !== 'Esports');
+  const featured = only
+    ? [...liveAll].filter(fresh).sort(sportsFirst)[0] ?? [...liveAll].sort(sportsFirst)[0] ?? later[0]
+    : [...liveSports].filter(fresh).sort(sportsFirst)[0] ?? [...liveSports].sort(sportsFirst)[0] ?? soonSports ?? [...liveAll].sort(sportsFirst)[0] ?? later[0];
 
   const hour = useLocalHour() ?? 12;
   const when = hour >= 17 || hour < 4 ? 'tonight' : 'today';
@@ -394,6 +402,8 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
         </section>
       )}
 
+      {!only && <BetsRail />}
+
       {!only && <>
         <ForYouSection heldGames={openGames.map((g) => g.id)} ownMarkets={positions.map((p) => p.marketId)} starters={starters} now={now} />
 
@@ -429,8 +439,6 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
           </>
         )}
       </section>
-
-      {!only && <CrowdFeed />}
 
       {later.length > 0 && (
         <section className="gd-sec" aria-labelledby="later-h">

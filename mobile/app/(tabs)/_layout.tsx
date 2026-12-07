@@ -14,7 +14,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="markets" options={{ title: 'Markets' }} />
       <Tabs.Screen name="agent" options={{ title: 'Agent' }} />
       <Tabs.Screen name="trade" options={{ title: 'Trade' }} />
-      <Tabs.Screen name="book" options={{ title: 'Book' }} />
+      <Tabs.Screen name="book" options={{ title: 'My bets' }} />
       <Tabs.Screen name="leaders" options={{ title: 'People' }} />
     </Tabs>
   );

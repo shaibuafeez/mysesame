@@ -6,12 +6,14 @@
 
 <p align="center">
   <b>Game-day prediction markets on Solana, for fans who have never touched crypto.</b><br />
-  Bet on the game you are watching, watch it live with the people you follow and copy their bets the second they land, see every bet next to its live score, and let an agent bet for you inside limits that Solana enforces.
+  Bet on the game you are watching, see every bet next to its live score, watch it live with the people you follow and copy their bets the second they land, and let an agent bet for you inside a daily budget and a per-bet cap you set.
 </p>
 
 <p align="center">
-  <a href="https://sesame-ecru.vercel.app"><b>Open the live app</b></a> ·
-  <a href="https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet">Our program on Solana Explorer</a> ·
+  <a href="https://mysesame.app"><b>Open the live app</b></a> ·
+  <a href="https://mysesame.app/gameday?demo=1">Try it with practice money</a> ·
+  <a href="HACKATHON.md">What we built this week</a> ·
+  <a href="https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet">Our limits program (devnet)</a> ·
   <a href="#verify-it-yourself">Verify it yourself</a>
 </p>
 
@@ -26,13 +28,13 @@
 
 ## The request
 
-> **11) Game-day prediction markets →** Track positions across live games and discover markets related to a fan's interests.
+> "a single live screen showing a football fan's open prediction-market positions across several games, built on top of existing trading and settlement layers."
 >
-> Solana Foundation, Request for Startups
+> Kyle Samani, "Game-day mode for prediction markets", Solana Foundation Request for Startups
 
-Sesame answers both halves:
+Sesame is that screen. It builds no exchange and no resolution layer: markets, orders and settlement are World's (world.xyz) on Solana, with esports from Jupiter. The work goes into the live experience:
 
-- **Track positions across live games.** *Your book* puts every open bet next to its live score. On top sit four numbers: what is in play, what it is worth now, what it pays if every bet wins, and the game that swings the book most right now.
+- **Track positions across live games.** *My bets* puts every open bet next to its live score. On top sit four numbers: what is in play, what it is worth now, what it pays if every bet wins, and the game that swings your bets most right now.
 - **Discover markets related to a fan's interests.** *For you* ranks games by the teams you follow, what the people you follow are betting, and what you actually bet on. Each game carries the one line that explains why it is there.
 
 ## Who it is for
@@ -48,17 +50,20 @@ A fan with a game on TV and a phone in their hand, not a trader.
 
 | | |
 |---|---|
-| **Live board** | The biggest live games on real photographs of their sport, live scores, and every market grouped the way a fan thinks: winner, spread, total, both teams to score, maps. |
+| **Live board** | The biggest live games on real photographs of their sport, live scores, real club badges, and every market grouped the way a fan thinks: winner, spread, total, both teams to score, maps. A first visit starts with picking your teams. |
+| **Live** | Every game being played now as a card with its score and odds, one tap from the bet slip, and the people streaming it. |
 | **Live rooms** | A bettor goes live on a game with their camera. Viewers watch, chat and cheer, see each of the host's bets land the moment it fills, and copy it with one tap ([how](#the-social-layer-live-rooms)). |
 | **Watch the game** | Esports broadcasts play in the page, with the odds over the video and the order sheet beside it. |
-| **Your book** | Every position next to its live score, with what is in play, worth now, if every bet wins, and the biggest swing now. Wins are collected in one tap. |
+| **My bets** | Every position next to its live score, with what is in play, worth now, if every bet wins, and the biggest swing now. Wins are collected in one tap. |
 | **For you** | Rows for *your teams*, *your people* and *because you bet*, ranked like X's open-sourced For You feed ([how](#for-you-ranked-like-xs-feed)). |
-| **People** | Follow bettors, see their open bets live, and copy one with *Same bet*. Any wallet's book can be opened read-only. |
-| **Agent** | "Back Arsenal if they go a goal behind." It bets for you while you watch, work or sleep, inside a daily budget and a per-bet cap enforced on chain ([Sesame Limits](#sesame-limits-our-solana-program)). |
+| **People** | Follow bettors, see their open bets live, and copy one with *Same bet*. Any wallet's bets can be opened read-only. |
+| **Agent** | "Back Arsenal if they go a goal behind." It bets for you while you watch, work or sleep, inside a daily budget and a per-bet cap ([how the limits work](#sesame-limits-our-solana-program)). |
+| **Topics** | Politics, economy, crypto, culture, finance and weather questions, with real pictures, candidates' faces and company logos, plain answers, and Yes and No one tap from the bet slip. |
+| **Practice money** | Everything with pretend money and no sign-in: live games, real scores and real prices, pretend bets kept apart from real ones, and a banner on every screen while it is on. It never opens a real bet and does not get around country blocks. |
 | **Trade** | Long or short SOL, BTC and ETH from the same balance on Phoenix (its live order book, the default) or Jupiter Perps, with a live gliding chart and a boost from 2× to 20×. |
 
 <p align="center">
-  <img src="docs/screens/book.jpg" width="200" alt="Your book: every bet next to its live score" />
+  <img src="docs/screens/book.jpg" width="200" alt="My bets: every bet next to its live score" />
   <img src="docs/screens/agent.jpg" width="200" alt="The agent, with its limits program on Solana" />
 </p>
 
@@ -84,9 +89,9 @@ Solana is not a badge here: it carries every dollar and every limit.
 | **Cash out and wins** | Selling back early is a signed Solana transaction with a receipt link. Wins are paid to the fan's wallet by themselves, in CASH, World's dollar. |
 | **Speed you can see** | The order sheet times each bet from send to final on Solana and shows it, for example "Final on Solana in 1.2 s", measured on that order. |
 | **Money** | Dollars are USDC in the fan's own embedded wallet. Card and Apple Pay top-ups arrive as USDC, and Ethereum and Base deposits are bridged in. |
-| **Public books** | *People*, the live bets ticker and any read-only book come from World's public trade feed and on-chain positions, not from our database. |
+| **Public bets** | *People*, the live bets ticker and any read-only view of someone's bets come from World's public trade feed and on-chain positions, not from our database. |
 | **Copying a bet live** | A host's bet is announced in the room only once it has been sent and filled, with its transaction. *Same bet* opens the same market side for the viewer, and their own wallet signs it: Sesame never bets for them. |
-| **The agent's limits** | Enforced by **Sesame Limits**, our own Anchor program. It holds the agent's budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. |
+| **The agent's limits** | On mainnet today, the agent's daily allowance sits in a Swig smart wallet. **Sesame Limits**, our own Anchor program, runs on devnet: it holds the agent's budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. |
 | **Perps** | Jupiter publishes no trading API for perps, so Sesame builds `createIncreasePositionMarketRequest` and `createDecreasePositionMarketRequest` from the program's on-chain IDL. Every derived address was checked against real mainnet requests. |
 
 ## Sesame Limits: our Solana program
@@ -112,6 +117,8 @@ An agent that can spend your money needs limits it cannot talk its way past. Our
 | Revoke | accepted, vault returned to the owner | [view](https://explorer.solana.com/tx/HJBdJVCNkREnkoc5z3ftreTXBNWq6NfgLTtykJTrw1cemMNNQSa2bajuCGAiNqSYm6qxJwje4VVtBjbi5FmgUhH?cluster=devnet) |
 | $1 stake after revoke | **refused**: `Revoked` (6001) | [view](https://explorer.solana.com/tx/5dffBzSa4zYQhvCpYKBvNrcM91LdiT2kvCrnD6Ax35kWexwUzXF4N8mUWq1vXug9Ba9MjdAfoyvWbCn3YPWWBn1x?cluster=devnet) |
 
+**Why the cap sits before the bet.** World's swap program refuses any transaction that also calls another program, so no limits program, ours or Swig's, can sit inside a World bet. We proved it on a local copy of mainnet with [`onchain/scripts/world-shield.mjs`](onchain/scripts/world-shield.mjs). So the money is capped on its way into the agent's pocket, and the most an agent can lose for you is the day's budget, even if Sesame's server were taken over.
+
 **Where it is today.** The program runs on devnet. On mainnet, the agent's daily allowance is enforced today by Swig's smart-wallet program. New agents switch to Sesame Limits with one setting (`AGENT_LIMITS=1`) once it is deployed to mainnet. Details are in [`onchain/README.md`](onchain/README.md).
 
 ## For you, ranked like X's feed
@@ -130,11 +137,11 @@ The ranking is a pure function ([`lib/gd/rank.ts`](lib/gd/rank.ts)) shaped like 
 ```mermaid
 flowchart LR
   subgraph Phone["Fan's phone or laptop"]
-    UI["Next.js app<br/>board · book · for you · trade · agent"]
+    UI["Next.js app<br/>board · my bets · for you · trade · agent"]
     W["Embedded Solana wallet<br/>(Privy: email, Google, Apple)"]
   end
   subgraph Vercel["Sesame on Vercel"]
-    API["Route handlers<br/>quotes · books · scores · perps"]
+    API["Route handlers<br/>quotes · bets · scores · perps"]
     AG["Agent engine<br/>scheduled tick"]
     C[("Runtime cache<br/>last-good data")]
   end
@@ -162,7 +169,7 @@ flowchart LR
 ```sh
 npm install
 
-# App logic: book scenarios, ticket rules, For-you ranking
+# App logic: bet scenarios, ticket rules, For-you ranking
 npx vitest run lib
 
 # Sesame Limits on a local validator: 9 tests, each refusal is the program's own error
@@ -189,7 +196,7 @@ The iPhone app lives in [`mobile/`](mobile) (Expo). It shares the same server an
 ## Under the hood
 
 - **App:** Next.js 16 (App Router, server-rendered board with a hydration-safe clock) and React 19, on Vercel with Fluid compute, runtime cache and scheduled agent ticks.
-- **Markets:** World (world.xyz), self-custodial prediction markets on Solana. Live scores and chance history come from World's own feeds.
+- **Markets:** World (world.xyz), self-custodial prediction markets on Solana, and esports from Jupiter in the same board, bet slip and bets page. Live scores and chance history come from the venues' own feeds. Team badges come from ESPN's logo server and Polymarket's public team lists; question pictures from Polymarket's public search.
 - **Wallets:** Privy embedded Solana wallets, with Phantom and other wallet apps as an option. A fee keeper tops up the SOL each account needs for network fees from its own dollars.
 - **On chain:** Sesame Limits (Anchor 0.31.1), Swig smart wallets for the agent on mainnet, and Jupiter Perps through its own IDL.
 - **Live rooms:** a Cloudflare Worker with one Durable Object per room (viewers, chat, cheers, bets over WebSockets) and Cloudflare Realtime's relay for the host's camera ([`infra/live-worker`](infra/live-worker)).
@@ -197,9 +204,9 @@ The iPhone app lives in [`mobile/`](mobile) (Expo). It shares the same server an
 
 | Folder | What is in it |
 |---|---|
-| `app/` | pages and API routes (`api/gd/*` markets and books, `api/perps/*` trading) |
-| `components/gd/` | every screen: board, game, book, for you, trade, agent, people |
-| `lib/gd/` | venue adapter, odds, book maths, ranking, client hooks |
+| `app/` | pages and API routes (`api/gd/*` markets and bets, `api/perps/*` trading) |
+| `components/gd/` | every screen: board, game, my bets, for you, trade, agent, people |
+| `lib/gd/` | venue adapter, odds, bet maths, ranking, client hooks |
 | `lib/agent/` | the agent: store, engine, Swig wallet, Sesame Limits client |
 | `lib/perps/` | Jupiter Perps instruction builders and the program's IDL |
 | `onchain/` | the Sesame Limits program, its tests and the devnet proof |
