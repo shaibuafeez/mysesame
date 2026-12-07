@@ -2318,8 +2318,9 @@ button.gd-gl-glass:active { transform: scale(.94); }
 @media (max-width: 760px) {
   .gd-gl { padding: 0 0 130px; }
   .gd-gl.check { min-height: 0; }
-  .gd-gl.check { position: fixed; inset: 0; z-index: 65; display: block; padding: 0; overflow-y: auto; overscroll-behavior: contain; background: #000; }
-  .gd-gl.check .gd-gl-stage { width: auto; height: 100svh; max-height: none; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+  /* place-items is reset: newer browsers centre blocks too, which shrank the stage to nothing. */
+  .gd-gl.check { position: fixed; inset: 0; z-index: 65; display: block; place-items: normal; padding: 0; overflow-y: auto; overscroll-behavior: contain; background: #000; }
+  .gd-gl.check .gd-gl-stage { width: 100%; height: 100svh; max-height: none; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
   .gd-gl.check .gd-ft.over { display: block; }
   .gd:has(.gd-gl.check) .gd-ft:not(.over) { display: none; }
   .gd-gl.air { grid-template-columns: minmax(0, 1fr); gap: 16px; }
