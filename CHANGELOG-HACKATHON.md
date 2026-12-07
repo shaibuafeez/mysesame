@@ -515,3 +515,24 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Proof (local):** headless Chrome at phone and laptop size. The feed showed real posts minutes old, including "3 people backed Venezia in the last half hour, $62.99 between them." `tsc` clean.
 - **Second pass on the posts (7 Dec, evening):** Afeez asked for better after seeing the first version, which read like a table in a grey box. Now one timeline with hairlines between posts, as X and Robinhood Social do it. Each post is a sentence with the money and odds in it ("$31.74 on Sevilla to beat Malaga at 1.41."), then the game as its picture: a photo of the sport, the league, kickoff or live score, both badges with the backed side underlined, and how the bet stands now ("Down 3%, now 1.46"). Actions are quiet: Same bet with the odds now, Bet against, copy link. Follow is a word on the name line.
 
+### Deploy, 7 Dec, about 18:25 WAT
+- `d32aed2` (merged to `main` as `6f8fadb`, pull request #7) to mysesame.app: the Feed, "My bets", the first-minute fixes, the shorter footers.
+- Checked on the live site at phone size:
+  - The phone tabs read Tonight, Live, My bets, Feed, More.
+  - The Feed showed 12 real posts, the newest 37 seconds old, including "4 people ... All backed Sevilla in the last half hour."
+  - Tapping "Same bet" on Proud Newt's post opened the slip on "Sevilla win" at 1.46 with "Same as Proud Newt, their odds 1.41".
+  - The board leads with Sevilla v Malaga and shows "People betting now".
+- Seen: right after a deploy the Feed is empty for under a minute, until the server has listened for new bets. On a first visit the posts take about ten seconds to appear.
+
+### The agent's score rule, a public replay, and honest status pages (local, not committed, 7 Dec, WAT)
+- **Why:** an outside review brief asked for the agent to be the centre of the submission, shown working without an account, with every claim tied to evidence. Reading the code for it turned up a real gap: the Agent page's example, "Back Arsenal if they go a goal behind", was not supported. The parser dropped the condition and would have placed the bet at the current odds.
+- **What:**
+  - **The score rule is real:** "if they go behind", with an optional minute limit and minimum odds, for football. One function decides (`lib/gd/rule.ts`), and the agent engine now goes through it. A condition the agent does not know is refused, never dropped.
+  - **A public replay on the Agent page:** a made-up match, labelled "Replay. Simulated events, no real funds." Three examples: it bets, the odds are too low, the budget is used. Each minute runs the real rule check and shows the reason.
+  - **The same replay for AI apps:** a `replay_rule` tool on the connector. It reads nothing about the owner and writes nothing.
+  - **A way in from the board** for people with no agent: "An agent that bets for you, inside limits you set. Watch a replay."
+  - **The Feed says where its bets come from:** World's public markets, from anyone on any app, not only Sesame's users.
+  - **New pages in `docs/`:** implementation status, verification, hackathon scope, submission text and a demo script.
+- **Not done, and said so in the docs:** no real score-triggered bet has been placed. No durable idempotency key, no reconciliation after a timeout, no partial-fill tracking. Revoke is not on the Agent page.
+- **Proof (local):** 72 tests pass (23 new). `tsc` clean. The three replay examples ran in headless Chrome and ended as expected.
+

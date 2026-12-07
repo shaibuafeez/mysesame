@@ -164,6 +164,12 @@ flowchart LR
   PERP --> SOL
 ```
 
+## Try the agent without an account
+
+Open the [Agent page](https://mysesame.app/gameday/agent) and press Play on **Watch a rule work**. It is a replay: a made-up match with no money, labelled as simulated. Every minute runs the same rule check the real agent runs ([`lib/gd/rule.ts`](lib/gd/rule.ts)), so you see when it bets, when it skips, and why. AI apps connected to an agent can run the same replay with the `replay_rule` tool.
+
+What is real, what is simulated and what is devnet only is laid out in [`docs/implementation-status.md`](docs/implementation-status.md). The checks we ran are in [`docs/verification.md`](docs/verification.md).
+
 ## Verify it yourself
 
 ```sh

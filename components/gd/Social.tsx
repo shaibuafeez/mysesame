@@ -85,7 +85,7 @@ export function BetsRail() {
   if (loaded && bets.length < 2) return null;
   return (
     <section className="gd-sec gd-so-rail" aria-labelledby="so-rail-h">
-      <div className="gd-sh"><div><span className="sub"><span className="gd-dot" />Real bets, as they land</span><h2 id="so-rail-h">People betting now</h2></div><Link href="/gameday/people" className="gd-pill glass sm r">See all</Link></div>
+      <div className="gd-sh"><div><span className="sub"><span className="gd-dot" />Public bets on World&rsquo;s markets, as they land</span><h2 id="so-rail-h">People betting now</h2></div><Link href="/gameday/people" className="gd-pill glass sm r">See all</Link></div>
       <div className="gd-so-row">
         {!loaded ? [0, 1, 2, 3].map((i) => <span key={i} className="gd-sk" style={{ width: 300, height: 176, borderRadius: 24, flex: "none" }} />)
           : bets.slice(0, 12).map((t) => <BetPost key={t.id} t={t} g={games.get(t.eventId)} now={now} rail />)}
@@ -241,6 +241,7 @@ export function BetsFeed() {
   const items = useMemo(() => toItems(who === 'mine' ? bets.filter((t) => isFollowing(t.owner)) : bets), [bets, who, isFollowing]);
   return (
     <section className="gd-fd" aria-label="Feed">
+      <p className="gd-fd-src">Public bets on World&rsquo;s markets, from anyone, on any app. Not only Sesame&rsquo;s users.</p>
       {follows.length > 0 && (
         <div className="gd-seg sm" role="group" aria-label="Whose bets">
           <button type="button" aria-pressed={who === 'all'} onClick={() => setWho('all')}>Everyone</button>

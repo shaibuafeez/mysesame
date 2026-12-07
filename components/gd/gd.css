@@ -2759,3 +2759,45 @@ button.gd-gl-glass:active { transform: scale(.94); }
   .gd-ft-legal { margin-top: -14px; }
 }
 
+
+/* The agent's replay: a made-up match, the real rule check. */
+.gd-rp { display: grid; gap: 14px; padding: 20px; width: min(560px, 100%); margin: 0 auto; }
+.gd-rp-flag { margin: 0; justify-self: start; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 8%, transparent); font: 700 12px var(--font-body); color: var(--ink2); }
+.gd-rp h2 { margin: 0; font: 800 24px/1.1 var(--font-display); letter-spacing: -.03em; }
+.gd-rp > .gd-seg { justify-self: start; }
+.gd-rp-rule { display: grid; gap: 4px; padding: 14px; border-radius: 16px; background: var(--bg); }
+.gd-rp-rule small, .gd-rp-foot small { font: 600 11.5px var(--font-body); color: var(--ink3); }
+.gd-rp-rule b { font: 700 16px/1.35 var(--font-body); text-wrap: pretty; }
+.gd-rp-rule span { font: 500 13px var(--font-body); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.gd-rp-match { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+.gd-rp-match .tm { font: 700 16px var(--font-body); }
+.gd-rp-match .tm.r { text-align: right; }
+.gd-rp-match > b { font-size: 34px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.gd-rp-match .min { grid-column: 1; font-size: 14px; font-weight: 700; color: var(--ink2); }
+.gd-rp-match .od { grid-column: 2 / 4; text-align: right; font: 500 13px var(--font-body); color: var(--ink3); }
+.gd-rp-match .od b { color: var(--ink); font-weight: 800; }
+.gd-rp-bar { width: 100%; accent-color: var(--ink); }
+.gd-rp-states { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gd-rp-states li { height: 30px; padding: 0 11px; border-radius: 999px; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink3); font: 600 12.5px var(--font-body); }
+.gd-rp-states li.done { color: var(--ink2); }
+.gd .gd-rp-states li.on { background: var(--ink); color: var(--on-ink); }
+.gd-rp-log { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; min-height: 96px; align-content: start; }
+.gd-rp-log li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; font: 500 14px/1.4 var(--font-body); color: var(--ink2); }
+.gd-rp-log li span { color: var(--ink3); font-weight: 700; }
+.gd-rp-log li.bet { color: var(--up); font-weight: 700; }
+.gd-rp-log li.skip { color: var(--ink); }
+.gd-rp-foot { display: flex; align-items: flex-start; gap: 14px; }
+.gd-rp-foot .gd-pill { flex: none; min-width: 108px; }
+.gd-rp-foot .exp { display: grid; gap: 8px; font: 500 13.5px/1.35 var(--font-body); }
+.gd-rp-foot .exp > span { display: grid; gap: 1px; }
+.gd-rp-fine { margin: 0; font: 500 12.5px/1.5 var(--font-body); color: var(--ink3); }
+
+.gd-ag-strip.promo .m { display: grid; gap: 2px; min-width: 0; }
+.gd-ag-strip.promo .m b { font: 700 15px var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-ag-strip.promo .m em { font: 500 13px var(--font-body); font-style: normal; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-ag-strip.promo .go { flex: none; height: 36px; padding: 0 14px; border-radius: 999px; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font: 650 13.5px var(--font-body); white-space: nowrap; }
+.gd-ag-see { align-self: center; }
+.gd-ag-main:has(.gd-rp) .gd-ag-screen { min-height: 0; }
+@media (max-width: 520px) { .gd-ag-strip.promo .m em { display: none; } .gd-ag-strip.promo .m b { white-space: normal; font-size: 14px; } }
+
+.gd-fd-src { margin: 0; font: 500 12.5px var(--font-body); color: var(--ink3); }
