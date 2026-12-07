@@ -256,12 +256,22 @@ export function LaterTile({ g, now, p = photoFor(g, 1) }: { g: Game; now: number
   );
 }
 
+/** A row's square picture: the photo or broadcast frame, or for an esports match with neither (a
+ *  Kick stream, or a Twitch frame that will not load) the game's own mark on its blurred art. */
+function Thumb({ g, p }: { g: Game; p: Pic }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  const pic = p && p.src !== broken ? p : null;
+  // eslint-disable-next-line @next/next/no-img-element -- stock photos and broadcast frames, sized by CSS.
+  if (pic) return <img src={pic.src} alt="" loading="lazy" onError={() => setBroken(pic.src)} />;
+  return g.sport === 'Esports' ? <Photo g={g} p={null} /> : null;
+}
+
 export function Row({ g, s, now, p = photoFor(g, 2) }: { g: Game; s?: Score; now: number; p?: Pic }) {
   const st = statusOf(g, s, now);
   const [l, r] = leadOf(s);
   return (
     <Link href={`/gameday/${g.id}`} className="gd-row">
-      <span className="gd-thumb">{p && <img src={p.src} alt="" loading="lazy" />}{st.live && <b />}</span>
+      <span className="gd-thumb"><Thumb g={g} p={p} />{st.live && <b />}</span>
       <span className="meta">
         <span className="k">{g.leagueName}</span>
         <span className="st">{st.live && <span className="gd-dot" />}{st.text}</span>

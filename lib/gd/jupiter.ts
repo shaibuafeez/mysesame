@@ -9,6 +9,7 @@
 import { getCache } from '@vercel/functions';
 import { chanceOf } from './odds';
 import { VenueError } from './venueError';
+import { ESPN, espnLogo, isTile } from './crests';
 import 'server-only';
 import { JUP_PREDICTION, RPC_URL, USDC_MINT } from '@/lib/sol/config';
 import type {
@@ -375,35 +376,6 @@ function crests(league: string): Promise<Map<string, Crest>> {
     }
     return map;
   });
-}
-
-// The big US leagues come with abbreviation tiles ("ORL" on blue) instead of logos, in Jupiter's
-// data and in Polymarket's team list alike. ESPN's public logo server has the real ones, keyed by
-// ESPN's own team codes; matched here by nickname, resized to 128 px.
-const ESPN: Record<string, Record<string, string>> = {
-  nba: {
-    hawks: 'atl', celtics: 'bos', nets: 'bkn', hornets: 'cha', bulls: 'chi', cavaliers: 'cle', mavericks: 'dal', nuggets: 'den', pistons: 'det', warriors: 'gs',
-    rockets: 'hou', pacers: 'ind', clippers: 'lac', lakers: 'lal', grizzlies: 'mem', heat: 'mia', bucks: 'mil', timberwolves: 'min', pelicans: 'no', knicks: 'ny',
-    thunder: 'okc', magic: 'orl', '76ers': 'phi', suns: 'phx', 'trail blazers': 'por', blazers: 'por', kings: 'sac', spurs: 'sa', raptors: 'tor', jazz: 'utah', wizards: 'wsh',
-  },
-  nfl: {
-    cardinals: 'ari', falcons: 'atl', ravens: 'bal', bills: 'buf', panthers: 'car', bears: 'chi', bengals: 'cin', browns: 'cle', cowboys: 'dal', broncos: 'den',
-    lions: 'det', packers: 'gb', texans: 'hou', colts: 'ind', jaguars: 'jax', chiefs: 'kc', raiders: 'lv', chargers: 'lac', rams: 'lar', dolphins: 'mia',
-    vikings: 'min', patriots: 'ne', saints: 'no', giants: 'nyg', jets: 'nyj', eagles: 'phi', steelers: 'pit', '49ers': 'sf', seahawks: 'sea', buccaneers: 'tb', titans: 'ten', commanders: 'wsh',
-  },
-  nhl: {
-    ducks: 'ana', bruins: 'bos', sabres: 'buf', flames: 'cgy', hurricanes: 'car', blackhawks: 'chi', avalanche: 'col', 'blue jackets': 'cbj', stars: 'dal', 'red wings': 'det',
-    oilers: 'edm', panthers: 'fla', kings: 'la', wild: 'min', canadiens: 'mtl', predators: 'nsh', devils: 'nj', islanders: 'nyi', rangers: 'nyr', senators: 'ott',
-    flyers: 'phi', penguins: 'pit', sharks: 'sj', kraken: 'sea', blues: 'stl', lightning: 'tb', 'maple leafs': 'tor', mammoth: 'utah', 'hockey club': 'utah', canucks: 'van', 'golden knights': 'vgk', capitals: 'wsh', jets: 'wpg',
-  },
-};
-const isTile = (u: string | null) => !u || /Team(\+|%20| )Logos/i.test(u);
-function espnLogo(league: string, name: string): string | null {
-  const m = ESPN[league.toLowerCase()];
-  if (!m) return null;
-  const n = name.toLowerCase().trim();
-  const key = Object.keys(m).sort((a, b) => b.length - a.length).find((k) => n === k || n.endsWith(` ${k}`));
-  return key ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/${league.toLowerCase()}/500/${m[key]}.png&h=128&w=128` : null;
 }
 
 async function withCrests(games: Game[]): Promise<Game[]> {

@@ -14,6 +14,7 @@ import { chanceOf } from './odds';
 import { PERIODS, isUpDown as isRoundTitle, upDownSide } from './rounds';
 import { phxMinutes } from '@/lib/perps/phoenix';
 import { VenueError } from './venueError';
+import { crestFor, warmCrests } from './crests';
 import { RPC_URL, USDC_MINT } from '@/lib/sol/config';
 import type {
   Activity, ActivityKind, Book, Board, CashOut, CashOutLeg, Crowd, Depth, EventView, FeedBet, ForYou, ForYouGame, Game, Leader, LeaderMetric, LeaderPeriod, Leaders, Line, Mkt,
@@ -159,9 +160,12 @@ function team(m: any, league: string): Team {
   const sp = US.has(league) ? raw.match(/^([A-Z]{2,4})\s+(.+)$/) : null;
   const color = String(m?.metadata?.team_color ?? '');
   const ha = m?.metadata?.home_or_away;
+  const name = sp ? sp[2] : raw;
+  // World's picture is a placeholder (a ball on the team colour): the real badge when one is known.
+  const crest = crestFor(league, name);
   return {
-    name: sp ? sp[2] : raw, abbr: sp ? sp[1] : null, logo: m?.imageUrl || null,
-    color: /^#[0-9a-f]{6}$/i.test(color) ? color : null,
+    name, abbr: sp ? sp[1] : null, logo: crest?.logo ?? (m?.imageUrl || null),
+    color: /^#[0-9a-f]{6}$/i.test(color) ? color : crest?.color ?? null,
     ...(ha === 'home' || ha === 'away' ? { home: ha === 'home' } : {}),
   };
 }
@@ -267,6 +271,7 @@ const PER_LEAGUE = 24;
 export function boardGames(): Promise<Game[]> {
   return cached('board', 20_000, async () => {
     const rows = await eventsList('status=active&category=sports&withNestedMarkets=true&sortBy=strikeDate&sortOrder=asc', 3);
+    await warmCrests(rows.map((e: any) => leagueOf(e)), 1500);
     const now = Date.now() / 1000;
     const seen = new Set<string>();
     const perLeague = new Map<string, number>();

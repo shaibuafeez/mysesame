@@ -347,3 +347,33 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Known gaps:**
   - One esports badge ("Without a Roof") is white on transparent, so it is invisible on the white disc.
   - Not built in the phone app yet.
+
+### Deploy, 7 Dec, about 04:15 WAT
+
+- **Commits:** `c2a314d` (pick your teams, going live rebuilt, People, footer) and `f1812a6` (fix), on `feat/world-odds-bitcoin-rounds`. Both are on mysesame.app.
+- **The fix:** after the first deploy the go-live page was black on phones in newer Chrome. The phone layout kept the desktop's `place-items: center`, which newer browsers apply to blocks too, so the camera stage had no width. Fixed and redeployed within minutes.
+- **Checked on mysesame.app with headless Chrome:**
+  - On a fresh phone-size browser, the team picker opens, saves four picks, and lands on "Your teams".
+  - The go-live stage shows the camera at phone and laptop width.
+  - People shows "Who to follow" with real weekly profit.
+  - `/gameday`, `/gameday/live`, `/gameday/live/go`, `/gameday/people` and `/gameday/room` all answer 200.
+- **Not checked yet:** going live with a real wallet sign-in, and video between two devices.
+
+### Real team badges on World's games (local, not deployed, 7 Dec, WAT)
+
+- **What:**
+  - World sends a placeholder picture for every team (a ball or a football on the team colour). Now every World team gets its real badge: from ESPN's public logo server for NBA, NFL and NHL, and from Polymarket's public team list for soccer and college.
+  - The same badges show everywhere a World team appears: the board, game pages, the picker and the book.
+  - The ESPN helpers moved out of the Jupiter adapter into a shared `lib/gd/crests.ts`.
+- **How teams are matched:**
+  - By name, ignoring club words ("FC", "SSC", ...).
+  - A short alias list covers English against local names (Bayern Munich and FC Bayern München).
+  - College schools match a school-and-nickname entry ("Denver" to "Denver Pioneers"). Other schools with the same first word ("Kansas State", "Alabama A&M") are never taken.
+  - A team with no match keeps World's picture.
+- **Why:** Afeez asked why the club logos were not used.
+- **Also fixed: blank squares on esports rows.** A game row's square picture was a sport photo or a broadcast frame. Esports has no stock photos, and Kick lets no other site show its frames, so those rows had an empty square. They now show the game's own mark on its blurred art, the same fallback the big cards already used. A broadcast frame that fails to load falls back the same way.
+- **Files:** new `lib/gd/crests.ts`; changed `lib/gd/worldVenue.ts`, `lib/gd/jupiter.ts` and `components/gd/parts.tsx`.
+- **Proof (local):**
+  - The board's 240 teams went from 151 World placeholders to 154 Polymarket badges plus 86 ESPN logos, with 0 placeholders left.
+  - Every soccer and college match was listed and checked by name: Illinois is Fighting Illini, Minnesota is Golden Gophers, and Texas A&M-Corpus Christi is the Southland school.
+  - Tests: 42 pass. `tsc` clean.
