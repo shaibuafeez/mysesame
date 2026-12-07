@@ -107,7 +107,8 @@ export interface AgentView {
 }
 
 /** The exact text a wallet signs to open its agent (checked on the server). */
-export const signInText = (owner: string, iso: string) => `Sesame agent\nWallet: ${owner}\nTime: ${iso}`;
+/** What your wallet signs to sign in to Sesame's own features (the agent, live rooms). */
+export const signInText = (owner: string, iso: string) => `Sign in to Sesame\nWallet: ${owner}\nTime: ${iso}`;
 
 export const leftToday = (v: Pick<AgentView, 'rules' | 'usedToday'>) => Math.max(0, v.rules.daily - v.usedToday);
 

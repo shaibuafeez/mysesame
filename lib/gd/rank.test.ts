@@ -48,6 +48,14 @@ describe('For you ranking', () => {
     expect(all).not.toContain(liga.id);
   });
 
+  it('shows a followed team\'s next game even when it is days away, but only its next one', () => {
+    const r = rank(games, scores, sig({ teams: new Set(['Soccer:spurs']), teamNames: new Map([['Soccer:spurs', 'Spurs']]) }), NOW);
+    expect(r.teams.map((x) => x.game.id)).toEqual([far.id]);
+    const later = game({ left: 'Spurs', right: 'Leeds', inHours: 120 });
+    const r2 = rank([...games, later], scores, sig({ teams: new Set(['Soccer:spurs']) }), NOW);
+    expect(r2.teams.map((x) => x.game.id)).toEqual([far.id]);
+  });
+
   it('puts games your people bet on in Your people, naming one person', () => {
     const r = rank(games, scores, sig({ peopleBets: new Map([[lakers.id, { names: ['Brave Otter'], count: 1 }]]) }), NOW);
     expect(r.people[0].game.id).toBe(lakers.id);

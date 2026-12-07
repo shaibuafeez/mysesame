@@ -154,7 +154,18 @@ export function SolanaWalletProvider({ children }: { children: ReactNode }) {
   // precedence over a wallet app, which stays available to anyone who prefers one.
   const emb = useEmbedded();
   const embAddress = emb?.signedIn ? emb.address : null;
-  const value: Ctx = embAddress && emb
+  // Development only: localStorage['sesame.dev.wallet'] stands in for a signed-in wallet, so the
+  // live flows can be tested in a headless browser. It cannot sign, and a production build skips it.
+  const [devAddr, setDevAddr] = useState<string | null>(null);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development') return;
+    const t = setTimeout(() => { try { setDevAddr(localStorage.getItem('sesame.dev.wallet')); } catch { /* private mode */ } }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const noSign = async (): Promise<never> => { throw new Error('The test wallet cannot sign.'); };
+  const value: Ctx = devAddr
+    ? { kind: 'account', wallets, wallet: null, account: null, address: devAddr, connecting: false, connect, cancelConnect, disconnect, signTransaction: noSign, signMessage: noSign }
+    : embAddress && emb
     ? { kind: 'account', wallets, wallet: null, account: null, address: embAddress, connecting: false, connect, cancelConnect, disconnect: emb.signOut, signTransaction: emb.signTransaction, signMessage: emb.signMessage }
     : { kind: account ? 'wallet' : null, wallets, wallet, account, address: account?.address ?? null, connecting, connect, cancelConnect, disconnect, signTransaction, signMessage };
   return <WalletCtx.Provider value={value}>{children}</WalletCtx.Provider>;

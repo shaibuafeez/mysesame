@@ -182,10 +182,12 @@ const FOOT_COLS: { h: string; links: { label: string; href?: string; limits?: bo
   { h: 'Company', links: [{ label: 'Terms', href: '/gameday/terms' }, { label: 'Privacy', href: '/gameday/privacy' }, { label: 'Your limits', limits: true }] },
 ];
 
-/** The foot of every page: the brand, the way around, who runs it and the house rules. */
-export function Footer() {
+/** The foot of every page: the brand, the way around, who runs it and the house rules. Full-screen
+ *  views (the Live feed, a game's room, the camera when going live) end with their own copy (`over`),
+ *  so the footer is always the last thing you scroll to. */
+export function Footer({ over }: { over?: boolean } = {}) {
   return (
-    <footer className="gd-ft">
+    <footer className={`gd-ft${over ? ' over' : ''}`}>
       <div className="gd-ft-in">
         <div className="gd-ft-top">
           <div className="brand">

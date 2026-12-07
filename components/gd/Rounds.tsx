@@ -68,9 +68,15 @@ function useBtc(onTick: (v: number, t: number) => void): number | null {
   return px;
 }
 
-export function RoundsCard() {
+/** A side picked from the card when another screen (a live stream) holds the bet slip. */
+export type RoundPick = { m: Round['m']; isYes: boolean; label: string; roundId: string };
+
+/** The live Bitcoin round. On Crypto it carries its own slip; in a live stream (`onPick`) it is one
+ *  round length with no tabs, and the stream's slip takes the pick (`onLock` when betting closes). */
+export function RoundsCard({ fixed, onPick, onLock }: { fixed?: RoundPeriod; onPick?: (p: RoundPick) => void; onLock?: () => void } = {}) {
   const { data } = usePoll<Rounds>('/api/gd/rounds', 3000);
-  const [period, setPeriod] = useState<RoundPeriod>('5m');
+  const [chosen, setPeriod] = useState<RoundPeriod>('5m');
+  const period = fixed ?? chosen;
   const [pick, setPick] = useState<Pick | null>(null);
   const now = useNow(500);
   const r: Round | null = data?.live[period] ?? null;
@@ -142,10 +148,8 @@ export function RoundsCard() {
   // The ticket follows the live round: closed for the final minute and whenever the round moves on.
   const shown: Pick | null = pick?.kind === 'buy' && r && pick.m.id === r.m.id && !locked ? { ...pick, m: r.m } : null;
 
-  return (
-    <div className="gd-mcols gd-rd-wrap">
-      <div className="gd-mleft">
-        <section className="gd-card gd-rd" aria-label="Bitcoin up or down">
+  const card = (
+        <section className={`gd-card gd-rd${onPick ? ' bare' : ''}`} aria-label="Bitcoin up or down">
           <header className="gd-rd-top">
             <div className="who">
               <BtcMark />
@@ -155,7 +159,7 @@ export function RoundsCard() {
               </div>
             </div>
             {lastFresh && <span className={`gd-rd-last ${last.up ? 'up' : 'dn'}`}><Chevron up={!!last.up} />Last round: {last.up ? 'Up' : 'Down'}</span>}
-            {tabs}
+            {!fixed && tabs}
           </header>
 
           {!r ? <p className="gd-rd-empty">No {word} round is open right now. The next one shows here as soon as it opens.</p> : (
@@ -190,7 +194,7 @@ export function RoundsCard() {
                     return (
                       <button key={String(yes)} type="button" className={`gd-rd-b ${yes ? 'up' : 'dn'}`} disabled={off2}
                         aria-pressed={shown?.kind === 'buy' && shown.isYes === yes} aria-label={`${label}, odds ${off2 ? 'not available' : odds(p)}`}
-                        onClick={() => setPick({ kind: 'buy', m: r.m, isYes: yes, label })}>
+                        onClick={() => (onPick ? onPick({ m: r.m, isYes: yes, label, roundId: r.id }) : setPick({ kind: 'buy', m: r.m, isYes: yes, label }))}>
                         <span className="s"><Chevron up={yes} size={14} />{yes ? 'Up' : 'Down'}</span>
                         <b className="d">{off2 ? <small>Few offers</small> : <Roll text={odds(p)} />}</b>
                       </button>
@@ -216,7 +220,11 @@ export function RoundsCard() {
             <span className="src">Live price from Phoenix. Result from Chainlink.</span>
           </footer>
         </section>
-      </div>
+  );
+  if (onPick) return <><LockWatch id={r?.id ?? ''} locked={locked} onLock={onLock} />{card}</>;
+  return (
+    <div className="gd-mcols gd-rd-wrap">
+      <div className="gd-mleft">{card}</div>
       <aside className="gd-rail">
         {shown && <button type="button" className="gd-tk-scrim" aria-label="Close ticket" onClick={() => setPick(null)} />}
         <div className={`gd-tkwrap${shown ? '' : ' idle'}`}>
@@ -234,3 +242,13 @@ export function RoundsCard() {
 }
 
 function ScrollLock({ on }: { on: boolean }) { useLockScroll(on); return null; }
+
+/** Tells the screen holding the slip when betting on the round closes, or the round moves on. */
+function LockWatch({ id, locked, onLock }: { id: string; locked: boolean; onLock?: () => void }) {
+  const was = useRef({ id, locked });
+  useEffect(() => {
+    if ((locked && !was.current.locked) || id !== was.current.id) onLock?.();
+    was.current = { id, locked };
+  }, [id, locked, onLock]);
+  return null;
+}

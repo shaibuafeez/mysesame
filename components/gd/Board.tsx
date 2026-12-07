@@ -24,6 +24,7 @@ import { SesameMark } from './Mark';
 import Character from './Character';
 import { AppleMark } from './payIcons';
 import { TryDemo } from './Demo';
+import Welcome from './Welcome';
 
 const heroLogo = (t: Game['left']) => (kindOf(t.logo) === 'flag' ? 62 : 88);
 
@@ -412,6 +413,7 @@ export default function BoardScreen({ initial, intro = false, only }: { initial?
         <ForYouSection heldGames={openGames.map((g) => g.id)} ownMarkets={positions.map((p) => p.marketId)} starters={starters} now={now} />
 
         <ForYouFeed now={now} />
+        <Welcome games={board?.games ?? []} scores={scores} now={now} owner={owner} />
       </>}
 
       <section className="gd-sec" id="live" aria-labelledby="live-h">

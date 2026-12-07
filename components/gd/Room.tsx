@@ -13,13 +13,14 @@ import { isOpen, isOver, kickoff, money, odds, periodLabel, settledSide, signed,
 import type { Chance, Game, Mkt, Position, Score, Team, Trade } from '@/lib/gd/types';
 import { nameOf, usd0 } from '@/lib/gd/people';
 import { useLockScroll } from '@/lib/gd/lockScroll';
-import type { LiveListed } from '@/lib/live/room';
+import { elapsed, type LiveListed } from '@/lib/live/room';
 import { useGD } from './GD';
-import Character from './Character';
+import Character, { CharacterArt } from './Character';
 import { Logo, Photo, photoFor, shortName, sideName, sides } from './parts';
 import Ticket, { type Pick as TicketPick, type Tail } from './Ticket';
-import { useLiveList } from './Live';
+import { Eye, useLiveList } from './Live';
 import { HumanBadge } from './Human';
+import { Footer } from './Chrome';
 
 // ── small pieces ────────────────────────────────────────────────────────────────────────────────
 
@@ -41,6 +42,8 @@ function sidesOf(g: Game): Side[] {
 }
 const leaderOf = (ss: Side[]) => ss.reduce<Side | null>((a, x) => (x.pct != null && (!a || (a.pct ?? -1) < x.pct) ? x : a), null);
 const priceOf = (m: Mkt, isYes: boolean) => (isYes ? m.price.buyYes : m.price.buyNo);
+/** A side's odds as the ticket shows them: its buy price, else its last chance. */
+const oddsOfSide = (x: Side) => odds(x.m.price.buyYes ?? (x.pct != null ? x.pct / 100 : null));
 /** A side's last traded chance from its history, for when its book is too thin to quote. */
 function lastOf(c: Chance | null | undefined, id: string): number | null {
   const p = c?.sides.find((x) => x.marketId === id)?.points;
@@ -79,12 +82,12 @@ function Split({ ss, labels = true }: { ss: Side[]; labels?: boolean }) {
   const lead = leaderOf(ss);
   return (
     <div className="gd-rm-split">
-      <div className="bar" role="img" aria-label={ss.map((x) => `${x.label} ${x.pct ?? '-'}%`).join(', ')}>
+      <div className="bar" role="img" aria-label={ss.map((x) => `${x.label} odds ${oddsOfSide(x)}`).join(', ')}>
         {ss.map((x) => <span key={x.m.id} className={x === lead ? 'on' : x.draw ? 'dr' : ''} style={{ width: `${((x.pct ?? 0) / total) * 100}%` }} />)}
       </div>
       {labels && (
         <div className="lb">
-          {ss.map((x) => <span key={x.m.id} className={x === lead ? 'on' : ''}>{x.label} {x.pct != null ? `${x.pct}%` : '-'}</span>)}
+          {ss.map((x) => <span key={x.m.id} className={x === lead ? 'on' : ''}>{x.label} <b className="d">{oddsOfSide(x)}</b></span>)}
         </div>
       )}
     </div>
@@ -143,11 +146,74 @@ export function LiveFeed() {
             <div className="gd-rmf-mid"><b className="t">No games live right now</b><Link href="/gameday" className="gd-rm-cta">See what&rsquo;s on</Link></div>
           </div>
         </article>
-      ) : games.map((g, i) => (
-        <FeedCard key={g.id} g={g} s={board.scores[g.id] ?? null} i={i} n={games.length} hosts={hostsOn(rooms, g.id)} bettors={bettors.get(g.id) ?? []}
-          next={games[i + 1] ?? null} onNext={() => step(1)} />
-      ))}
+      ) : (
+        <>
+          {!!rooms?.length && <StreamsCard rooms={rooms} next={games[0] ?? null} onNext={() => step(1)} />}
+          {games.map((g, i) => (
+            <FeedCard key={g.id} g={g} s={board.scores[g.id] ?? null} i={i} n={games.length} hosts={hostsOn(rooms, g.id)} bettors={bettors.get(g.id) ?? []}
+              next={games[i + 1] ?? null} onNext={() => step(1)} />
+          ))}
+          {rooms && !rooms.length && <NobodyCard />}
+        </>
+      )}
+      <Footer over />
     </div>
+  );
+}
+
+/** People streaming right now, first in the feed: each one a drawn person on sand, tap to watch. */
+function StreamsCard({ rooms, next, onNext }: { rooms: LiveListed[]; next: Game | null; onNext: () => void }) {
+  const now = useNow(30_000);
+  return (
+    <article className="gd-rmf-card gd-rmf-streams" aria-label="People live now">
+      <div className="gd-rmf-in">
+        <div className="gd-rm-top">
+          <span className="gd-rm-chip"><i className="live" />{rooms.length} live now</span>
+          <span className="gd-rmf-n" />
+          <Link href="/gameday/live/go" className="gd-rm-btn" aria-label="Go live"><Cam /></Link>
+          <Link href="/gameday" className="gd-rm-btn" aria-label="Close"><X /></Link>
+        </div>
+        <div className="gd-st-grid">
+          {rooms.slice(0, 6).map((r) => (
+            <Link key={r.key} href={`/gameday/live/${r.key}`} className="gd-st-card" aria-label={`Watch ${nameOf(r.key)}`}>
+              <span className="art"><CharacterArt owner={r.key} width={ST_W} height={ST_H} /></span>
+              <span className="top"><i className="pill"><i className="live" />LIVE</i><i className="w"><Eye />{r.watching}</i></span>
+              <span className="t">
+                <b>{nameOf(r.key)}<HumanBadge owner={r.key} size={12} /></b>
+                <small>{tidy(r.game?.title ?? r.title ?? 'Live')}</small>
+                {r.bet && <small className="bet">{usd0(r.bet.usd)} on {r.bet.pick}, {odds(r.bet.price)}</small>}
+                <small className="ago">{elapsed(now - r.startedAt)}</small>
+              </span>
+            </Link>
+          ))}
+        </div>
+        <div className="gd-rmf-foot">
+          {next && (
+            <button type="button" className="gd-rmf-next" onClick={onNext}>
+              <span className="i"><Chev up /></span><span className="t"><small>Swipe up for live games</small><b>{tidy(next.title)}</b></span>
+            </button>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+const ST_W = 164, ST_H = 218;
+
+/** After the last game when nobody is streaming: the way to be first. */
+function NobodyCard() {
+  return (
+    <article className="gd-rmf-card empty gd-rmf-nobody" aria-label="Nobody is live">
+      <div className="gd-rmf-in">
+        <div className="gd-rm-top"><span /><span className="gd-rmf-n" /><Link href="/gameday" className="gd-rm-btn" aria-label="Close"><X /></Link></div>
+        <div className="gd-rmf-mid">
+          <Link href="/gameday/live/go" className="gd-gl-shutter ready" aria-label="Go live"><span className="ring" aria-hidden /><span className="core"><Cam /></span></Link>
+          <b className="t">Nobody is live</b>
+          <p className="sub">Go live on a game or on Bitcoin. Your bets show on screen as you place them.</p>
+          <Link href="/gameday/live/go" className="gd-rm-cta">Go live</Link>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -162,7 +228,8 @@ function FeedCard({ g, s, i, n, hosts, bettors, next, onNext }: { g: Game; s: Sc
         <div className="gd-rm-top">
           <span className="gd-rm-chip">{g.leagueName}</span>
           <span className="gd-rm-chip"><i className="live" />{s ? periodLabel(s) : 'Live'}</span>
-          <span className="gd-rmf-n">{i + 1} of {n} live</span>
+          <span className="gd-rmf-n"><span className="cnt">{i + 1} of {n} live</span></span>
+          <Link href={`/gameday/live/go?game=${encodeURIComponent(g.id)}`} className="gd-rm-btn" aria-label={`Go live on ${tidy(g.title)}`}><Cam /></Link>
           <Link href="/gameday" className="gd-rm-btn" aria-label="Close"><X /></Link>
         </div>
         <div className="gd-rmf-mid">
@@ -336,6 +403,7 @@ export function GameRoom({ id }: { id: string }) {
           <div className="gd-rm-sheet"><Ticket pick={pick} g={g} tail={tail} over={over} onClose={() => { setPick(null); setTail(null); }} /></div>
         </div>
       )}
+      <Footer over />
     </div>
   );
 }
@@ -422,7 +490,7 @@ function ChanceChart({ chance, ss, lead: given, kickoff, now, marks, over }: { c
   const ko = kickoff && kickoff > t0 && kickoff < t1 ? xs(kickoff) : null;
   return (
     <section className="gd-rm-chart" ref={box} aria-label={`${name}'s chance through the game`}>
-      <div className="hd"><span>{over ? 'How it swung' : lead.draw ? 'Chance of a draw' : `${name} to win`}</span>{!over && shown != null && <b>{shown}%</b>}</div>
+      <div className="hd"><span>{over ? 'How it swung' : lead.draw ? 'Odds of a draw' : `${name} to win, odds`}</span>{!over && shown != null && <b>{lead.m.price.buyYes != null ? odds(lead.m.price.buyYes) : odds(shown / 100)}</b>}</div>
       {W > 0 && (
         <svg width={W} height={H} aria-hidden>
           <defs><linearGradient id="gd-rm-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={GREEN} stopOpacity=".3" /><stop offset="1" stopColor={GREEN} stopOpacity="0" /></linearGradient></defs>
@@ -581,7 +649,7 @@ function MomentView({ m, g, ss, buys, mine, me, onClose, onSell, onBuy }: { m: M
         <b className="word">{word}</b>
         <Scoreline g={g} s={{ left: m.score.split(':')[0], right: m.score.split(':')[1] } as Score} size={40} />
         {x && x.pct != null && (
-          <span className="swing">{m.before != null && <><span className="was">{m.before}%</span><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden><path d="M2 12 C 12 12, 14 2, 32 2" fill="none" stroke={GREEN} strokeWidth="2.6" strokeLinecap="round" /><path d="M27 0l6 2-5 4" fill="none" stroke={GREEN} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></>}<span className="is">{x.pct}%</span><small>{name} to win</small></span>
+          <span className="swing">{m.before != null && <><span className="was">{odds(m.before / 100)}</span><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden><path d="M2 12 C 12 12, 14 2, 32 2" fill="none" stroke={GREEN} strokeWidth="2.6" strokeLinecap="round" /><path d="M27 0l6 2-5 4" fill="none" stroke={GREEN} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg></>}<span className="is">{oddsOfSide(x)}</span><small>{name} to win, odds</small></span>
         )}
       </div>
       <section className="gd-rm-mocard">

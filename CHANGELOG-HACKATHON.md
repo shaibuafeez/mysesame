@@ -262,3 +262,88 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
   - Demo mode: the practice slip and a practice bet valued live in the practice book ("Staked $5.00 at 8.91 · Worth now $5.39").
   - World's quote path accepts a round market and stops at "You have $0.00" for an empty wallet.
 - **Not done:** no real-money bet placed on a round. Not in the phone app.
+
+### Going live, watching, and People, rebuilt camera first (local, not deployed, 6 Dec, WAT)
+
+- **What:**
+  - **Go live is one screen and one button.** `/gameday/live/go` opens your camera at once, on a full-screen stage on phones.
+    - Pick what you are on: a live game, or Bitcoin's 5 minute rounds, which are always open. Then press the white shutter.
+    - Signing in happens on the way. The wallet message now reads "Sign in to Sesame" (the server accepts the old wording too).
+  - **On air:**
+    - over the picture: LIVE with a timer, the faces and count of who is watching, cheers, and the last chat lines;
+    - on the edge: mic, camera and flip buttons;
+    - End takes two taps;
+    - beside the picture: the game or the round, the bet slip, and your bets as they land, which everyone watching sees.
+  - **Ended:** live for, most watching at once, cheers, and the bets placed. All of them come from the room's own data. Then "Go live again" or "Done".
+  - **Watching (`/gameday/live/[key]`):**
+    - the same stage, with the streamer's name and Follow over the picture;
+    - a cheer button that sends hearts up;
+    - "Tap for sound" (browsers only autoplay muted video, and the old screen tried to autoplay with sound);
+    - the streamer's bets with "Same bet" and "Bet against" while that market is still open;
+    - with the camera off, the stage shows the streamer's drawn face on sand.
+  - **Drawn faces:** every bettor is a drawn person from their wallet address (Notionists by Zoish, CC0, via DiceBear 9.4.3, loaded on first use). The same wallet always gets the same face.
+  - **Live tab:**
+    - a camera button on every live game opens go live with that game picked;
+    - when people are streaming, a first card shows them as picture cards;
+    - when nobody is, a last card says so, with the way to go live;
+    - the sides show odds instead of percentages (the bar, the goal moment, and the game chart header).
+  - **People:**
+    - removed the explainer text;
+    - fixed the Go live button, which had no visible text in either theme;
+    - "Who to follow" shows this week's best as picture cards with their real profit and a Follow button.
+- **Why:** Afeez said going live was "terrible" and that it could not be found. He asked for the ease of use, art style and social layer of the Yosuku app (his own). No fake people, numbers or activity were brought over.
+- **Files:**
+  - New: `components/gd/GoLive.tsx`.
+  - Changed:
+    - `components/gd/Live.tsx` (the old form and room removed);
+    - `components/gd/Room.tsx`, `components/gd/People.tsx`, `components/gd/Character.tsx`, `components/gd/Rounds.tsx` (it can sit inside a stream);
+    - `components/gd/gd.css`;
+    - `app/gameday/live/go/page.tsx`, `app/gameday/live/[key]/page.tsx`;
+    - `lib/gd/agent.ts`, `lib/agent/auth.ts`;
+    - `components/sol/Wallet.tsx`: a development-only stand-in wallet for headless tests. It is skipped in production builds and cannot sign.
+  - `package.json` adds `@dicebear/notionists`.
+- **Proof (local only):**
+  - Two headless browsers against the local app and a local live worker, with test wallets made for the run and never funded:
+    1. The streamer pressed Go live.
+    2. The room appeared in the lobby.
+    3. A viewer joined, chatted and cheered.
+    4. The streamer saw the count, faces, cheer and chat bubble.
+    5. The streamer ended.
+    6. The summary showed 1 min, 1 most watching, 1 cheer, 0 bets.
+  - A stand-in bet, sent on the local worker only, appeared on the viewer's screen. "Same bet" opened the slip as "Bitcoin up, 5 min · Same as … · Their odds 2.44".
+  - Typecheck and lint are clean. Tests: 41 passed.
+- **Not verified:**
+  - Video between two browsers: the local worker has no relay keys, so viewers saw the face fallback.
+  - A real bet placed while live.
+  - The phone app.
+- **Known gap:** the live worker does not check a streamer's bet signature on-chain before showing it. A streamer could announce a bet they never placed.
+
+### The footer on every page (local, not deployed, 7 Dec, WAT)
+
+- **What:** the footer notices (18+, where Sesame is not available, bet only what you can afford to lose) now also sit at the end of the full-screen views: the Live feed, a game room, and going live.
+- **Why:** Afeez asked for the footer to show on every page.
+- **Files:** `components/gd/Chrome.tsx` (`Footer` takes `over`), `components/gd/Room.tsx`, `components/gd/GoLive.tsx`, `components/gd/gd.css`.
+- **Proof (local only):** a headless check found a visible footer on `/gameday`, the category pages, live, live/go, a room, agent, book, trade, people, leaders and terms, at phone and laptop width.
+
+### Pick your teams on the first visit (local, not deployed, 7 Dec, WAT)
+
+- **What:**
+  - **A first-visit screen on the board:** "Pick your teams", with the teams playing this week grouped by league.
+    - Sport tabs and a search.
+    - A red dot on teams playing right now.
+    - Skip is always one tap.
+  - **Picking:** tap a crest and it lifts and gets a ring. A copy of it arcs into the tray at the bottom, and the button turns from "Skip" to "Show my games".
+  - **Landing:** "Show my games" lands on For you, where "Your teams" now lists those teams' games.
+  - **Where picks are kept:** in the same list the existing "Your teams" sheet edits, on this device, with no sign-in. The screen shows once per device. `?welcome=1` opens it again, for a demo.
+  - **"Your teams" row change:** it now shows a followed team's next game up to a week ahead, not only games in the next 48 hours, so every pick has a game to show.
+- **Why:** this fills the empty first screen in Kyle Samani's game-day request. A new fan has no bets yet, so the screen starts from the teams they care about. Afeez asked for it after seeing a rival with a similar first-time setup.
+- **Files:**
+  - New: `components/gd/Welcome.tsx`.
+  - Changed: `components/gd/Board.tsx` (mounts it), `lib/gd/rank.ts`, `lib/gd/rank.test.ts`, `components/gd/gd.css`.
+- **Proof (local only):**
+  - Headless Chrome at phone and laptop size: the screen opens on a fresh browser and four picks are saved to `sesame.teams`. "Show my games" closes it, lands on For you, and lists the picked teams' games with "You follow …". It stays closed after a reload.
+  - `lib/gd/rank.test.ts`: 6 of 6 pass, including a new case (a followed team's next game shows when it is days away, and only that one).
+  - `tsc` clean. ESLint shows no errors in the changed files.
+- **Known gaps:**
+  - One esports badge ("Without a Roof") is white on transparent, so it is invisible on the white disc.
+  - Not built in the phone app yet.
