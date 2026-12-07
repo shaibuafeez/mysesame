@@ -215,7 +215,7 @@ export interface CashOut { legs: CashOutLeg[]; skipped: CashOutSkip[] }
 
 export type TopicCat = 'politics' | 'crypto' | 'economics' | 'culture' | 'tech' | 'finance' | 'weather';
 /** One answer to a question, as a price: 30¢ to buy YES is the market's 30% chance. */
-export interface Outcome { marketId: string; label: string; chance: number | null; buyYes: number | null; buyNo: number | null }
+export interface Outcome { marketId: string; label: string; chance: number | null; buyYes: number | null; buyNo: number | null; image?: string | null }
 /** A question with one or more answers ("What price will Bitcoin hit in 2026?" → one per level). */
 export interface Topic {
   id: string; category: string; sub: string | null; title: string; image: string | null;
@@ -224,9 +224,11 @@ export interface Topic {
   outcomes: Outcome[]; openCount: number;
   /** The answers are dates ("by December 31", "March 31, 2027"): outcomes run soonest first. */
   dated?: boolean;
+  /** One market only: a plain yes or no question (its one outcome is labelled Yes). */
+  yesNo?: boolean;
 }
 export interface Topics { category: TopicCat; topics: Topic[]; now: number }
-export interface TopicView { topic: Topic; markets: Mkt[]; now: number }
+export interface TopicView { topic: Topic; markets: Mkt[]; now: number; /** An answer's own picture by market id (a face, a logo). */ art?: Record<string, string> }
 
 /** How each side's chance moved through a game: [ms, price] points, from Polymarket's history. */
 export interface ChanceSide { marketId: string; name: string; draw: boolean; points: [number, number][] }

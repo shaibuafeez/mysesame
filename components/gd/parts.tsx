@@ -143,6 +143,9 @@ export function sides(g: Game): { m: Mkt; pct: number | null; name: string; draw
   });
 }
 
+/** A side's odds to buy it now, or a dash when the book is too thin to trust. */
+export const sideOdds = (s: { m: Mkt; pct: number | null }) => (s.pct == null ? '-' : odds(s.m.price.buyYes ?? s.pct / 100));
+
 const usable = (c: string | null | undefined) => !!c && /^#[0-9a-f]{6}$/i.test(c);
 
 export function Odds({ g, names = true, big, labels = true }: { g: Game; names?: boolean; big?: boolean; labels?: boolean }) {
@@ -153,12 +156,13 @@ export function Odds({ g, names = true, big, labels = true }: { g: Game; names?:
   const color = (s: (typeof ss)[number], i: number) => s.draw ? 'var(--ink5)' : two ? (i === 0 ? g.left.color! : g.right.color!) : i === 0 ? 'var(--ink)' : 'var(--ink4)';
   return (
     <div className="gd-odds">
+      {/* Odds, the same number the side's button and the ticket show; the bar's widths are the chances. */}
       {labels && <div className="lb">
         {ss.map((s, i) => (
           <span key={s.m.id}>
-            {s.draw ? <>Draw {s.pct != null ? `${s.pct}%` : '-'}</> : i === 0
-              ? <><b>{s.pct != null ? `${s.pct}%` : '-'}</b>{names ? ` ${s.name}` : ''}</>
-              : <>{names ? `${s.name} ` : ''}<b>{s.pct != null ? `${s.pct}%` : '-'}</b></>}
+            {s.draw ? <>Draw <b>{sideOdds(s)}</b></> : i === 0
+              ? <><b>{sideOdds(s)}</b>{names ? ` ${s.name}` : ''}</>
+              : <>{names ? `${s.name} ` : ''}<b>{sideOdds(s)}</b></>}
           </span>
         ))}
       </div>}
@@ -269,6 +273,9 @@ function Thumb({ g, p }: { g: Game; p: Pic }) {
 export function Row({ g, s, now, p = photoFor(g, 2) }: { g: Game; s?: Score; now: number; p?: Pic }) {
   const st = statusOf(g, s, now);
   const [l, r] = leadOf(s);
+  // A phone has no room for the odds bar, so each side's odds sit at the end of its line.
+  const ss = sides(g).filter((x) => !x.draw);
+  const lo = ss[0] && s?.ended !== true ? sideOdds(ss[0]) : null, ro = ss[1] && s?.ended !== true ? sideOdds(ss[1]) : null;
   return (
     <Link href={`/gameday/${g.id}`} className="gd-row">
       <span className="gd-thumb"><Thumb g={g} p={p} />{st.live && <b />}</span>
@@ -279,8 +286,8 @@ export function Row({ g, s, now, p = photoFor(g, 2) }: { g: Game; s?: Score; now
       </span>
       <span className="teams">
         <span className="k rowk" style={{ display: 'none', fontSize: 9.5 }}>{g.leagueName} · {st.text}</span>
-        <span className={r ? 'trail' : ''}><Logo t={g.left} size={24} /><span>{g.left.name}</span></span>
-        <span className={l ? 'trail' : ''}><Logo t={g.right} size={24} /><span>{g.right.name}</span></span>
+        <span className={r ? 'trail' : ''}><Logo t={g.left} size={24} /><span>{g.left.name}</span>{lo && <em className="ro d">{lo}</em>}</span>
+        <span className={l ? 'trail' : ''}><Logo t={g.right} size={24} /><span>{g.right.name}</span>{ro && <em className="ro d">{ro}</em>}</span>
       </span>
       <span className="pts">
         {s?.left != null ? <><span className={r ? 'trail' : ''}>{s.left}</span><span className={l ? 'trail' : ''}>{s.right}</span></> : s?.raw && s.raw.length <= 12 && !/[|]|missing/i.test(s.raw) ? <span className="na">{s.raw}</span> : null}

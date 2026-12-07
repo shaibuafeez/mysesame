@@ -10,6 +10,7 @@ import { AccountMenu, AddMoneyHost } from './Account';
 import { SearchButton } from './Search';
 import { SesameLogo } from './Mark';
 import { CATS, CatBar } from './Cats';
+import { More } from './More';
 import { ThemeToggle } from './Theme';
 import { countryName, DEFAULT_LIMITS, eligibilityBlock, money, type Limits, useLocalHour } from '@/lib/gd/client';
 import { useGD } from './GD';
@@ -27,6 +28,18 @@ function Eligible() {
   );
 }
 
+const I = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+const TradeI = () => <svg {...I}><path d="M3.5 16.5l5-5 4 4 8-8" /><path d="M15 7.5h5.5V13" /></svg>;
+const AgentI = () => <svg {...I}><rect x="4" y="4" width="16" height="16" rx="5" /><path d="M10 10v4M14 10v4" /></svg>;
+const Chevron = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>;
+
+/** Trade (Phoenix perps) and the agent: one tap away under More, so the main row is about games. */
+export const EXTRA = [
+  { href: '/gameday/trade', label: 'Trade', icon: <TradeI /> },
+  { href: '/gameday/agent', label: 'Agent', icon: <AgentI /> },
+];
+const onExtra = (path: string) => path.startsWith('/gameday/trade') || path.startsWith('/gameday/agent');
+
 export function Header() {
   const path = usePathname();
   return (
@@ -38,10 +51,9 @@ export function Header() {
         <nav className="gd-seg gd-nav" aria-label="Sections">
           <Link href="/gameday" aria-current={path === '/gameday' ? 'page' : undefined}>Board</Link>
           <Link href="/gameday/live" aria-current={path === '/gameday/live' || path.startsWith('/gameday/room') ? 'page' : undefined}>Live</Link>
-          <Link href="/gameday/agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}>Agent</Link>
           <Link href="/gameday/book" aria-current={path === '/gameday/book' ? 'page' : undefined}>Your book</Link>
           <Link href="/gameday/people" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>People</Link>
-          <Link href="/gameday/trade" aria-current={path === '/gameday/trade' ? 'page' : undefined}>Trade</Link>
+          <More items={EXTRA} align="start" active={onExtra(path)} label="More">More<Chevron /></More>
         </nav>
         <div className="gd-h-r">
           <SearchButton />
@@ -55,8 +67,6 @@ export function Header() {
     </header>
   );
 }
-
-const I = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
 
 /** A phone's floating glass tab bar. Tonight and Live are places on the board. */
 export function TabBar() {
@@ -93,18 +103,15 @@ export function TabBar() {
       <Link href="/gameday/live" aria-label="Live" aria-current={path === '/gameday/live' || path.startsWith('/gameday/room') ? 'page' : undefined}>
         <svg {...I}><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14" /></svg><span className="lb">Live</span>
       </Link>
-      <Link href="/gameday/agent" aria-label="Agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}>
-        <svg {...I}><rect x="4" y="4" width="16" height="16" rx="5" /><path d="M10 10v4M14 10v4" /></svg><span className="lb">Agent</span>
-      </Link>
-      <Link href="/gameday/trade" aria-label="Trade" aria-current={path === '/gameday/trade' ? 'page' : undefined}>
-        <svg {...I}><path d="M3.5 16.5l5-5 4 4 8-8" /><path d="M15 7.5h5.5V13" /></svg><span className="lb">Trade</span>
-      </Link>
       <Link href="/gameday/book" aria-label="Book" aria-current={path === '/gameday/book' ? 'page' : undefined}>
         <svg {...I}><path d="M5 4.5h11a3 3 0 013 3v12H8a3 3 0 01-3-3z" /><path d="M5 16.5a3 3 0 013-3h11M9 8.5h6" /></svg><span className="lb">Book</span>
       </Link>
       <Link href="/gameday/people" aria-label="People" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>
         <svg {...I}><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0" /><path d="M16 5.2a3.5 3.5 0 010 6.6M18 14.2a6.5 6.5 0 013.5 5.8" /></svg><span className="lb">People</span>
       </Link>
+      <More items={EXTRA} place="up" active={onExtra(path)} label="More">
+        <svg {...I}><circle cx="5.5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18.5" cy="12" r="1.6" /></svg><span className="lb">More</span>
+      </More>
     </nav>
   );
 }

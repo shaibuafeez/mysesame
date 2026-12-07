@@ -163,23 +163,6 @@ function ClaimCard({ g, s, p, pic }: { g: Game; s?: Score; p: Position; pic: Pic
 
 /** For a first visit: what Sesame is, in one line, and a way straight into a live game. Dismissed
  *  for good with a cookie (read by the server, so it never flashes in or out). */
-function Intro({ href }: { href: string }) {
-  const [gone, setGone] = useState(false);
-  if (gone) return null;
-  const close = () => { document.cookie = 'sesame_intro=0; max-age=31536000; path=/; samesite=lax'; setGone(true); };
-  return (
-    <section className="gd-intro" aria-label="About Sesame">
-      <button type="button" className="x" aria-label="Dismiss" onClick={close}>×</button>
-      <h1 className="d">Bet on live sports.</h1>
-      <p>Pick a side at the live odds, watch the game play out, and cash out whenever you like.</p>
-      <div className="gd-intro-ctas">
-        <Link href={href} className="gd-pill ink">Watch a live game</Link>
-        <TryDemo className="inline" />
-      </div>
-    </section>
-  );
-}
-
 /** Before any wallet: the biggest live game, as an invitation. */
 function Featured({ g, s, now, p }: { g: Game; s?: Score; now: number; p: Pic }) {
   const st = statusOf(g, s, now);
@@ -286,7 +269,7 @@ function Tonight({ next, now }: { next: Game | null; now: number }) {
 
 /** The board. With `only` (the Esports tab), one sport's board: its live matches, what is next, and
  *  your bets on it, without the rest of the home page. */
-export default function BoardScreen({ initial, intro = false, only }: { initial?: Board | null; intro?: boolean; only?: string }) {
+export default function BoardScreen({ initial, only }: { initial?: Board | null; only?: string }) {
   const gd = useGD();
   const { book, owner, own, watching, watch } = gd;
   // The server's copy until the live poll's first answer arrives.
@@ -382,7 +365,6 @@ export default function BoardScreen({ initial, intro = false, only }: { initial?
       )}
 
       {!only && <>
-        {intro && !owner && <Intro href={featured ? `/gameday/${encodeURIComponent(featured.id)}` : '#live'} />}
         <Ticker />
 
         <AgentStrip />

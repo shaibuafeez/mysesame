@@ -52,7 +52,7 @@ export function TryDemo({ className = '' }: { className?: string }) {
 /** The ticket while demo mode is on: the live buy price, what it pays, and a practice bet. */
 export function DemoTicket({ m, isYes, label: named, g, onClose, over = false }: { m: Mkt; isYes: boolean; label?: string; g?: Pick<Game, 'id'> & Partial<Pick<Game, 'left'>>; onClose: () => void; over?: boolean }) {
   const d = useDemo();
-  const [amt, setAmt] = useState('10');
+  const [amt, setAmt] = useState('5');
   const [err, setErr] = useState('');
   const [placed, setPlaced] = useState(false);
   const amount = Number(amt) || 0;

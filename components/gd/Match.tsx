@@ -15,7 +15,7 @@ import {
 import type { EventView, Game, Mkt, Position } from '@/lib/gd/types';
 import { isThin, oddsText } from '@/lib/gd/odds';
 import { useGD } from './GD';
-import { kindOf, leadOf, Logo, Photo, photoFor, PlayGlyph, shortName, sideName, sides, Star } from './parts';
+import { kindOf, leadOf, Logo, Photo, photoFor, PlayGlyph, shortName, sideName, sides, Star, sideOdds } from './parts';
 import Ticket, { marketName, type Pick } from './Ticket';
 import { AskAgent } from './Agent';
 import { tailFrom } from '@/lib/gd/people';
@@ -72,7 +72,7 @@ function Scoreboard({ v, onWatch }: { v: EventView; onWatch?: () => void }) {
         <div className="gd-gpanel">
           <div className="lb">
             {ss.map((x, i) => (
-              <span key={x.m.id}>{i === 0 ? <><b>{x.pct != null ? `${x.pct}%` : '-'}</b> {shortName(x.name)}</> : x.draw ? <>Draw <b>{x.pct != null ? `${x.pct}%` : '-'}</b></> : <>{shortName(x.name)} <b>{x.pct != null ? `${x.pct}%` : '-'}</b></>}</span>
+              <span key={x.m.id}>{i === 0 ? <><b>{sideOdds(x)}</b> {shortName(x.name)}</> : x.draw ? <>Draw <b>{sideOdds(x)}</b></> : <>{shortName(x.name)} <b>{sideOdds(x)}</b></>}</span>
             ))}
           </div>
           <div className="gd-bar">{ss.map((x, i) => <span key={x.m.id} style={{ width: `${((x.pct ?? 0) / total) * 100}%`, background: x.draw ? 'rgba(255,255,255,.45)' : i === 0 ? '#FFFFFF' : 'rgba(255,255,255,.8)' }} />)}</div>

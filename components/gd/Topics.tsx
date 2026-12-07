@@ -12,6 +12,8 @@ import { useSearchParams } from 'next/navigation';
 import { tailFrom } from '@/lib/gd/people';
 import { useLockScroll } from '@/lib/gd/lockScroll';
 import { compact, odds, useNow, useTopic, useTopics, displayTz } from '@/lib/gd/client';
+import { inOrder, isStock, tidyLabel } from '@/lib/gd/tidy';
+import { chanceOf } from '@/lib/gd/odds';
 import type { Mkt, Topic } from '@/lib/gd/types';
 import { CatIcon, catLabel } from './Cats';
 import { useGD } from './GD';
@@ -36,48 +38,74 @@ function closes(iso: string | null, now: number): string {
   return `Closes ${date}`;
 }
 
+/** A plain yes or no question (one market), rather than one answer left open out of many. */
+const isYesNo = (t: Topic) => t.yesNo ?? (t.openCount === 1 && t.outcomes[0]?.label === 'Yes');
+
 function Thumb({ t, size }: { t: Topic; size: number }) {
-  // eslint-disable-next-line @next/next/no-img-element -- venue artwork from Polymarket's CDN.
-  return t.image ? <img className="gd-q-img" src={t.image} alt="" width={size} height={size} loading="lazy" /> : <span className="gd-q-img" style={{ width: size, height: size }}><CatIcon k={t.category} size={size * 0.45} /></span>;
+  // World's stock category picture says nothing: the category's own mark instead.
+  return t.image && !isStock(t.image)
+    // eslint-disable-next-line @next/next/no-img-element -- venue artwork from Polymarket's CDN.
+    ? <img className="gd-q-img" src={t.image} alt="" width={size} height={size} loading="lazy" />
+    : <span className="gd-q-img stock" style={{ width: size, height: size }}><CatIcon k={t.category} size={Math.round(size * 0.46)} /></span>;
 }
 
-/** The answers on a card: a yes/no question as one split bar, a many-answer question as rows. */
-function Answers({ t, rows = 3 }: { t: Topic; rows?: number }) {
-  if (t.openCount === 1) {
-    const y = t.outcomes[0].chance ?? 0;
-    return (
-      <div className="gd-q-yn">
-        <div className="hd"><b className="d">{pct(y)}</b><span>chance of yes</span></div>
-        <div className="bar"><i style={{ width: `${Math.max(2, y * 100)}%` }} /></div>
-      </div>
-    );
-  }
+/** An answer's own picture (a face, a logo), when it has one. */
+function Face({ src, size = 28 }: { src?: string | null; size?: number }) {
+  // eslint-disable-next-line @next/next/no-img-element -- venue artwork from Polymarket's CDN.
+  return src ? <img className="gd-q-face" src={src} alt="" width={size} height={size} loading="lazy" /> : null;
+}
+
+/** The answers on the question page's hero: a yes/no question as one split bar. */
+function Answers({ t }: { t: Topic }) {
+  const y = t.outcomes[0].chance ?? 0;
   return (
-    <div className="gd-q-ans">
-      {t.outcomes.slice(0, rows).map((o) => (
-        <div key={o.marketId} className="row">
-          <span className="l">{o.label}</span>
-          <span className="bar"><i style={{ width: `${Math.max(2, (o.chance ?? 0) * 100)}%` }} /></span>
-          <b className="d">{pct(o.chance)}</b>
-        </div>
-      ))}
+    <div className="gd-q-yn">
+      <div className="hd"><b className="d">{pct(y)}</b><span>chance of yes</span></div>
+      <div className="bar"><i style={{ width: `${Math.max(2, y * 100)}%` }} /></div>
     </div>
   );
 }
 
-function TopicCard({ t, now, big }: { t: Topic; now: number; big?: boolean }) {
+/** One question on a category page. A yes or no question has its two buttons; a question with many
+ *  answers has its likeliest three, each one tap from a bet on it. Anywhere else opens the question. */
+function TopicCard({ t, now }: { t: Topic; now: number }) {
+  const href = `/gameday/q/${encodeURIComponent(t.id)}`;
+  const bet = (id: string, side: 'yes' | 'no') => `${href}?m=${encodeURIComponent(id)}&side=${side}`;
+  const yn = isYesNo(t);
+  const rows = inOrder(t.outcomes.slice(0, 3));
+  const more = t.openCount - rows.length;
+  const o = t.outcomes[0];
   return (
-    <Link href={`/gameday/q/${encodeURIComponent(t.id)}`} className={`gd-card gd-qcard gd-lift${big ? ' big' : ''}`}>
-      <div className="gd-q-top">
-        <Thumb t={t} size={big ? 64 : 48} />
-        <h3>{t.title}</h3>
-      </div>
-      <Answers t={t} rows={big ? 4 : 3} />
-      <div className="gd-q-foot">
+    <article className="gd-card gd-qc">
+      <Link href={href} className="gd-qc-hit" aria-label={t.title} />
+      <header className="gd-qc-top">
+        <Thumb t={t} size={44} />
+        <div className="tt"><h3>{t.title}</h3><p>{closes(t.closeTime, now)}</p></div>
+      </header>
+      {yn && (
+        <div className="gd-qc-big">
+          <div className="hd"><b className="d">{pct(o.chance)}</b><span>chance of yes</span></div>
+          <div className="bar"><i style={{ width: `${Math.max(2, Math.round((o.chance ?? 0) * 100))}%` }} /></div>
+        </div>
+      )}
+      {yn ? (
+        <div className="gd-qc-yn">
+          {o.buyYes != null ? <Link href={bet(o.marketId, 'yes')} className="yes"><span>Yes</span><b className="d">{odds(o.buyYes)}</b></Link> : <span className="yes off"><span>Yes</span><b>-</b></span>}
+          {o.buyNo != null ? <Link href={bet(o.marketId, 'no')} className="no"><span>No</span><b className="d">{odds(o.buyNo)}</b></Link> : <span className="no off"><span>No</span><b>-</b></span>}
+        </div>
+      ) : (
+        <ul className="gd-qc-rows">
+          {rows.map((x) => {
+            const inner = <><Face src={x.image} /><span className="l">{x.label}</span><b className="d">{pct(x.chance)}</b><span className="o"><small>Yes</small>{odds(x.buyYes)}</span></>;
+            return <li key={x.marketId}>{x.buyYes != null ? <Link href={bet(x.marketId, 'yes')} className="r">{inner}</Link> : <span className="r off">{inner}</span>}</li>;
+          })}
+        </ul>
+      )}
+      <footer className="gd-qc-foot">
         <span>{compact(t.volumeUsd)} traded</span>
-        <span>{t.openCount > (big ? 4 : 3) ? `${t.openCount} answers` : closes(t.closeTime, now)}</span>
-      </div>
-    </Link>
+        {more > 0 && <span>{more} more {more === 1 ? 'answer' : 'answers'}</span>}
+      </footer>
+    </article>
   );
 }
 
@@ -93,7 +121,7 @@ export function TopicsScreen({ cat }: { cat: string }) {
       {cat === 'crypto' && list && list.length > 0 && <div className="gd-sh gd-qhead"><div><span className="sub">Longer bets on where crypto goes</span><h2>Questions</h2></div></div>}
       {!list ? <SkCards n={6} /> : !list.length ? <p className="gd-empty">Nothing is open in {catLabel(cat).toLowerCase()} right now.</p> : (
         <section className="gd-qgrid" aria-label={`${catLabel(cat)} questions`}>
-          {list.map((t, i) => <TopicCard key={t.id} t={t} now={now} big={i < 2} />)}
+          {list.map((t) => <TopicCard key={t.id} t={t} now={now} />)}
         </section>
       )}
     </main>
@@ -151,9 +179,15 @@ export function TopicScreen({ id }: { id: string }) {
   if (err && !v && isGone(err)) return <main className="gd-main"><p className="gd-err">{err}</p><Link href="/gameday" className="gd-pill glass sm" style={{ justifySelf: 'start' }}>Back to the board</Link></main>;
   if (!v) return <main className="gd-main" style={{ gap: 28, paddingTop: 24 }}><SkPanel height={300} /><SkRows n={4} /></main>;
   const t = v.topic;
-  const yn = t.openCount === 1;
+  const yn = isYesNo(t);
   const openMs = v.markets.filter((m) => m.status === 'open');
-  const shown = all ? v.markets : v.markets.slice(0, 12);
+  // Levels of one thing read low to high; anything else likeliest first. Closed answers go last.
+  const named = v.markets.map((m) => ({ m, label: tidyLabel(m.title || m.yesLabel) }));
+  const openNamed = named.filter((x) => x.m.status === 'open');
+  const ordered = inOrder(openNamed);
+  const leveled = ordered.some((x, i) => x !== openNamed[i]);
+  const list = [...ordered, ...named.filter((x) => x.m.status !== 'open')];
+  const shown = all ? list : list.slice(0, 12);
   const rules = v.markets.find((m) => m.rules)?.rules ?? '';
   const picked = (m: Mkt, yes: boolean) => pick?.kind === 'buy' && pick.m.id === m.id && pick.isYes === yes;
   return (
@@ -173,7 +207,7 @@ export function TopicScreen({ id }: { id: string }) {
         {yn ? <Answers t={t} /> : (
           <div className="gd-q-lead">
             {t.outcomes.slice(0, 3).map((o, i) => (
-              <div key={o.marketId} className={i === 0 ? 'top' : ''}><span>{t.dated ? 'By' : i === 0 ? 'Favourite' : i === 1 ? 'Next' : 'Then'}</span><b>{o.label}</b><em className="d">{pct(o.chance)}</em></div>
+              <div key={o.marketId} className={i === 0 ? 'top' : ''}><span>{t.dated ? 'By' : i === 0 ? 'Favourite' : i === 1 ? 'Next' : 'Then'}</span><b>{o.image && <Face src={o.image} size={22} />}{o.label}</b><em className="d">{pct(o.chance)}</em></div>
             ))}
           </div>
         )}
@@ -181,15 +215,16 @@ export function TopicScreen({ id }: { id: string }) {
       <div className="gd-mcols">
         <div className="gd-mleft">
           <section className="gd-sec" aria-labelledby="ans-h">
-            <div className="gd-sh"><div><span className="sub">{yn ? 'Pick a side' : t.dated ? 'Soonest first' : 'Likeliest first'}</span><h2 id="ans-h">{yn ? 'Yes or no' : 'Answers'}</h2></div></div>
+            <div className="gd-sh"><div><span className="sub">{yn ? 'Pick a side' : t.dated ? 'Soonest first' : leveled ? 'Lowest first' : 'Likeliest first'}</span><h2 id="ans-h">{yn ? 'Yes or no' : 'Answers'}</h2></div></div>
             <div className="gd-card gd-list gd-qlist" style={{ padding: 0 }}>
-              {shown.map((m) => {
+              {shown.map(({ m, label: name }) => {
                 const open = m.status === 'open';
-                const label = yn ? t.title : m.title || m.yesLabel;
+                const label = yn ? t.title : name;
                 return (
                   <div key={m.id} className="gd-mk">
                     <div className="t">
-                      <span className="gd-q-pct d">{open ? pct(m.price.buyYes) : '-'}</span>
+                      <span className="gd-q-pct d">{open ? pct(chanceOf(m.price)) : '-'}</span>
+                      {!yn && <Face src={v.art?.[m.id]} size={36} />}
                       <span style={{ minWidth: 0 }}>
                         <b>{label}</b>
                         {!open && <span>{m.result ? `Settled: ${m.result}` : 'Closed, waiting for a result'}</span>}
@@ -206,7 +241,7 @@ export function TopicScreen({ id }: { id: string }) {
                   </div>
                 );
               })}
-              {v.markets.length > 12 && <button type="button" className="gd-showall" onClick={() => setAll((a) => !a)}>{all ? 'Show fewer' : `Show all ${v.markets.length}`}</button>}
+              {list.length > 12 && <button type="button" className="gd-showall" onClick={() => setAll((a) => !a)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button>}
             </div>
           </section>
           {rules && (

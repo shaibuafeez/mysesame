@@ -26,7 +26,7 @@ import { Logo } from './parts';
 import Character from './Character';
 import { openAddMoney, SignInButton } from './Account';
 import { Slide } from './Slide';
-import { DemoTicket } from './Demo';
+import { DemoTicket, TryDemo } from './Demo';
 import { useDemo } from '@/lib/gd/demo';
 import { nameOf } from '@/lib/gd/people';
 
@@ -326,7 +326,7 @@ function RealTicket({ pick, g, onClose, tail, onPlaced, over = false }: TicketPr
           {err && <p className="gd-note err" role="alert">{err}</p>}
           {phase === 'filling' && finalLine}
 
-          {!address && !watching ? <><SignInButton label="Sign in to bet" /><p className="gd-geo">Not available in the US, South Korea and a few other countries.</p></>
+          {!address && !watching ? <><SignInButton label="Sign in to bet" /><TryDemo className="gd-tk-try" /><p className="gd-geo">Not available in the US, South Korea and a few other countries.</p></>
             : phase === 'quoting' ? (
               <button type="button" className="gd-pill ink" disabled>{isBuy ? (q ? 'Getting fresh odds…' : 'Getting your odds…') : 'Getting your cash out…'}</button>
             ) : !q || stale || simBad ? (

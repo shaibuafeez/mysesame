@@ -55,15 +55,15 @@ export function SkRows({ n = 4 }: { n?: number }) {
   );
 }
 
-/** Question cards, waiting. */
+/** Question cards, waiting: the shape of a real card, so nothing jumps when they arrive. */
 export function SkCards({ n = 6 }: { n?: number }) {
   return (
     <section className="gd-qgrid" aria-busy="true" aria-label="Loading">
       {Array.from({ length: n }, (_, i) => (
-        <div key={i} className={`gd-card gd-qcard${i < 2 ? ' big' : ''}`}>
-          <div className="gd-q-top"><span className="gd-sk" style={{ width: i < 2 ? 64 : 48, height: i < 2 ? 64 : 48, borderRadius: 14, flex: 'none' }} /><span style={{ display: 'grid', gap: 8, flex: 1 }}><span className="gd-sk" style={{ height: 16 }} /><span className="gd-sk" style={{ height: 16, width: '60%' }} /></span></div>
-          <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>{[0, 1, 2].map((k) => <span key={k} className="gd-sk" style={{ height: 12, width: `${86 - k * 14}%` }} />)}</div>
-          <div className="gd-q-foot"><span className="gd-sk" style={{ height: 10, width: 70 }} /><span className="gd-sk" style={{ height: 10, width: 60 }} /></div>
+        <div key={i} className="gd-card gd-qc">
+          <div className="gd-qc-top"><span className="gd-sk" style={{ width: 44, height: 44, borderRadius: 12 }} /><span className="tt" style={{ display: 'grid', gap: 8 }}><span className="gd-sk" style={{ height: 15 }} /><span className="gd-sk" style={{ height: 11, width: '40%' }} /></span></div>
+          <div className="gd-qc-rows">{[0, 1, 2].map((k) => <span key={k} className="gd-sk" style={{ height: 40, borderRadius: 12 }} />)}</div>
+          <div className="gd-qc-foot"><span className="gd-sk" style={{ height: 10, width: 70 }} /></div>
         </div>
       ))}
     </section>

@@ -359,7 +359,7 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
   - `/gameday`, `/gameday/live`, `/gameday/live/go`, `/gameday/people` and `/gameday/room` all answer 200.
 - **Not checked yet:** going live with a real wallet sign-in, and video between two devices.
 
-### Real team badges on World's games (local, not deployed, 7 Dec, WAT)
+### Real team badges on World's games (live, `d41883c`, 7 Dec, WAT)
 
 - **What:**
   - World sends a placeholder picture for every team (a ball or a football on the team colour). Now every World team gets its real badge: from ESPN's public logo server for NBA, NFL and NHL, and from Polymarket's public team list for soccer and college.
@@ -378,6 +378,32 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
   - Every soccer and college match was listed and checked by name: Illinois is Fighting Illini, Minnesota is Golden Gophers, and Texas A&M-Corpus Christi is the Southland school.
   - Tests: 42 pass. `tsc` clean.
 
+### Topic pages you can read at a glance (local, not deployed, 7 Dec, WAT)
+
+- **Why:** Afeez said the Politics, Economy and other topic pages were "confusing and hard to understand", then "no logo?". Every card had the same green chart picture, because World sends one stock picture per category. Answers were in a jumbled order ("Above 6.0%, Above 6.5%, Above 4.5%"), used order book numbers ("Above $119,999.99", "25 bps increase"), and cards had no buttons, so nothing said how to bet.
+- **What:**
+  - **Real pictures:** each question is looked up once a day in Polymarket's public search and matched by its words. Rare words count for more, so a Las Vegas weather question never gets Chengdu's picture. Answers that are names get their own picture: candidates' faces, company logos, film posters. Questions with no close match show the category's own mark instead of World's stock picture.
+  - **Cards that say how to bet:**
+    - A yes or no question shows its chance big, with Yes and No buttons and their odds.
+    - A question with many answers shows its likeliest three, each with a Yes button and its odds.
+    - Each button opens the bet slip on that answer. The rest of the card opens the question.
+    - All cards are the same size now. Before, the first two were wider than the rest.
+  - **Plain answers:**
+    - Levels read low to high.
+    - Order book edges are rounded: "Above $120,000", "27,500 to 28,000".
+    - The Fed's "25 bps increase" reads "Up 0.25%".
+    - Analyst shorthand is dropped from titles: "(CPI YoY)", "(U3)".
+  - **Fixed:**
+    - A question with one answer left open out of many said "chance of yes" without saying yes to what. It now shows that answer's name.
+    - The answer list on a question page showed the buy price as the chance (98%), while the card and the top of the page showed the chance (97%). All three now show the same number.
+- **Files:**
+  - New: `lib/gd/qart.ts`, `lib/gd/tidy.ts`, `lib/gd/tidy.test.ts`.
+  - Changed: `lib/gd/worldVenue.ts`, `lib/gd/types.ts`, `components/gd/Topics.tsx`, `components/gd/Loading.tsx`, `components/gd/gd.css`.
+- **Proof (local):**
+  - Headless Chrome screenshots of Economy, Politics, Finance, Culture and Weather at laptop and phone size, light and dark, and of the Fed and Republican nominee question pages.
+  - Tapping "Yes 4.70" on Marco Rubio's row opened the bet slip on "Marco Rubio win" at odds 4.70.
+  - Tests: 49 pass. `tsc` clean.
+
 ### Deploy, 7 Dec, about 10:40 WAT
 
 - **Commit:** `d41883c` (real team badges, esports row pictures), on mysesame.app.
@@ -386,7 +412,7 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
   - Esports rows under "Your teams" show the game's mark or the stream frame.
   - The team picker shows the real crests and still saves picks and lands on "Your teams".
 
-### Two phone bugs on the board (local, not deployed, 7 Dec, WAT)
+### Two phone bugs on the board (live, `1efa924`, 7 Dec, WAT)
 
 - **Sign-in card:** the card under the big game showed only a large Sesame logo. Its "Sign in to bet", "Try with practice money" and "See someone's live bets" buttons were hidden under that logo, because the phone layout hid the photo but not the logo layer. Fixed: the card now shows its buttons.
 - **"Biggest game on now":**
@@ -394,3 +420,35 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
   - On phones, the esports game mark no longer covers the team names.
 - **Files:** `components/gd/gd.css`, `components/gd/Board.tsx`.
 - **Proof:** phone screenshots before and after (headless Chrome, 390 px wide).
+
+### A calmer board, and Live rebuilt (local, not deployed, 7 Dec, WAT)
+
+- **Why:** Afeez said the site felt like "a lot going on" and asked whether betting and the sections were intuitive. Then: "the live screen is stupid". A walk through on a phone with no wallet found:
+  - about 20 places to go before a game;
+  - the same three buttons offered three times;
+  - two number styles for one price;
+  - rows that did not look like bets;
+  - a Live tab showing one blurred card when only one game was on.
+- **What:**
+  - **Fewer ways in:**
+    - The intro card is gone; the big live game is the first thing on the board.
+    - Header and phone tabs are Board/Today, Live, Book, People and More. More holds Trade (Phoenix) and Agent.
+    - The category row keeps every market (Sports, Esports, Politics, Crypto, Economy, Culture, Finance, Weather). Afeez asked to keep them in view.
+  - **One number style:** the odds bar on the board and on the game page shows odds (2.37), the same number as the side's button and the ticket. The bar's widths are still the chances.
+  - **Rows look like bets:**
+    - On a phone, each side's odds sit at the end of its line.
+    - The × on every For you row is gone.
+    - For you rows had been taking the record card's padding and two columns through a shared class name. They have their own class now.
+  - **Practice money where people decide to bet:** a signed-out bet slip shows "Try with practice money" under "Sign in to bet". The practice slip starts at $5, the same as the real one.
+  - **Live, rebuilt:**
+    - A normal page: "Live" with how many games are on, and Go live.
+    - The people streaming, when anyone is.
+    - A card per live game: picture, league and period, score, odds buttons that open the bet slip on that side, who is betting, and "Watch together" into the room.
+    - "Starting soon" when fewer than three games are on.
+    - The full-screen room is unchanged.
+- **Files:**
+  - New: `components/gd/LivePage.tsx`, `components/gd/More.tsx`.
+  - Changed: `components/gd/Chrome.tsx`, `components/gd/Cats.tsx`, `components/gd/Board.tsx`, `app/gameday/page.tsx`, `app/gameday/live/page.tsx`, `components/gd/parts.tsx`, `components/gd/Match.tsx`, `components/gd/ForYouFeed.tsx`, `components/gd/Ticket.tsx`, `components/gd/Demo.tsx`, `components/gd/gd.css`.
+- **Proof (local):**
+  - Headless Chrome screenshots at phone and laptop size: board, both More menus, Live, a game page, and the signed-out slip with practice money.
+  - Tests: 42 pass. `tsc` clean.

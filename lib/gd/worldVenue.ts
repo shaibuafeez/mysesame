@@ -15,6 +15,8 @@ import { PERIODS, isUpDown as isRoundTitle, upDownSide } from './rounds';
 import { phxMinutes } from '@/lib/perps/phoenix';
 import { VenueError } from './venueError';
 import { crestFor, warmCrests } from './crests';
+import { isStock, knownArt, norm, warmArt } from './qart';
+import { tidyLabel, tidyTitle } from './tidy';
 import { RPC_URL, USDC_MINT } from '@/lib/sol/config';
 import type {
   Activity, ActivityKind, Book, Board, CashOut, CashOutLeg, Crowd, Depth, EventView, FeedBet, ForYou, ForYouGame, Game, Leader, LeaderMetric, LeaderPeriod, Leaders, Line, Mkt,
@@ -975,31 +977,47 @@ const isUpDown = (e: any) => (Array.isArray(e?.tags) ? e.tags : []).some((t: str
 const openM = (m: Mkt) => m.status === 'open' && m.price.buyYes != null && m.price.buyYes > 0.005 && m.price.buyYes < 0.995;
 
 function outcome(m: Mkt, only: boolean): Outcome {
-  return { marketId: m.id, label: only ? 'Yes' : m.title || m.yesLabel, chance: chanceOf(m.price), buyYes: m.price.buyYes, buyNo: m.price.buyNo };
+  return { marketId: m.id, label: only ? 'Yes' : tidyLabel(m.title || m.yesLabel), chance: chanceOf(m.price), buyYes: m.price.buyYes, buyNo: m.price.buyNo };
 }
 
 function topic(e: any, markets?: Mkt[]): Topic | null {
   const title = String(e?.title ?? '').trim();
   if (!e?.ticker || !title) return null;
-  const ms: Mkt[] = (markets ?? (Array.isArray(e.markets) ? e.markets : []).map((m: any) => mkt(m, String(e.ticker), ''))).filter(openM);
+  const every: Mkt[] = markets ?? (Array.isArray(e.markets) ? e.markets : []).map((m: any) => mkt(m, String(e.ticker), ''));
+  const ms = every.filter(openM);
   if (!ms.length) return null;
   const sorted = [...ms].sort((a, b) => (chanceOf(b.price) ?? 0) - (chanceOf(a.price) ?? 0));
   const close = Math.max(0, ...ms.map((m) => m.closeTime ?? 0));
-  const only = ms.length === 1;
+  // A plain yes or no question has one market. One answer still open out of many (the rest all but
+  // settled) keeps its own name, or "yes" would not say yes to what.
+  const only = every.length === 1;
   return {
-    id: String(e.ticker), category: String(e.category ?? ''), sub: Array.isArray(e.tags) && e.tags[0] ? String(e.tags[0]) : null, title,
+    id: String(e.ticker), category: String(e.category ?? ''), sub: Array.isArray(e.tags) && e.tags[0] ? String(e.tags[0]) : null, title: tidyTitle(title),
     image: e.imageUrl ?? null, volumeUsd: micro(e.volume) ?? 0,
     closeTime: close ? new Date(close * 1000).toISOString() : null, live: false,
-    outcomes: sorted.slice(0, 4).map((m) => outcome(m, only)), openCount: ms.length,
+    outcomes: sorted.slice(0, 4).map((m) => outcome(m, only)), openCount: ms.length, ...(only ? { yesNo: true } : {}),
+  };
+}
+
+/** A question with Polymarket's art in place of World's stock picture, and each answer's own
+ *  picture where it has one. Whatever is not looked up yet keeps what World sent. */
+function withArt(t: Topic): Topic {
+  const a = knownArt(t, t.outcomes.map((o) => o.label));
+  if (!a) return t;
+  return {
+    ...t, image: isStock(t.image) ? a.image ?? t.image : t.image,
+    outcomes: t.outcomes.map((o) => { const img = a.answers.get(norm(o.label)); return img ? { ...o, image: img } : o; }),
   };
 }
 
 /** A category's busiest open questions. Read once a minute per category. */
-export function topics(cat: TopicCat): Promise<Topics> {
-  return cached(`topics:${cat}`, 60_000, async () => {
+export async function topics(cat: TopicCat): Promise<Topics> {
+  const raw = await cached(`topics:${cat}`, 60_000, async () => {
     const rows = await eventsList(`status=active&category=${cat}&withNestedMarkets=true&sortBy=volume&sortOrder=desc`, 1, 60);
     return { category: cat, topics: rows.filter((e) => !isUpDown(e)).map((e) => topic(e)).filter((t): t is Topic => !!t).slice(0, 40), now: Date.now() };
   });
+  await warmArt(raw.topics, 1_500);
+  return { ...raw, topics: raw.topics.map(withArt) };
 }
 
 export async function topicView(id: string): Promise<TopicView> {
@@ -1008,7 +1026,12 @@ export async function topicView(id: string): Promise<TopicView> {
   const t = topic(e, markets);
   if (!t) throw new VenueError('This question has no open answers right now.', 'closed', 404);
   markets.sort((a, b) => Number(!openM(a)) - Number(!openM(b)) || (b.price.buyYes ?? 0) - (a.price.buyYes ?? 0));
-  return { topic: t, markets, now: Date.now() };
+  await warmArt([t], 2_500);
+  const named = markets.map((m) => ({ m, label: tidyLabel(m.title || m.yesLabel) }));
+  const a = knownArt(t, named.map((x) => x.label));
+  const art: Record<string, string> = {};
+  for (const { m, label } of named) { const img = a?.answers.get(norm(label)); if (img) art[m.id] = img; }
+  return { topic: withArt(t), markets, now: Date.now(), art };
 }
 
 // ── up or down rounds ───────────────────────────────────────────────────────────────────────────
@@ -1101,7 +1124,7 @@ export function trending(): Promise<Topics['topics']> {
     const lists = await Promise.all(cats.map((c) => topics(c).then((t) => t.topics).catch(() => [] as Topic[])));
     const fair = (t: Topic) => { const c = t.outcomes[0]?.chance; return c != null && c >= 0.03 && c <= 0.97; };
     const out: Topic[] = [];
-    for (const l of lists) { const t = l.find((x) => x.openCount === 1 && fair(x)) ?? l.find(fair); if (t) out.push(t); }
+    for (const l of lists) { const t = l.find((x) => x.yesNo && fair(x)) ?? l.find(fair); if (t) out.push(t); }
     for (const l of lists) for (const t of l) if (out.length < 8 && fair(t) && !out.includes(t)) { out.push(t); break; }
     return out.slice(0, 8);
   });
