@@ -6,6 +6,8 @@
 import { parseAsk, sideLabel, SPORTS, oddsWord, leftToday, losses, usd, sportOf, type AgentAppId } from '@/lib/gd/agent';
 import { board, eventView, VenueError } from '@/lib/gd/venue';
 import type { Game } from '@/lib/gd/types';
+import { ruleText } from '@/lib/gd/rule';
+import { REPLAY_FLAG, REPLAY_TEAMS, replayRule, runReplay } from '@/lib/gd/replay';
 import { getAgent, logEvent, newId, updateAgent } from './store';
 import { viewOf } from './view';
 import { tickAgent } from './engine';
@@ -26,10 +28,23 @@ export const TOOLS = [
   },
   {
     name: 'ask_agent',
-    description: 'Ask the agent to bet, in plain words, on one game. Example: "Back Barcelona at 2.50 or better" or "$5 on the Heat". The agent waits until the odds are at or above the line, then bets once. It refuses anything outside its limits.',
+    description: 'Ask the agent to bet, in plain words, on one game. Examples: "Back Barcelona at 2.50 or better", "$5 on the Heat", or, for football, "Back Arsenal if they go a goal behind before the 70th minute, at 2.0 or better". The agent waits until the condition and the odds are met, then bets once with real money. It refuses anything outside its limits. Use replay_rule first to see how a rule behaves without money.',
     inputSchema: {
       type: 'object', required: ['game', 'instruction'],
       properties: { game: { type: 'string', description: 'The game id from whats_on, or its teams (e.g. "Barcelona Sevilla").' }, instruction: { type: 'string' } },
+    },
+  },
+  {
+    name: 'replay_rule',
+    description: 'A dry run with NO real money and NO real game: plays a rule through a made-up football match (Arsenal v Chelsea, with a scripted score and odds) using the same decision check the real agent runs, and returns what it would do each minute and why. Use it to show how a rule behaves before asking the agent for a real bet. Nothing is placed and nothing is saved.',
+    inputSchema: {
+      type: 'object', required: ['instruction'],
+      properties: {
+        instruction: { type: 'string', description: 'The rule in plain words, about Arsenal or Chelsea. Example: "$5 on Arsenal if they go behind before the 70th minute, at 2.0 or better".' },
+        daily_budget: { type: 'number', description: 'Dollars a day. Default 20.' },
+        per_bet: { type: 'number', description: 'Most on one bet. Default 5.' },
+        used_today: { type: 'number', description: 'Dollars of today\'s budget already used. Default 0.' },
+      },
     },
   },
   {
@@ -116,10 +131,27 @@ async function callTool(owner: string, app: AgentAppId | null, name: string, arg
       await updateAgent(owner, (r) => {
         r.orders.unshift({ ...res.order, id, createdAt: Date.now(), status: 'waiting', via: app ?? 'sesame' });
         r.orders = r.orders.slice(0, 100);
-        logEvent(r, 'order', `Waiting: ${usd(res.order.amount)} on ${res.order.pick} at ${oddsWord(res.order.below)} or better`);
+        logEvent(r, 'order', res.order.when ? `Waiting: ${ruleText(res.order, res.order.pick)}` : `Waiting: ${usd(res.order.amount)} on ${res.order.pick} at ${oddsWord(res.order.below)} or better`);
       });
       void tickAgent(owner, true).catch(() => {});
       return text(`${res.reply} (${game.title}, bet_id=${id})`);
+    }
+    case 'replay_rule': {
+      // A dry run on the scripted match. It reads nothing about the owner and writes nothing.
+      const parsed = replayRule(String(args.instruction ?? '').slice(0, 300));
+      if (!parsed.ok) return text(`${REPLAY_FLAG}\n${parsed.why}`, true);
+      const n = (x: unknown, d: number) => (typeof x === 'number' && x >= 0 && x <= 100_000 ? x : d);
+      const budget = { perBet: n(args.per_bet, 5), daily: n(args.daily_budget, 20), usedToday: n(args.used_today, 0), lossesToday: 0, stopAfter: 2 };
+      const run = runReplay(parsed.rule, budget, 90, parsed.side);
+      return text([
+        REPLAY_FLAG,
+        `Made-up match: ${REPLAY_TEAMS.left} v ${REPLAY_TEAMS.right}. The score and odds are scripted; the decisions use the agent's real rule check.`,
+        `Rule: ${ruleText(parsed.rule, parsed.pick)}`,
+        `Budget: ${usd(budget.daily)} a day, ${usd(budget.perBet)} a bet, ${usd(budget.usedToday)} used.`,
+        ...run.lines.map((l) => `${l.minute}' ${l.text}`),
+        `Result: ${run.placedAt != null ? `one ${usd(parsed.rule.amount)} bet in minute ${run.placedAt} (in the replay only)` : 'no bet'}.`,
+        'Nothing was placed. A real rule is set with ask_agent on a real game.',
+      ].join('\n'));
     }
     case 'cancel_bet': {
       const ok = await updateAgent(owner, (r) => {
@@ -164,7 +196,7 @@ export async function handle(owner: string, msg: Json, appHint: AgentAppId | nul
         protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'sesame', title: 'Sesame', version: '1.0.0' },
-        instructions: 'Sesame is a live sports prediction market on Solana. Use whats_on to find games and prices, ask_agent to have the user\'s agent bet within their limits, and agent_status to see what it is doing. Prices are in cents per $1 share. Never promise wins.',
+        instructions: 'Sesame is a live sports prediction market on Solana. Use whats_on to find games and prices, ask_agent to have the user\'s agent bet within their limits, and agent_status to see what it is doing. Odds are decimal: a winning $1 bet returns $1 times the odds. replay_rule shows how a rule behaves on a made-up match with no money; say clearly that it is a replay. Never promise wins.',
       });
     }
     case 'ping': return reply({});

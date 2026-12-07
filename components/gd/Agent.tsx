@@ -5,6 +5,7 @@
 // speak for themselves, and the lock marks the two Solana enforces (the daily allowance, and that
 // money only goes to the agent's own pocket).
 
+import AgentReplay from './AgentReplay';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAgent, AgentError, type Prepared } from '@/lib/gd/agentClient';
@@ -391,8 +392,9 @@ export function AgentPage() {
             </ul>
           </div>
           <LimitsLink />
-          <div className="gd-ag-end"><SignInButton label="Sign in to set it up" className="gd-ag-cta" /></div>
+          <div className="gd-ag-end"><SignInButton label="Sign in to set it up" className="gd-ag-cta" /><a href="#replay" className="gd-pill glass gd-ag-see">Watch a replay first</a></div>
         </section>
+        <AgentReplay />
       </main>
     );
   }
@@ -509,7 +511,16 @@ export function AgentConnect() {
 
 export function AgentStrip() {
   const { view: v } = useAgent();
-  if (!isSet(v) || !v) return null;
+  // No agent yet: the way in to the replay, where anyone can watch a rule work without signing in.
+  if (!isSet(v) || !v) {
+    return (
+      <Link href="/gameday/agent#replay" className="gd-ag-strip promo">
+        <Glyph size={34} />
+        <span className="m"><b>An agent that bets for you, inside limits you set</b><em>&ldquo;Back Arsenal if they go a goal behind.&rdquo;</em></span>
+        <span className="go">Watch a replay</span>
+      </Link>
+    );
+  }
   return (
     <Link href="/gameday/agent" className="gd-ag-strip">
       <Glyph size={34} />

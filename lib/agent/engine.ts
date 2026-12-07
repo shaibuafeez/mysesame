@@ -11,6 +11,7 @@ import { oddsWord, usd } from '@/lib/gd/agent';
 import { book, eventView, execute, quoteBuy } from '@/lib/gd/venue';
 import { allAgents, getAgent, logEvent, unseal, updateAgent } from './store';
 import { topUpPocket, WINDOW_MS } from './swig';
+import { evaluate, minuteOf, type Snapshot } from '@/lib/gd/rule';
 import { topUpPocket as spendFromVault } from './limitsWallet';
 import { limitsRefusal } from './limits';
 import { forgetBalance, usage } from './view';
@@ -52,34 +53,45 @@ export async function tickAgent(owner: string, force = false): Promise<void> {
     if (!waiting.length) return;
 
     for (const o of waiting) {
-      let price: number | null = null;
-      let open = true;
+      // What is known about the game right now, then one decision from the shared rule evaluator
+      // (lib/gd/rule.ts, the same function the public replay runs).
+      let snap: Snapshot;
       try {
         const ev = await eventView(o.gameId);
         const m = ev.markets.find((x) => x.id === o.marketId) ?? ev.game.winner.find((x) => x.id === o.marketId);
-        open = !!m && m.status === 'open' && !ev.score?.ended;
-        price = m?.price.buyYes ?? null;
+        const sc = ev.score;
+        const num = (x: string | null | undefined) => (x != null && /^\d+$/.test(x) ? Number(x) : null);
+        snap = {
+          open: !!m && m.status === 'open', ended: !!sc?.ended, price: m?.price.buyYes ?? null,
+          left: num(sc?.left), right: num(sc?.right), minute: minuteOf(sc?.elapsed), live: !!sc?.live,
+          scoreAgeMs: sc?.updatedAt ? Date.now() - Date.parse(sc.updatedAt) : null,
+        };
       } catch { continue; }
-
-      if (!open) {
-        await updateAgent(owner, (r) => {
-          const x = r.orders.find((y) => y.id === o.id);
-          if (x?.status === 'waiting') { x.status = 'expired'; logEvent(r, 'cancelled', `Expired: ${x.pick} never reached ${oddsWord(x.below)}`); }
-        });
-        continue;
-      }
-      if (price == null || price > o.below) continue;
 
       const cur = await getAgent(owner);
       const { used } = usage(cur);
-      if (used + o.amount > cur.rules.daily) {
-        await wait(owner, o.id, `${usd(o.amount)} on ${o.pick} waits: today's ${usd(cur.rules.daily)} is used`);
+      // Losses are only read when everything else says bet (it costs a chain read).
+      const draft = evaluate(o, snap, { perBet: cur.rules.perBet, daily: cur.rules.daily, usedToday: used, lossesToday: 0, stopAfter: cur.rules.stopAfter });
+      const v = draft.act === 'bet'
+        ? evaluate(o, snap, { perBet: cur.rules.perBet, daily: cur.rules.daily, usedToday: used, lossesToday: await lossesToday(cur.swig!.pocket), stopAfter: cur.rules.stopAfter })
+        : draft;
+
+      if (v.act === 'stop') {
+        if (v.code === 'closed' || v.code === 'too-late') {
+          await updateAgent(owner, (r) => {
+            const x = r.orders.find((y) => y.id === o.id);
+            if (x?.status === 'waiting') { x.status = 'expired'; x.note = v.why; logEvent(r, 'cancelled', `Expired: ${x.pick}. ${v.why}`); }
+          });
+        } else await block(owner, o.id, `${usd(o.amount)} on ${o.pick} skipped: ${v.why}`);
         continue;
       }
-      if ((await lossesToday(cur.swig!.pocket)) >= cur.rules.stopAfter) {
-        await block(owner, o.id, `${usd(o.amount)} on ${o.pick} skipped: stopped after ${cur.rules.stopAfter} losses today`);
+      if (v.act === 'wait') {
+        // The budget and a stale score are worth telling the person once; the rest is just waiting.
+        if (v.code === 'budget') await wait(owner, o.id, `${usd(o.amount)} on ${o.pick} waits: today's ${usd(cur.rules.daily)} is used`);
+        else if (v.code === 'stale-score') await wait(owner, o.id, `${usd(o.amount)} on ${o.pick} waits: the score is out of date`);
         continue;
       }
+      const price = snap.price!;
 
       const agentKey = await unseal(cur.keys!.agent);
       const pocketKey = Keypair.fromSecretKey(await unseal(cur.keys!.pocket));

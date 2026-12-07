@@ -11,6 +11,7 @@
 
 import type { Game } from './types';
 import { oddsText } from './odds';
+import { whenIn, type RuleWhen } from './rule';
 
 export type AgentSport = 'football' | 'basketball' | 'tennis' | 'esports';
 
@@ -62,6 +63,8 @@ export interface AgentOrder {
   signature?: string;
   /** Why it was blocked, in plain words. */
   note?: string;
+  /** A score condition: place it only if the backed team is behind (lib/gd/rule.ts). */
+  when?: RuleWhen;
 }
 
 export type AgentEventKind = 'on' | 'paused' | 'resumed' | 'rules' | 'order' | 'cancelled' | 'placed' | 'blocked' | 'app';
@@ -174,6 +177,12 @@ export function parseAsk(text: string, game: Game, view: Pick<AgentView, 'rules'
     return { ok: false, reply: `This game isn’t on my list. I only bet on ${allowed}.` };
   }
 
+  // A score condition ("if they go a goal behind"). One the agent does not know is refused, never
+  // dropped: a bet placed without its condition is not the bet that was asked for.
+  const cond = whenIn(t);
+  if (cond === 'unsupported') return { ok: false, reply: 'I can wait for odds, or for a team to go behind. Try “Back Arsenal if they go a goal behind”.' };
+  if (cond && sport !== 'football') return { ok: false, reply: 'I can only watch the score in football for now.' };
+
   const amt = /\$\s?(\d+(?:\.\d{1,2})?)/.exec(t) ?? /(\d+(?:\.\d{1,2})?)\s?(?:dollars|usd|bucks)\b/i.exec(t);
   const target = targetPrice(t);
   const amount = amt ? Number(amt[1]) : view.rules.perBet;
@@ -195,6 +204,20 @@ export function parseAsk(text: string, game: Game, view: Pick<AgentView, 'rules'
   if (amount > view.rules.perBet) return { ok: false, reply: `That’s over your ${usd(view.rules.perBet)} per bet. Say ${usd(view.rules.perBet)} or less.` };
   const left = leftToday(view);
   if (amount > left) return { ok: false, reply: left > 0 ? `Only ${usd(left)} left today.` : 'Today’s limit is used. It refills tomorrow.' };
+
+  if (cond) {
+    const label = sideLabel(side);
+    const which: 'left' | 'right' | null = label === game.left.name ? 'left' : label === game.right.name ? 'right' : null;
+    if (!which) return { ok: false, reply: 'Name the team to watch, like “Back Arsenal if they go a goal behind”.' };
+    // With no odds named, a team that goes behind gets longer odds, so any odds from 1.01 up are taken.
+    const floor = target ?? 0.99;
+    const mins = cond.beforeMinute != null ? ` before minute ${cond.beforeMinute}` : '';
+    return {
+      ok: true,
+      order: { gameId: game.id, gameTitle: game.title, marketId: side.id, pick: label, below: floor, amount, when: { kind: 'behind', side: which, ...(cond.beforeMinute != null ? { beforeMinute: cond.beforeMinute } : {}) } },
+      reply: `Done. ${usd(amount)} on ${label} if they are behind${mins}${target != null ? `, at odds ${oddsWord(floor)} or better` : ''}. Once.`,
+    };
+  }
 
   return {
     ok: true,
