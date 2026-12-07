@@ -325,7 +325,10 @@ export default function BoardScreen({ initial, intro = false, only }: { initial?
   const ahead = (only ? 48 : 12) * 3600_000;
   const later = games.filter((g) => !g.live && g.beginAt && g.beginAt * 1000 > now && g.beginAt * 1000 - now < ahead).sort((a, b) => (a.beginAt ?? 0) - (b.beginAt ?? 0));
   const sportsHere = SPORTS.filter((s) => liveAll.some((g) => g.sport === s));
-  const featured = [...liveAll].filter(fresh).sort((a, b) => b.volumeUsd - a.volumeUsd)[0] ?? liveAll[0] ?? later[0];
+  // A sports game leads the board when one is on: esports volume (Polymarket) dwarfs World's, and a
+  // fan opening Sesame for the game should see a game, not a Counter-Strike qualifier.
+  const sportsFirst = (a: Game, b: Game) => Number(a.sport === 'Esports') - Number(b.sport === 'Esports') || b.volumeUsd - a.volumeUsd;
+  const featured = [...liveAll].filter(fresh).sort(sportsFirst)[0] ?? [...liveAll].sort(sportsFirst)[0] ?? later[0];
 
   const hour = useLocalHour() ?? 12;
   const when = hour >= 17 || hour < 4 ? 'tonight' : 'today';

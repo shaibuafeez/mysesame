@@ -1176,7 +1176,9 @@ a.gd-fyp:hover { background: var(--card); box-shadow: inset 0 0 0 1px rgba(var(-
   .gd-qlist .gd-q-pct { width: 52px; font-size: 18px; line-height: 1.3; }
   /* The sign-in card under the big game: a plain card, not a second full-screen photo. */
   .gd-photo.connect { height: auto !important; background: var(--card) !important; box-shadow: 0 1px 2px rgba(var(--sh), .04), 0 18px 40px -26px rgba(var(--sh), .25); }
-  .gd-photo.connect > .gd-ph, .gd-photo.connect > .gd-shade, .gd-photo.connect > .gd-top { display: none; }
+  .gd-photo.connect > .gd-ph, .gd-photo.connect > .gd-shade, .gd-photo.connect > .gd-top, .gd-photo.connect > .gd-connect-brand, .gd-photo.connect > .gd-esc, .gd-photo.connect > .gd-split { display: none; }
+  /* On a phone the hero's words sit over the middle of the picture, where an esports mark would cover them. */
+  .gd-photo.main .gd-esc img.mk { display: none; }
   .gd-photo.connect .gd-sheet { position: static !important; padding: 22px !important; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 

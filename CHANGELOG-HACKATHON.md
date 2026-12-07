@@ -377,3 +377,20 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
   - The board's 240 teams went from 151 World placeholders to 154 Polymarket badges plus 86 ESPN logos, with 0 placeholders left.
   - Every soccer and college match was listed and checked by name: Illinois is Fighting Illini, Minnesota is Golden Gophers, and Texas A&M-Corpus Christi is the Southland school.
   - Tests: 42 pass. `tsc` clean.
+
+### Deploy, 7 Dec, about 10:40 WAT
+
+- **Commit:** `d41883c` (real team badges, esports row pictures), on mysesame.app.
+- **Checked on mysesame.app:**
+  - The live board's 240 teams show 154 Polymarket badges and 86 ESPN logos, with no World placeholders.
+  - Esports rows under "Your teams" show the game's mark or the stream frame.
+  - The team picker shows the real crests and still saves picks and lands on "Your teams".
+
+### Two phone bugs on the board (local, not deployed, 7 Dec, WAT)
+
+- **Sign-in card:** the card under the big game showed only a large Sesame logo. Its "Sign in to bet", "Try with practice money" and "See someone's live bets" buttons were hidden under that logo, because the phone layout hid the photo but not the logo layer. Fixed: the card now shows its buttons.
+- **"Biggest game on now":**
+  - It now prefers a sports game when one is live. Before, it always picked an esports match, because Polymarket's esports volume is far larger than World's.
+  - On phones, the esports game mark no longer covers the team names.
+- **Files:** `components/gd/gd.css`, `components/gd/Board.tsx`.
+- **Proof:** phone screenshots before and after (headless Chrome, 390 px wide).
