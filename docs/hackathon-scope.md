@@ -19,7 +19,7 @@ Commit `ed8f726` ("pre-hackathon baseline", dated 30 November 2026) holds everyt
 
 The list, with a commit for each item, is in [`../HACKATHON.md`](../HACKATHON.md). The day-by-day log with reasons and proof is [`../CHANGELOG-HACKATHON.md`](../CHANGELOG-HACKATHON.md).
 
-Added on 7 December and **not committed or deployed yet**:
+Added on 7 December (commit `2bc0b14`):
 
 - the score rule ("if they go behind") and the shared rule evaluator, `lib/gd/rule.ts`;
 - the public agent replay, `components/gd/AgentReplay.tsx`;

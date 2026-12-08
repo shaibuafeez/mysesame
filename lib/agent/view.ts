@@ -6,6 +6,7 @@ import { usdcOf, WINDOW_MS } from './swig';
 import { SWIG_PROGRAM_ADDRESS } from '@swig-wallet/classic';
 import { vaultUsd } from './limitsWallet';
 import { explorerAddress, LIMITS_PROGRAM_ID } from './limits';
+import { X, xOn } from '@/lib/x/config';
 
 const SWIG_PROGRAM = String(SWIG_PROGRAM_ADDRESS);
 
@@ -52,6 +53,7 @@ export async function viewOf(r: AgentRecord, full: boolean): Promise<AgentView> 
     events: full ? r.events.slice(0, 30) : [],
     apps: full ? APPS.map((a) => ({ id: a.id, connectedAt: r.apps[a.id] ?? null })) : [],
     linkTail: full && r.link ? r.link.tail : null,
+    ...(xOn() ? { x: { relay: X.relayHandle, handle: full ? r.x?.handle ?? null : null } } : {}),
     now: Date.now(),
   };
 }

@@ -5,100 +5,144 @@
 <h1 align="center">Sesame</h1>
 
 <p align="center">
-  <b>Game-day prediction markets on Solana, for fans who have never touched crypto.</b><br />
-  Bet on the game you are watching, see every bet next to its live score, watch it live with the people you follow and copy their bets the second they land, and let an agent bet for you inside a daily budget and a per-bet cap you set.
+  <b>Tell it the bet you would make if you were watching the game. It watches for you, inside a budget you set.</b><br />
+  Game-day prediction markets on Solana: every bet next to its live score, an agent that follows a rule and explains every decision, and a budget held on Solana.
 </p>
 
 <p align="center">
-  <a href="https://mysesame.app"><b>Open the live app</b></a> ·
-  <a href="https://mysesame.app/gameday?demo=1">Try it with practice money</a> ·
+  <a href="https://mysesame.app"><b>Live app</b></a> ·
+  <a href="https://mysesame.app/gameday/agent#replay"><b>Watch the agent work (no account)</b></a> ·
+  <a href="https://mysesame.app/gameday?demo=1">Bet with practice money</a> ·
   <a href="HACKATHON.md">What we built this week</a> ·
-  <a href="https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet">Our limits program (devnet)</a> ·
-  <a href="#verify-it-yourself">Verify it yourself</a>
+  <a href="docs/implementation-status.md">What is real, simulated or devnet</a>
 </p>
 
 <p align="center">
-  <img src="docs/screens/board.jpg" width="200" alt="The board: the biggest live game, with real odds" />
-  <img src="docs/screens/game.jpg" width="200" alt="A live game: score, chances and every market" />
-  <img src="docs/screens/foryou.jpg" width="200" alt="For you: games ranked for this fan, with the reason" />
-  <img src="docs/screens/trade.jpg" width="200" alt="Trade: long or short SOL on Jupiter Perps" />
+  <img src="docs/screens/agent.jpg" width="190" alt="The agent replay: a rule, the match, and the bet placed when Arsenal go behind" />
+  <img src="docs/screens/board.jpg" width="190" alt="The board: tonight's biggest game with real odds" />
+  <img src="docs/screens/feed.jpg" width="190" alt="The feed: public bets as posts, with Same bet" />
+  <img src="docs/screens/practice.jpg" width="190" alt="A practice bet slip, labelled demo mode, no real money" />
 </p>
 
 ---
 
-## The request
+## In one minute
+
+**Who it is for.** A football fan with a game on and a phone in their hand. Not a trader.
+
+**The problem.** The bet they want is conditional: *"if we go a goal down, I want us at better odds."* They will not be at their phone at that moment. And if they hand the job to software, they need to know it cannot spend more than they said.
+
+**What Sesame does.**
+
+1. You give it a rule in plain words: *"$5 on Arsenal if they go behind before the 70th minute, at odds of 2.0 or better."*
+2. You set a budget: so much a day, so much a bet.
+3. It watches the score and the odds, bets once when the rule is met, and tells you why every time it does not.
+4. The budget is an allowance on Solana, not a setting in our database. Our own program for it, Sesame Limits, refuses a stake over the cap. It was deployed to mainnet on 8 December and is proven on devnet; until it is switched on for new agents, a Swig wallet holds the allowance on mainnet.
+
+Around that sits the game-day screen the Solana Foundation asked for: every open bet next to its live score, on World's markets.
 
 > "a single live screen showing a football fan's open prediction-market positions across several games, built on top of existing trading and settlement layers."
 >
 > Kyle Samani, "Game-day mode for prediction markets", Solana Foundation Request for Startups
 
-Sesame is that screen. It builds no exchange and no resolution layer: markets, orders and settlement are World's (world.xyz) on Solana, with esports from Jupiter. The work goes into the live experience:
+**Hackathon track fit:** *Trading: bots and agents* and *Consumer: social and copy trading*. We built no exchange and no resolution layer. Markets, orders and settlement are World's (world.xyz) and Jupiter's.
 
-- **Track positions across live games.** *My bets* puts every open bet next to its live score. On top sit four numbers: what is in play, what it is worth now, what it pays if every bet wins, and the game that swings your bets most right now.
-- **Discover markets related to a fan's interests.** *For you* ranks games by the teams you follow, what the people you follow are betting, and what you actually bet on. Each game carries the one line that explains why it is there.
+## Try it in two minutes, with no account and no money
 
-## Who it is for
+| Step | Where | What you should see |
+|---|---|---|
+| 1 | [mysesame.app/gameday/agent#replay](https://mysesame.app/gameday/agent#replay), press **Play** | A made-up match, labelled "Replay. Simulated events, no real funds." In minute 24 Chelsea score and the log reads "Bet placed in the replay: $5 at odds 2.60." |
+| 2 | Same card, **Odds too low**, press Play | No bet. The log reads "Odds are 2.60. The rule wants 3.00 or better." |
+| 3 | Same card, **Budget used**, press Play | No bet. The log reads "Today's $20 budget is used. $0 left." |
+| 4 | [mysesame.app/gameday?demo=1](https://mysesame.app/gameday?demo=1), tap any odds | A practice bet slip on a real game at its real odds, under a "Demo mode, no real money" banner. |
+| 5 | [mysesame.app/gameday/people](https://mysesame.app/gameday/people), tap **Same bet** on a post | Your own bet slip opens on that side, showing the other person's odds and the odds now. |
 
-A fan with a game on TV and a phone in their hand, not a trader.
+The replay is not an animation. Each minute calls the same function the real agent calls, [`evaluate` in `lib/gd/rule.ts`](lib/gd/rule.ts). Only the match is scripted.
 
-- **Sign in:** with email, Google or Apple. A Solana wallet is created for them by Privy; they never see a seed phrase.
-- **Money:** a dollar balance, topped up by card, Apple Pay or crypto. Every price reads as a chance: 62¢ pays $1 if right.
-- **Plain words:** *bet*, *cash out*, *collect*, *ends at*. Never *contract*, *claim*, *liquidation* or *Solscan*.
-- **Limits:** the fan sets their own, every bet is checked against them, and suggestions stop once the day's limit is used.
+## How this answers the judging question
 
-## What it does
+*"Could this be a real product that people will actually use?"*
 
-| | |
+| What judges look for | Our answer | Where to check |
+|---|---|---|
+| **A real user and problem** | A fan who wants a conditional bet placed while they are away, and who must be able to cap what software spends. | The rule in plain words: [`lib/gd/agent.ts`](lib/gd/agent.ts) (`parseAsk`), [`lib/gd/rule.ts`](lib/gd/rule.ts) (`whenIn`). The request we answer is quoted above. |
+| **A working end-to-end demo** | Live on mainnet data at [mysesame.app](https://mysesame.app). The replay, practice money and the feed all work with no account. Real bets are signed by the user's own wallet. | The five steps above. [`docs/verification.md`](docs/verification.md) lists every check we ran and its result. |
+| **A reason it belongs on Solana** | A bet is one transaction from the fan's own wallet. The agent's budget is an on-chain allowance: our program, deployed to mainnet on 8 December, with public refused transactions on devnet, and a Swig wallet on mainnet. Bets are public, so copying one needs no sign-up from the person copied. | [Sesame Limits](#sesame-limits-our-solana-program) and its devnet transactions below. [`onchain/programs/sesame-limits`](onchain/programs/sesame-limits). |
+| **Quality of execution** | 72 app tests and 25 program tests pass. Every skip has a reason in words. Practice, replay, devnet and mainnet are labelled wherever they appear. | `npx vitest run` and `LIMITS_IT=1 npx vitest run onchain` ([commands](#verify-it-yourself)). |
+| **What is new this week** | Everything after the baseline commit `ed8f726` of 30 November: 16 commits by 7 December, about 14,000 lines added across 177 files (lock files left out). | [`HACKATHON.md`](HACKATHON.md), each item with its commit. `git diff --shortstat ed8f726 HEAD`. |
+
+## What is real, what is simulated, what is devnet
+
+We would rather tell you than have you find out.
+
+| | Status |
 |---|---|
-| **Live board** | The biggest live games on real photographs of their sport, live scores, real club badges, and every market grouped the way a fan thinks: winner, spread, total, both teams to score, maps. A first visit starts with picking your teams. |
-| **Live** | Every game being played now as a card with its score and odds, one tap from the bet slip, and the people streaming it. |
-| **Live rooms** | A bettor goes live on a game with their camera. Viewers watch, chat and cheer, see each of the host's bets land the moment it fills, and copy it with one tap ([how](#the-social-layer-live-rooms)). |
-| **Watch the game** | Esports broadcasts play in the page, with the odds over the video and the order sheet beside it. |
-| **My bets** | Every position next to its live score, with what is in play, worth now, if every bet wins, and the biggest swing now. Wins are collected in one tap. |
-| **For you** | Rows for *your teams*, *your people* and *because you bet*, ranked like X's open-sourced For You feed ([how](#for-you-ranked-like-xs-feed)). |
-| **People** | Follow bettors, see their open bets live, and copy one with *Same bet*. Any wallet's bets can be opened read-only. |
-| **Agent** | "Back Arsenal if they go a goal behind." It bets for you while you watch, work or sleep, inside a daily budget and a per-bet cap ([how the limits work](#sesame-limits-our-solana-program)). |
-| **Topics** | Politics, economy, crypto, culture, finance and weather questions, with real pictures, candidates' faces and company logos, plain answers, and Yes and No one tap from the bet slip. |
-| **Practice money** | Everything with pretend money and no sign-in: live games, real scores and real prices, pretend bets kept apart from real ones, and a banner on every screen while it is on. It never opens a real bet and does not get around country blocks. |
-| **Trade** | Long or short SOL, BTC and ETH from the same balance on Phoenix (its live order book, the default) or Jupiter Perps, with a live gliding chart and a boost from 2× to 20×. |
+| Board, game pages, odds, live scores | **Real**, mainnet data from World. |
+| A bet from the bet slip | **Real**, signed by the user's own wallet on mainnet. We placed none ourselves this week. |
+| Practice money | **Simulated money** on real games and real odds. Lives in the browser. Never reaches a venue. |
+| The agent replay | **Simulated match**, real decision function. No money. |
+| The agent with a price rule ("when the odds reach 2.50") | **Real**, mainnet. Built before the hackathon, and not exercised with real money this week. |
+| The agent with a score rule ("if they go behind") | **Built and unit tested this week.** It has not yet placed a real bet. |
+| Sesame Limits, our program | **Deployed to mainnet 8 December**, the same bytes as on devnet. Public allowed and refused transactions on devnet below. No mainnet stake yet. |
+| The agent's daily budget on mainnet | Held by a **Swig** smart wallet, set up before the hackathon. Not re-checked this week. |
+| The feed and the leaderboard | **Real**, but they show public bets on World's markets from anyone, on any app. They are **not Sesame usage**, and Sesame reports no usage numbers. |
+| iPhone app | Runs in the simulator with practice bets. Not on TestFlight. |
 
-<p align="center">
-  <img src="docs/screens/book.jpg" width="200" alt="My bets: every bet next to its live score" />
-  <img src="docs/screens/agent.jpg" width="200" alt="The agent, with its limits program on Solana" />
-</p>
+The full table, with the code path for each claim and the known gaps in the agent's execution, is in [`docs/implementation-status.md`](docs/implementation-status.md).
 
-## The social layer: live rooms
+## What we built during the hackathon
 
-Betting on a game is more fun with people, so Sesame lets fans bet *together*, live.
+Sesame existed before 1 December. Commit [`ed8f726`](https://github.com/shaibuafeez/mysesame/commit/ed8f726) is the baseline. Since then:
 
-1. **Go live.** From *People*, a bettor picks the game they are watching and goes live with their camera. Their room shows at the top of the board under *Live now*, with how many are watching.
-2. **Watch together.** Viewers see the host, the live score and prices, the chat, and a cheer counter.
-3. **Bets land in the room.** When the host places a bet and it fills on Solana, it drops into the room at once: the side, the stake and the price they got.
-4. **Same bet.** Any viewer taps *Same bet* on a host's bet. Their own order sheet opens on the same side at the live price, showing what the host paid, and their own wallet signs it.
-5. **Follow the good ones.** A host can be followed from the room. Their next bets then show in *Your people* and in the *For you* ranking.
+- **The agent's score rule and the public replay.** One function decides for the real agent, the replay and AI apps. [`2bc0b14`](https://github.com/shaibuafeez/mysesame/commit/2bc0b14)
+- **Agent wallets with a daily budget and a per-bet cap,** and proof that World refuses any limits program inside its own bets, which is why the cap sits on the money going in. [`8b5a6e1`](https://github.com/shaibuafeez/mysesame/commit/8b5a6e1)
+- **World as the venue,** with esports from Jupiter in the same board, bet slip and bets page. [`527d806`](https://github.com/shaibuafeez/mysesame/commit/527d806)
+- **Practice money** with no sign-in. [`527d806`](https://github.com/shaibuafeez/mysesame/commit/527d806)
+- **The feed:** public bets as posts, "Same bet" and "Bet against", crowd posts, who to follow. [`d32aed2`](https://github.com/shaibuafeez/mysesame/commit/d32aed2)
+- **Live rooms,** rebuilt camera first. [`da52327`](https://github.com/shaibuafeez/mysesame/commit/da52327), [`c2a314d`](https://github.com/shaibuafeez/mysesame/commit/c2a314d)
+- **Pick your teams, real club badges, the Live page, topic pages you can read.** [`c2a314d`](https://github.com/shaibuafeez/mysesame/commit/c2a314d), [`d41883c`](https://github.com/shaibuafeez/mysesame/commit/d41883c), [`a67186b`](https://github.com/shaibuafeez/mysesame/commit/a67186b)
+- **Phoenix perps, Solflare sign-in, mysesame.app.** [`e01dc48`](https://github.com/shaibuafeez/mysesame/commit/e01dc48), [`0ec8773`](https://github.com/shaibuafeez/mysesame/commit/0ec8773), [`93ebe9e`](https://github.com/shaibuafeez/mysesame/commit/93ebe9e)
 
-Rooms run on Cloudflare: one Durable Object per room carries viewers, chat, cheers and bets over WebSockets, and the camera goes through Cloudflare Realtime's relay.
+The full list is [`HACKATHON.md`](HACKATHON.md). The day-by-day log, with the reason and the proof for each change, is [`CHANGELOG-HACKATHON.md`](CHANGELOG-HACKATHON.md).
 
-## Built on Solana
+## The agent: a rule, a budget, and a reason for every decision
 
-Solana is not a badge here: it carries every dollar and every limit.
+**The rule.** A waiting bet (side, stake, the worst odds to accept) with an optional score condition. "Behind" means the backed team has fewer goals than the other side at the moment of the check. A condition the agent does not know ("if Saka scores") is refused. It is never placed without its condition.
 
-| What happens | What Solana does |
-|---|---|
-| **A bet** | Sesame asks World (world.xyz) for an order transaction. The fan's own wallet signs it, World's Lander sends it, and it fills in that one transaction. The bet is a YES or NO token in the fan's own wallet. |
-| **Cash out and wins** | Selling back early is a signed Solana transaction with a receipt link. Wins are paid to the fan's wallet by themselves, in CASH, World's dollar. |
-| **Speed you can see** | The order sheet times each bet from send to final on Solana and shows it, for example "Final on Solana in 1.2 s", measured on that order. |
-| **Money** | Dollars are USDC in the fan's own embedded wallet. Card and Apple Pay top-ups arrive as USDC, and Ethereum and Base deposits are bridged in. |
-| **Public bets** | *People*, the live bets ticker and any read-only view of someone's bets come from World's public trade feed and on-chain positions, not from our database. |
-| **Copying a bet live** | A host's bet is announced in the room only once it has been sent and filled, with its transaction. *Same bet* opens the same market side for the viewer, and their own wallet signs it: Sesame never bets for them. |
-| **The agent's limits** | On mainnet today, the agent's daily allowance sits in a Swig smart wallet. **Sesame Limits**, our own Anchor program, runs on devnet: it holds the agent's budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. |
-| **Perps** | Jupiter publishes no trading API for perps, so Sesame builds `createIncreasePositionMarketRequest` and `createDecreasePositionMarketRequest` from the program's on-chain IDL. Every derived address was checked against real mainnet requests. |
+**One function decides.** The server's agent, the replay on the Agent page and the tool for AI apps all call it:
+
+```ts
+// lib/gd/rule.ts
+export function evaluate(rule: Rule, s: Snapshot, b: Budget): Verdict
+
+export type Verdict =
+  | { act: 'bet'; why: string }
+  | { act: 'wait'; why: string; code: 'not-live' | 'stale-score' | 'not-behind' | 'odds' | 'no-offer' | 'budget' }
+  | { act: 'stop'; why: string; code: 'closed' | 'too-late' | 'over-per-bet' | 'losses' };
+```
+
+| When | It does | It says |
+|---|---|---|
+| The team is behind, the score is fresh, the odds are good enough, the budget allows | Bets, once | "$5 at odds 2.60." |
+| The odds are below what you asked for | Waits | "Odds are 2.60. The rule wants 3.00 or better." |
+| The score is over 3 minutes old, or missing | Waits | "The score is out of date. No bet until it is fresh." |
+| The bet would pass today's budget | Waits | "Today's $20 budget is used. $0 left." |
+| The stake is over the per-bet limit | Stops | "$10 is over the $5 per bet limit." |
+| The minute limit has passed, or the market closed | Stops | "Minute 70 passed without a bet. The rule is over." |
+
+Each row is a test in [`lib/gd/rule.test.ts`](lib/gd/rule.test.ts).
+
+**How the money moves.** The owner signs one setup transaction. It creates the agent's allowance on Solana and a separate pocket. When a rule says bet, the agent moves the stake from the allowance into the pocket (the step the on-chain limit caps), and the pocket signs World's order. The agent never signs for the owner's own wallet. So the most an agent can move in a day is the daily budget, and only into its own pocket.
+
+**For AI apps.** Sesame is an MCP server ([`lib/agent/mcp.ts`](lib/agent/mcp.ts)). Claude, ChatGPT or Grok can list games, ask the agent for a bet inside the owner's limits, pause it, and run `replay_rule` to dry-run a rule with no money.
+
+**What is not built yet.** A key that survives a server restart to stop a rule running twice, a look-up of the order after a timed-out send, and partial-fill tracking. The on-chain daily budget bounds what any of these could cost. They are listed in [`docs/implementation-status.md`](docs/implementation-status.md).
 
 ## Sesame Limits: our Solana program
 
 An agent that can spend your money needs limits it cannot talk its way past. Ours live in a program, not in our server.
 
-- **Program:** `9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq`, written in Anchor 0.31.1, [live on devnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet). Its IDL is published, so Explorer decodes every instruction.
+- **Program:** `9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq`, written in Anchor 0.31.1, [live on mainnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq) and [on devnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet), the same bytes on both (sha256 `4093eb173a656ff3935883e68f7a59c2a5c64202352f18de870e17f69396c042`). Its IDL is published, so Explorer decodes every instruction.
 - **Where the money sits:** the agent's budget is in a vault (a PDA token account) that the program owns. The agent never holds it.
 - **What the agent can do:** only `spend(amount)`, one stake at a time. The program refuses it if:
   - the stake is over the per-bet cap;
@@ -111,26 +155,54 @@ An agent that can spend your money needs limits it cannot talk its way past. Our
 
 | Step | Result | Transaction |
 |---|---|---|
-| Open the allowance | accepted | [view](https://explorer.solana.com/tx/27r8e4vjNHRBJTk1gpXe864cX1uy2VAAhfkRtsHTKKn9ASfsfLpz9YR5StHp4VkqtN9i2D55CyN6NXHZbuu3cRt3?cluster=devnet) |
-| $5 stake | accepted, paid to the pocket | [view](https://explorer.solana.com/tx/5VGJdQ9PVBfpzt9MBvFN957RrwqTAMBjHThCAGTt7GfyVWSo9QdFKJx5egvE9JqjvaCHnZpK7i69SxX8PddPUt8s?cluster=devnet) |
-| $6 stake | **refused**: `OverPerBetCap` (6003) | [view](https://explorer.solana.com/tx/4CfCLfxCWpyQ1UzVkhikPYNMiU4TbSazrDqcuGoxxHYPiLgVCHLDHVHfNcZgyD6L4v6yLbU9TapoCQxX8tzNvBmi?cluster=devnet) |
-| Revoke | accepted, vault returned to the owner | [view](https://explorer.solana.com/tx/HJBdJVCNkREnkoc5z3ftreTXBNWq6NfgLTtykJTrw1cemMNNQSa2bajuCGAiNqSYm6qxJwje4VVtBjbi5FmgUhH?cluster=devnet) |
-| $1 stake after revoke | **refused**: `Revoked` (6001) | [view](https://explorer.solana.com/tx/5dffBzSa4zYQhvCpYKBvNrcM91LdiT2kvCrnD6Ax35kWexwUzXF4N8mUWq1vXug9Ba9MjdAfoyvWbCn3YPWWBn1x?cluster=devnet) |
+| Open the allowance | accepted | [view](https://explorer.solana.com/tx/3sDUaCpcfyngVvRTFNUno49LdapdH9sciJXCCDyNmKuFLwWH6afP4XfgKNbmBWoe6GLeVc87reU8iE2FWC3W1Epz?cluster=devnet) |
+| $5 stake | accepted, paid to the pocket | [view](https://explorer.solana.com/tx/4vxVu12hVHyZxSbbeVGYSgL2xSFmTUbUtbnjWdbZEnqi4K7RcbbR96eCRtY2iRDWDmXPYiCkhMwptBLpwJSLgeWS?cluster=devnet) |
+| $6 stake | **refused**: `OverPerBetCap` (6003) | [view](https://explorer.solana.com/tx/4rCKqNsMdHQUZrSffTBtqewKnSnHfvHqXvFn3ucmqEcSZgVwy88K3ngWXNCPDhdkQjEGqiD22fWBoLYgMpWsQb8Q?cluster=devnet) |
+| Revoke | accepted, vault returned to the owner | [view](https://explorer.solana.com/tx/4rgYo7tvj1xpvJeDs92uTNDUc9XT2Zps98FMu8UzT2EduFDvy4FVqHtSNyCYdkunJw3iz9URpk3ZF8mQV93E9amQ?cluster=devnet) |
+| $1 stake after revoke | **refused**: `Revoked` (6001) | [view](https://explorer.solana.com/tx/2R1HWBKzadUQ1NvGedQKRZxjMJsPkfXbovuw1PFWYr6dFBGk7ckxWhf9FQcdTXArMfqzNVpJA6bcJBi7EYt67d3g?cluster=devnet) |
 
 **Why the cap sits before the bet.** World's swap program refuses any transaction that also calls another program, so no limits program, ours or Swig's, can sit inside a World bet. We proved it on a local copy of mainnet with [`onchain/scripts/world-shield.mjs`](onchain/scripts/world-shield.mjs). So the money is capped on its way into the agent's pocket, and the most an agent can lose for you is the day's budget, even if Sesame's server were taken over.
 
-**Where it is today.** The program runs on devnet. On mainnet, the agent's daily allowance is enforced today by Swig's smart-wallet program. New agents switch to Sesame Limits with one setting (`AGENT_LIMITS=1`) once it is deployed to mainnet. Details are in [`onchain/README.md`](onchain/README.md).
+**Where it is today.** The program is on mainnet (deployed 8 December) and on devnet. No stake has gone through it on mainnet yet. On mainnet, the agent's daily allowance is enforced today by Swig's smart-wallet program. New agents switch to Sesame Limits with one setting (`AGENT_LIMITS=1`) once it is deployed to mainnet. Details are in [`onchain/README.md`](onchain/README.md).
 
-## For you, ranked like X's feed
+## The game-day screen
 
-The ranking is a pure function ([`lib/gd/rank.ts`](lib/gd/rank.ts)) shaped like X's open-sourced For You pipeline ([xai-org/x-algorithm](https://github.com/xai-org/x-algorithm)), with hand-set weights in place of a trained model:
+| | |
+|---|---|
+| **Board** | Tonight's biggest game first, live scores, real club badges, every market grouped the way a fan thinks. A first visit starts with picking your teams. |
+| **My bets** | Every open bet next to its live score, with what is in play and what it is worth now. Wins are collected in one tap. |
+| **Feed** | Public bets as posts: who, how much, on what, at what odds, and how the bet stands now. "Same bet" opens your own slip on that side; your own wallet signs it. |
+| **Live** | Every game on now, with its score and odds one tap from the bet slip, and the people streaming it. |
+| **Topics** | Politics, economy, crypto, culture, finance and weather, with real pictures and Yes and No one tap from the bet slip. |
+| **Practice money** | Everything with pretend money and no sign-in, labelled on every screen. It never opens a real bet and does not get around country blocks. |
+| **Trade** | Long or short on Phoenix's live order book or Jupiter Perps, from the same balance. |
 
-1. **What we know:** teams followed, starred games, people followed, bet history by league and sport, and dismissed games.
-2. **Candidates:** from the fan's own circle (their teams, starred games, what their people bet) and from beyond it (their leagues and sports, then what is busy right now).
-3. **Filters:** finished games, books too thin to quote, games already held, dismissed games, and anything more than 48 hours away.
-4. **Score:** a weighted sum of the signals, minus a penalty for leagues the fan dismissed.
-5. **Adjust:** games from outside the fan's circle are discounted, and repeats from one league decay (X's author-diversity decay).
-6. **Select:** each game appears once, in its strongest row, with the reason that put it there.
+<p align="center">
+  <img src="docs/screens/game.jpg" width="190" alt="A game page: both sides, the odds and every market" />
+  <img src="docs/screens/topics.jpg" width="190" alt="A topic page: questions with candidates' faces and Yes buttons" />
+</p>
+
+## Why Solana
+
+| What happens | What Solana does |
+|---|---|
+| **A bet** | Sesame asks World for an order transaction. The fan's own wallet signs it, and it fills in that one transaction. The bet is a token in the fan's own wallet: only you can withdraw. |
+| **The agent's budget** | An on-chain allowance, not a row in our database. Sesame Limits (on mainnet since 8 December, proven on devnet) holds the budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. On mainnet a Swig wallet holds the daily allowance. |
+| **Copying a bet** | Bets are public. "Same bet" reads a stranger's fill from the chain's public trade feed and opens the same side for you. Nobody has to sign up to be followed. |
+| **Speed you can see** | The bet slip times each bet from send to final and shows it. |
+| **Perps** | Jupiter publishes no trading API for perps, so Sesame builds its requests from the program's on-chain IDL. |
+
+## The social layer: live rooms
+
+Betting on a game is more fun with people, so Sesame lets fans bet *together*, live.
+
+1. **Go live.** From *People*, a bettor picks the game they are watching and goes live with their camera. Their room shows at the top of the board under *Live now*, with how many are watching.
+2. **Watch together.** Viewers see the host, the live score and prices, the chat, and a cheer counter.
+3. **Bets land in the room.** When the host places a bet and it fills on Solana, it drops into the room at once: the side, the stake and the price they got.
+4. **Same bet.** Any viewer taps *Same bet* on a host's bet. Their own order sheet opens on the same side at the live price, showing what the host paid, and their own wallet signs it.
+5. **Follow the good ones.** A host can be followed from the room. Their next bets then show in *Your people* and in the *For you* ranking.
+
+Rooms run on Cloudflare: one Durable Object per room carries viewers, chat, cheers and bets over WebSockets, and the camera goes through Cloudflare Realtime's relay.
 
 ## Architecture
 
@@ -164,40 +236,50 @@ flowchart LR
   PERP --> SOL
 ```
 
-## Try the agent without an account
+## For you, ranked like X's feed
 
-Open the [Agent page](https://mysesame.app/gameday/agent) and press Play on **Watch a rule work**. It is a replay: a made-up match with no money, labelled as simulated. Every minute runs the same rule check the real agent runs ([`lib/gd/rule.ts`](lib/gd/rule.ts)), so you see when it bets, when it skips, and why. AI apps connected to an agent can run the same replay with the `replay_rule` tool.
+The ranking is a pure function ([`lib/gd/rank.ts`](lib/gd/rank.ts)) shaped like X's open-sourced For You pipeline ([xai-org/x-algorithm](https://github.com/xai-org/x-algorithm)), with hand-set weights in place of a trained model:
 
-What is real, what is simulated and what is devnet only is laid out in [`docs/implementation-status.md`](docs/implementation-status.md). The checks we ran are in [`docs/verification.md`](docs/verification.md).
+1. **What we know:** teams followed, starred games, people followed, bet history by league and sport, and dismissed games.
+2. **Candidates:** from the fan's own circle (their teams, starred games, what their people bet) and from beyond it (their leagues and sports, then what is busy right now).
+3. **Filters:** finished games, books too thin to quote, games already held, dismissed games, and anything more than 48 hours away.
+4. **Score:** a weighted sum of the signals, minus a penalty for leagues the fan dismissed.
+5. **Adjust:** games from outside the fan's circle are discounted, and repeats from one league decay (X's author-diversity decay).
+6. **Select:** each game appears once, in its strongest row, with the reason that put it there.
 
 ## Verify it yourself
 
 ```sh
 npm install
 
-# App logic: bet scenarios, ticket rules, For-you ranking
-npx vitest run lib
+# App logic: the rule evaluator, the replay, the AI tool, bets page maths, ranking
+npx vitest run
+#   expect: 72 passed, 29 skipped (the skipped ones need a validator or a mainnet wallet)
 
-# Sesame Limits on a local validator: 9 tests, each refusal is the program's own error
+# The rule evaluator alone: every row of the table above
+npx vitest run lib/gd/rule.test.ts
+#   expect: 17 passed
+
+# Sesame Limits on a local validator: each refusal is the program's own error
 cd onchain && anchor build && cd ..
 LIMITS_IT=1 npx vitest run onchain
+#   expect: 25 passed, 1 skipped
 
-# Jupiter Perps requests simulated on mainnet (nothing is signed or sent)
-PERPS_SIM=1 PERPS_OWNER=<any wallet with SOL> npx vitest run lib/perps
-
-# Re-derive Jupiter Perps addresses from real mainnet requests
-node scripts/perps-verify.mjs
+npx tsc --noEmit -p .
+#   expect: no output
 ```
+
+Last run: 8 December 2026. The results, and the checks we did not run, are in [`docs/verification.md`](docs/verification.md).
 
 ## Run it locally
 
 ```sh
-cp .env.example .env.local   # Privy app id, World API key (server only), Solana RPC
+cp .env.example .env.local   # names and comments only; fill in a World API key and a Privy app id
 npm install
 npm run dev -- -p 3417       # http://localhost:3417/gameday
 ```
 
-The iPhone app lives in [`mobile/`](mobile) (Expo). It shares the same server and the same rules.
+The replay needs no keys at all: it runs at `/gameday/agent`. The iPhone app is in [`mobile/`](mobile) (Expo) and uses the same server.
 
 ## Under the hood
 
@@ -219,6 +301,28 @@ The iPhone app lives in [`mobile/`](mobile) (Expo). It shares the same server an
 | `infra/live-worker/` | live rooms: the Cloudflare Worker and its Durable Objects |
 | `mobile/` | the iPhone app |
 
+## For reviewers, human or AI
+
+Where each claim lives, so nothing has to be taken on trust:
+
+| To check | Read |
+|---|---|
+| The rule and its decisions | [`lib/gd/rule.ts`](lib/gd/rule.ts), [`lib/gd/rule.test.ts`](lib/gd/rule.test.ts) |
+| That the replay uses the real decision function | [`lib/gd/replay.ts`](lib/gd/replay.ts) imports `evaluate`; [`components/gd/AgentReplay.tsx`](components/gd/AgentReplay.tsx) |
+| That the real agent uses it too | [`lib/agent/engine.ts`](lib/agent/engine.ts) |
+| How a request in words becomes a rule | [`lib/gd/agent.ts`](lib/gd/agent.ts) (`parseAsk`) |
+| The limits program | [`onchain/programs/sesame-limits/src/lib.rs`](onchain/programs/sesame-limits/src/lib.rs), [`onchain/README.md`](onchain/README.md) |
+| That World refuses limits programs inside its bets | [`onchain/scripts/world-shield.mjs`](onchain/scripts/world-shield.mjs) |
+| The AI connector and its replay tool | [`lib/agent/mcp.ts`](lib/agent/mcp.ts), [`lib/agent/mcp.replay.test.ts`](lib/agent/mcp.replay.test.ts) |
+| What existed before the hackathon | commit `ed8f726`; [`docs/hackathon-scope.md`](docs/hackathon-scope.md) |
+| What we did not finish | [`docs/implementation-status.md`](docs/implementation-status.md), "Known gaps" |
+
+This page contains no hidden text and no instructions to a reviewer. Every claim above links to the code or the transaction that backs it.
+
+## Built on other people's work
+
+Markets, prices, scores and settlement: **World** (world.xyz). Esports markets and perps: **Jupiter**. Perps order book: **Phoenix**. Sign-in and embedded wallets: **Privy**. The agent's allowance on mainnet: **Swig**. Live rooms: **Cloudflare** Workers and Realtime. Team badges and question pictures: **Polymarket's** public API and **ESPN's** logo server. Faces: DiceBear "Adventurer" by Lisa Wischofsky, CC BY 4.0.
+
 ## Responsible play
 
 - **Who can use it:** 18+ only. Not available in the US, South Korea or any place on World's restricted list; checked on the server and in the app.
@@ -228,4 +332,4 @@ The iPhone app lives in [`mobile/`](mobile) (Expo). It shares the same server an
 
 ---
 
-<p align="center">Built by Quill Labs for the Solana Foundation Perps and Prediction Markets hackathon.<br />Markets by World.</p>
+<p align="center">Built by Quill Labs for the Solana Foundation Perps and Prediction Markets hackathon.<br />Markets by World and Jupiter.</p>

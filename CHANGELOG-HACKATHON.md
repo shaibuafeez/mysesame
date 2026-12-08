@@ -536,3 +536,118 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Not done, and said so in the docs:** no real score-triggered bet has been placed. No durable idempotency key, no reconciliation after a timeout, no partial-fill tracking. Revoke is not on the Agent page.
 - **Proof (local):** 72 tests pass (23 new). `tsc` clean. The three replay examples ran in headless Chrome and ended as expected.
 
+### Deploy, 8 Dec, about 00:05 WAT
+- `2bc0b14` (merged to `main` as `d461836`, pull request #8) to mysesame.app: the agent's score rule, the replay, the connector's replay tool, the docs.
+- Checked on the live site at phone size: the replay's three examples ended as expected ("Bet placed in the replay: $5 at odds 2.60", "Odds are 2.60. The rule wants 3.00 or better", "Today's $20 budget is used. $0 left"). The board shows the way in to the replay. The Feed shows 12 posts and says where its bets come from.
+
+### A README and submission a judge can check, person or AI (local, not committed, 8 Dec, WAT)
+- **Why:** Afeez pointed out that judges may use AI agents. Write-ups from teams that built AI judges say the same things matter as for people: a rubric applied per criterion, claims checked against the code, and no overstated traction.
+- **What:**
+  - **README rewritten** around the judging question. It opens with the user and the problem, gives five steps to try with no account and what each should show, maps each judging criterion to our answer and the file or command that proves it, and has a table of what is real, simulated or devnet. A "for reviewers" table says where each claim lives in the code.
+  - **Six new screenshots** from the live site (board, agent replay, feed, game, topics, practice slip), replacing the old design.
+  - **`HACKATHON.md`** now lists the agent work and the feed.
+  - **`docs/hackathon-submission.md`** is paste-ready: name, one line, a short description of 252 characters, links and the full description.
+  - **`public/llms.txt`:** a plain summary of what Sesame is and what is real, simulated or devnet, for readers that do not run scripts.
+  - **The replay is in the Agent page's first HTML,** so it reads without scripts. Before, a plain fetch of the page saw only the title.
+- **No hidden text and no instructions to a reviewer anywhere.** The README says so.
+- **Checked:**
+  - Every relative link and image in the README and the docs points at a file that exists; every in-page anchor matches a heading.
+  - `LIMITS_IT=1 npx vitest run onchain`: 25 passed, 1 skipped, on a local validator, 8 Dec 00:15 WAT.
+  - `npx vitest run`: 72 passed. `tsc` clean.
+  - The live site answers ChatGPT's and Claude's browsing agents with a normal page.
+
+### Launch film (8 Dec, WAT, not committed)
+- **What:** a 21.5 second film, 1920x1080 at 60 frames a second, music only, readable on mute. It follows one bet from start to finish: minute 24 and a goal down, the rule, the bet placed once, the two refusals with their reasons, the budget on Solana (a real refused devnet transaction), the name.
+- **Everything from the product is a real capture** of the live replay at mysesame.app/gameday/agent: 31 frames of it running, the rule card, the bet line and the two reason lines. The film keeps "Replay from mysesame.app. Simulated match, no real money." on screen while they show.
+- **Studied first:** two 20 second launch films Afeez sent (a fomo film by Buffet Designs and Allophone's Grok Bot film). Both are music only, three to six words a beat, with almost no cuts.
+- **Sound:** synthesised, nothing sampled or licensed. Seven buses, one reverb, the pad and bass ducked under the kick, a mono low end, and a true-peak limiter. Measured: -14.1 LUFS, 6.2 LU range, -1.1 dBTP, no clicks, 1.2 dB lost in mono.
+- **Files:** `film/` (Remotion 4.0.520, the version already working on this machine): `src/Film.tsx`, `music/score.py`, `music/master.py`, `public/cap/`. The render is at `~/Downloads/sesame-launch/sesame-launch.mp4`.
+- **Not checked:** nobody has listened to it. The sound was checked by measurement and a spectrogram only.
+- **Recut after feedback (8 Dec):** Afeez rejected the first cut (dark, dim, green, unlike the references) and then a red-glow version ("the pink glow makes it look terrible"), and asked for real screens. The current cut, `sesame-launch-v4.mp4`, is 25 s on a flat off-white ground with no glow, small calm type, and the door mark as a character that lands, blinks and speaks in chat bubbles. The phone shows five real captures of the live site: a Champions League game page, the agent replay running, the board, the feed and a "Same bet" slip. Red appears only as the light in the door and on one word. Sound re-timed: -14.6 LUFS, -1.0 dBTP.
+- **Motion pass and a slimmer replay (8 Dec, about 03:30 WAT):**
+  - The replay card in the app went from about 120 words to 41: a scoreboard, the rule as four chips, four progress bars with one word, one status line, Play and a budget meter. Afeez: "this screen doesn't follow our rule and has too many writings". Local, not deployed. 72 tests pass.
+  - The film, `sesame-launch-v6.mp4`: the door now jumps between scenes, stretches along its path, leans into sideways moves, squashes on landing and bumps when it speaks. The phone rises with a little overshoot and comes into focus. Each real screen scrolls, a tap lands on "Same bet", the budget numbers count up, and the end card opens out of the door. Sound: a soft thump on each landing, a click on the tap. -14.5 LUFS, -1.1 dBTP.
+
+
+### Bet from X (8 Dec, about 04:45 WAT, local, not committed, not switched on)
+- **Why:** the build list's P2-1. A fan posts a bet at Sesame's X account and their own agent takes it, inside the same limits as everything else.
+- **What:**
+  - **Link X** on the agent's Connect page: the person approves on X, and that X account is tied to their agent. One X account, one agent. Unlink any time.
+  - **A reader that runs every minute** (`app/api/x/poll`, a private Vercel schedule). It reads new posts at the relay account and hands each to `handleMention` (`lib/x/relay.ts`).
+  - **Same path as a bet typed in Sesame.** The post's words go through `parseAsk`, so the per-bet cap, the daily budget and the sports list apply. It adds a waiting bet marked "From X"; the agent engine places it. It never moves money itself.
+  - **Safety:** no model reads the post, only the strict parser. A post reaches only the agent of the linked person who wrote it. Each post is claimed before anything happens, so it is acted on once. Posts older than 15 minutes and reposts are ignored. Six X bets an hour per person.
+  - **It answers on X:** "Set. ..." with the bet in words, or the reason it was refused.
+- **Files:** `lib/x/` (`relay.ts`, `run.ts`, `api.ts`, `kv.ts`, `config.ts`, `relay.test.ts`), `app/api/x/` (`callback`, `relay-auth`, `poll`), two new agent actions (`x-connect`, `x-disconnect`), the X row in `components/gd/Agent.tsx`, `vercel.json`, `.env.example`.
+- **Checked:** 10 tests with made-up posts (a bet, a repeat, a stranger, over the cap, an unknown condition, "send all my money", old posts, reposts, no game, the hourly cap). 82 app tests pass, `tsc` clean. The X row seen in the dev preview, light and dark, phone size.
+- **Not checked, and not claimable yet:** nothing has touched X. No real post, no real sign-in, no real bet. It needs an X developer app (keys in `.env.example`) and the acceptance test from the build list: one real X bet with its post URL and transaction signature.
+
+### Bet cards on X (8 Dec, about 07:30 WAT, local, not committed, not switched on)
+- **What:** a card is one game and one side, posted on X as a link (`mysesame.app/x/<id>`). People bet by commenting under the post: "yes $5" backs the card's side, "no $5" takes the other side. Each bet comes from the commenter's own agent, inside their own limits.
+  - **Make a card** from a game's agent sheet ("Post a card on X", one button per team). It opens X with the post ready to send.
+  - **The card's picture** (what X shows under the post) is drawn live: the teams, the side, the odds right now, and how to bet. The link opens the card's page with the odds and a count of bets made from comments.
+  - **Reading comments:** only a short "yes" or "no" with at most one amount is a bet. A question, a "not", or a sentence is talk and gets no answer. With no amount, it is the smallest bet ($5), never the most the limit allows.
+  - **Games that can end in a draw** have "yes" only, because "no" would not name one side.
+  - Only the card's maker can put it up, and only their first post counts.
+- **Files:** `lib/x/card.ts`, `lib/x/cards.ts`, `app/x/[id]/` (page, picture, two font files cut from the app's display font), the `x-card` action, the button in `components/gd/Agent.tsx`.
+- **Checked:** 8 more tests (18 for X, 90 app tests in all), `tsc` clean. The picture and page rendered locally from two real games with live odds.
+- **Not checked:** nothing has touched X. The team badges on the picture are the venue's stock ones, not the real club badges the board uses.
+
+### Test: can a World bet be paid straight from the owner's wallet with an approval? No. (8 Dec, about 08:00 WAT)
+- **Why:** to see whether the move step before each agent bet could be skipped.
+- **How:** `onchain/scripts/world-delegate.mjs` runs World's real betting program on a local copy of mainnet (mainnet is only read). The same bet, built by World for the agent's key, three ways: paid from the agent's own balance; from an owner's balance that has approved the agent; from a stranger's balance with no approval.
+- **Result (market `WXUCL-26DEC082000MCITBARC-BARC`):** the agent's own balance reaches World's market program. Both swapped balances are refused inside World's program with the same error (`InvalidInstructionData`, 15999), approved or not. World only takes the stake from the signer's own balance, so the move step stays.
+
+### A proof page for judges (8 Dec, about 08:45 WAT, local, not committed)
+- **Why:** Afeez asked for a stats page for judges. Sesame has no visitor counts, so the page shows only what can be checked.
+- **What:** `/gameday/proof`. Four counts read from Sesame's own agent records when the page loads (agent bets placed, dollars staked in them, bets stopped by a limit, agents turned on), then every agent bet with its Solana transaction, newest first, then the five public devnet transactions of Sesame Limits (two refused). A zero shows as a zero. The page says it does not count visitors or bets signed with a person's own wallet.
+- **Files:** `app/gameday/proof/page.tsx`, `lib/gd/proof.ts`, `everyAgent()` in `lib/agent/store.ts`, styles in `gd.css`.
+- **Checked:** renders locally at phone size, light. Local records are empty, so every count read 0 there. The live counts are not known until it is deployed.
+
+### Rehearsal of Sesame Limits on a copy of mainnet (8 Dec, about 08:50 WAT, local, not committed)
+- **Why:** Afeez wants to be sure the contract works before paying for a mainnet deploy.
+- **How:** `onchain/tests/mainnet-copy.test.ts`. The built program (`target/deploy/sesame_limits.so`) runs on a local validator holding the real USDC mint copied from mainnet. One agent's whole life is played with the instructions the app builds. Mainnet is only read; no real money moves. Run: `MAINNET_COPY=1 npx vitest run onchain/tests/mainnet-copy.test.ts`.
+- **Result: 10 of 10 passed.**
+  - Setup in one owner-signed transaction: $20 a day, $5 a bet, $40 in the vault.
+  - $5 stake paid to the pocket; $6 refused (`OverPerBetCap`).
+  - After $20 in a day, the next $1 refused (`OverDailyBudget`) with $20 still in the vault.
+  - A stranger refused (`NotTheAgent`); a stake to another balance refused (`NotThePocket`); the owner cannot use the agent's path.
+  - Only the owner can withdraw, and only to themselves. Only the owner can change limits.
+  - Cancel returns the vault to the owner; the next stake is refused (`Revoked`).
+  - Every dollar counted at the end: owner $70 + pocket $30 = the $100 started with.
+- **Found:** an allowance cannot be opened in CASH, World's own dollar token (it is a Token-2022 token and the vault uses the classic token program). The vault stays in USDC, which World accepts for a bet and converts in the same transaction.
+- **Not covered:** a real World bet from the pocket after the stake (World's market program does not run on a local validator), and nobody outside has reviewed the contract.
+
+### Devnet upgrade attempt: the networks no longer accept this program format (8 Dec, about 08:00 WAT)
+- **What was tried:** upgrading Sesame Limits on devnet to the current build, as the free step before any mainnet deploy.
+- **Result: refused by the network**, with "Detected sbpf_version required by the executable which are not enabled".
+- **Cause, by test:** the old bytes devnet accepted before were also refused when deployed as a throwaway program. So the network changed, not the code. Devnet, testnet and mainnet all report Agave 4.5.0-rc.1; this machine's toolchain is 3.1.11. Builds in formats v0, v1 and v2 were all refused. Format v3 does not build with this toolchain.
+- **State now:** the program on devnet is still the older build and still runs (its space grew by 10,240 bytes, nothing else changed). The failed attempts' test SOL was recovered. Nothing is on mainnet.
+- **Also found:** the public devnet proof in the README is for that older build (275,888 bytes), not the build on disk (279,496 bytes).
+- **Next:** a toolchain that builds format v3, then devnet, then the same bytes to mainnet. A mainnet deploy today with this toolchain would have failed.
+
+### Sesame Limits rebuilt in the format the networks now take, and proven again on devnet (8 Dec, about 08:15 WAT)
+- **Why:** devnet refused the old build. The networks' own switches say why: devnet turned off new deploys in program formats v0, v1 and v2 (SIMD-0500, active from slot 528,768,000). Mainnet has not turned that off yet.
+- **What:** the program is rebuilt in format v3 with the official build tools v1.58 (`cargo build-sbf --arch v3 --tools-version v1.58`). Same source, no code change. 241,576 bytes, sha256 `4093eb173a656ff3935883e68f7a59c2a5c64202352f18de870e17f69396c042`. The old v0 builds are kept in `onchain/target/deploy-v0/`.
+- **Checked, all on the v3 build:**
+  - 25 contract tests pass on a 4.5 local validator.
+  - The 10-step rehearsal with the real USDC mint passes.
+  - A validator started with mainnet's feature switches accepts the v3 build (and the v0 build).
+  - Devnet upgraded: transaction `4iXBa2hv9kDhA76sEEhceyjs6MTJMmS21zGXjTvNaEVxMTBQbhE6MgqPQfBFfGrC5wHwp4awHA8SrzeFrcVkZAZG`. The bytes on devnet match the file, byte for byte.
+  - The public proof rerun against it: open `3sDUaCpc…`, stake allowed `4vxVu12h…`, $6 refused `4rCKqNsM…` (6003), revoke `4rgYo7tv…`, stake after revoke refused `2R1HWBKz…` (6001). Full signatures in `onchain/devnet-proof.json`; the README and the proof page now link these.
+- **Tools added on this machine, side by side:** Agave 4.5.0-rc.1 in `~/.local/share/solana-4x` (the default 3.1.11 is untouched). Deploys of v3 need this newer tool; the old one refuses the file.
+- **Mistakes of mine to note:** I said mainnet would have refused the old build; it would not have. Three failed attempts to compile a newer builder filled the disk; Afeez cleared them by hand.
+
+### The app's own limits code run against the real program (8 Dec, about 11:00 WAT)
+- **Why:** the earlier tests built their own transactions. Nothing had run the functions the website and the agent engine really call (`lib/agent/limitsWallet.ts`).
+- **What:** `onchain/tests/app-path.test.ts`. It calls the app's setup, stake, add money, change limits, withdraw, revoke and setup-again, signs the person's part unchanged as a wallet would, on a local validator with the real USDC mint and the v3 program file.
+- **Result: 9 of 9.** $5 staked, $6 refused (per-bet cap), the daily budget refuses with money still in the vault, the engine reads each refusal in its own words, revoke returns the vault, a new setup after a revoke works and the old agent stays refused, and all $100 is accounted for.
+- **Run:** `MAINNET_COPY=1 npx vitest run onchain/tests/app-path.test.ts`
+- **Still only testable on mainnet:** a World bet paid from the pocket after a stake.
+
+### Sesame Limits is on Solana mainnet (8 Dec, about 11:20 WAT)
+- **What:** the tested v3 build deployed to mainnet, on Afeez's word, from a new deploy wallet he funded.
+- **Program:** `9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq` (https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq)
+- **Deploy transaction:** `5dw7bTrQZwTxAkPmVNuNx86qcZDnTJhnfkf31XadDU2UDiH4qxSRGRKq43Y17tV38KTo2cJBPDPu5tGxR5oYtQEo`
+- **Proof it is the tested file:** the bytes read back from mainnet equal the local file, sha256 `4093eb173a656ff3935883e68f7a59c2a5c64202352f18de870e17f69396c042`, the same bytes as on devnet.
+- **Upgrade key:** the deploy wallet `CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1` (key file in `onchain/.keys/`, not in git).
+- **Not done yet:** no mainnet stake or refusal, no World bet from the pocket, and the website still uses the Swig path until `AGENT_LIMITS=1` is set. Nothing on the site may say "enforced on Solana" for this program until the first real stake and refusal are on record.

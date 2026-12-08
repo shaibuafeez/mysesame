@@ -5,7 +5,6 @@
 // speak for themselves, and the lock marks the two Solana enforces (the daily allowance, and that
 // money only goes to the agent's own pocket).
 
-import AgentReplay from './AgentReplay';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAgent, AgentError, type Prepared } from '@/lib/gd/agentClient';
@@ -394,7 +393,6 @@ export function AgentPage() {
           <LimitsLink />
           <div className="gd-ag-end"><SignInButton label="Sign in to set it up" className="gd-ag-cta" /><a href="#replay" className="gd-pill glass gd-ag-see">Watch a replay first</a></div>
         </section>
-        <AgentReplay />
       </main>
     );
   }
@@ -453,6 +451,16 @@ export function AgentConnect() {
     try { const { token: t } = await a.act<{ token: string }>('link', reset ? { reset: true } : {}); setToken(t); return t; }
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); return null; }
   };
+  const xLink = async () => {
+    setErr('');
+    try { const { url: to } = await a.act<{ url: string }>('x-connect', {}); window.location.assign(to); }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  };
+  const xUnlink = async () => {
+    setErr('');
+    try { await a.act('x-disconnect', {}); await a.reload(); }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  };
   const copy = async () => {
     const t = token ?? await getLink();
     if (!t) return;
@@ -476,7 +484,7 @@ export function AgentConnect() {
     <main className="gd-main gd-ag-main">
       <section className="gd-ag-screen">
         <Link href="/gameday/agent" className="gd-ag-back" aria-label="Back"><Chev /></Link>
-        <h1 className="gd-ag-h1">Connect AI app</h1>
+        <h1 className="gd-ag-h1">{v.x ? 'Connect apps' : 'Connect AI app'}</h1>
         <div className="gd-ag-card link">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
           <span className="t">{tail ? `…/mcp/••••••${tail}` : 'Your private link'}</span>
@@ -498,6 +506,18 @@ export function AgentConnect() {
               </div>
             );
           })}
+          {v.x && (
+            <div className="gd-ag-app">
+              <div className="gd-ag-row">
+                <span className="gd-ag-mono" aria-hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 3h3.1l-6.8 7.8L21.8 21h-6.2l-4.9-6.4L5.1 21H2l7.3-8.3L1.6 3h6.4l4.4 5.8L17.5 3Zm-1.1 16.2h1.7L7.1 4.7H5.3l11.1 14.5Z" /></svg></span>
+                <span className="t">{v.x.handle ? `@${v.x.handle}` : 'X'}</span>
+                {v.x.handle
+                  ? <button type="button" className="gd-ag-small" onClick={() => void xUnlink()}>Unlink</button>
+                  : <button type="button" className="gd-ag-small" onClick={() => void xLink()}>Link</button>}
+              </div>
+              <p className="gd-ag-how">{v.x.handle ? <>Post <b>@{v.x.relay} $5 on Arsenal if they go behind</b></> : <>Bet by posting at @{v.x.relay}.</>}</p>
+            </div>
+          )}
           {url && <a className="gd-ag-row" href={`sesame://agent?t=${encodeURIComponent(token!)}`}><span className="gd-ag-mono" aria-hidden>S</span><span className="t">Sesame iPhone app</span><span className="gd-ag-small">Open</span></a>}
         </div>
         <span className="gd-ag-foot left"><Lock size={14} />Same {usd(v.rules.daily)} daily limit</span>
@@ -602,6 +622,14 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
     finally { setBusy(false); }
   };
 
+  // A bet card for X. The tab is opened at the tap, so the browser does not block it, then pointed
+  // at X with the post ready to send.
+  const postCard = async (marketId: string) => {
+    const tab = window.open('', '_blank');
+    try { const r = await a.act<{ postUrl: string }>('x-card', { gameId: game.id, marketId }); if (tab) tab.location.href = r.postUrl; else window.location.assign(r.postUrl); }
+    catch (e) { tab?.close(); setChat((c) => [...c, { me: false, text: e instanceof Error ? e.message : String(e) }]); }
+  };
+
   return (
     <Sheet label="Ask your agent" onClose={onClose}>
       <div className="gd-ag-ask">
@@ -617,6 +645,14 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
             <button type="button" className="gd-ag-small" onClick={() => void a.act('cancel', { orderId: o.id })}>Cancel</button>
           </div>
         ))}
+        {v.x?.handle && (
+          <div className="gd-ag-xcard">
+            <span>Post a card on X</span>
+            {game.winner.filter((m) => sideLabel(m) !== 'Draw').map((m) => (
+              <button key={m.id} type="button" className="gd-ag-small" onClick={() => void postCard(m.id)}>{sideLabel(m)}</button>
+            ))}
+          </div>
+        )}
         <form className="gd-ag-input" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <label htmlFor="ask-agent" className="gd-sr">Message your agent</label>
           <input id="ask-agent" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask your agent" autoComplete="off" />

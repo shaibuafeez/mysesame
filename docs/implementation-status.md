@@ -9,7 +9,7 @@ Written 7 December 2026 from the code, the tests and the live site. Each claim i
 
 Why this and not the social feed: the feed shows other people's public bets on World's markets, which any app could show. A rule that waits for the score, checks the odds and the budget, and explains every skip is Sesame's own code.
 
-What a judge can do without an account: open [mysesame.app/gameday/agent](https://mysesame.app/gameday/agent) and play the replay (once this build is deployed; it is local today). It is a made-up match, labelled as simulated, driven by the same decision function the real agent runs.
+What a judge can do without an account: open [mysesame.app/gameday/agent](https://mysesame.app/gameday/agent) and play the replay. It is a made-up match, labelled as simulated, driven by the same decision function the real agent runs.
 
 What is **not** shown: a real agent bet triggered by a real score. That path is built and unit tested but has not been run with real money (see "The score rule" below).
 
@@ -24,10 +24,10 @@ What is **not** shown: a real agent bet triggered by a real score. That path is 
 | Leaderboard and records | partial | mainnet data | `components/gd/Leaders.tsx`, `lib/gd/worldVenue.ts` | Ranks today's bettors by their week on World. Records only count settled bets, so a busy bettor can show 0-0. |
 | Agent: "bet when the odds reach X" | partial | mainnet | `lib/agent/engine.ts`, `lib/gd/agent.ts` (`parseAsk`) | Built before the hackathon. Not exercised with real money this week. |
 | Agent: "bet if they go behind" (score rule) | partial | mainnet | `lib/gd/rule.ts` (`evaluate`, `whenIn`), `lib/agent/engine.ts` | **New, 7 Dec.** 17 unit tests and the replay. Never run against a live game or with real money. Football only. |
-| Agent replay | verified (local) | none (simulated) | `lib/gd/replay.ts`, `components/gd/AgentReplay.tsx` | Three examples run in headless Chrome 7 Dec and ended as expected. Not deployed yet. |
+| Agent replay | verified (live) | none (simulated) | `lib/gd/replay.ts`, `components/gd/AgentReplay.tsx` | Three examples run on the live site on 8 Dec and ended as expected. |
 | Replay for AI apps (`replay_rule` over MCP) | verified (unit) | none (simulated) | `lib/agent/mcp.ts` | One test calls the tool through the connector. **Not tried from Claude, ChatGPT or Grok.** It needs the owner's private agent link, like every tool on the connector. |
 | Daily budget enforced on Solana (mainnet) | unknown | mainnet | `lib/agent/swig.ts` | The code gives the agent a Swig role capped per day. Proven in a spike before the hackathon; **not re-checked this week**. |
-| Sesame Limits program: daily budget and per-bet cap | verified | **devnet only** | `onchain/programs/sesame-limits`, `lib/agent/limits.ts` | Public allowed and refused transactions in the README. 25 program tests passed on 5 Dec. **Not on mainnet.** |
+| Sesame Limits program: daily budget and per-bet cap | verified on devnet | **devnet, and deployed to mainnet 8 Dec (no mainnet stake yet)** | `onchain/programs/sesame-limits`, `lib/agent/limits.ts` | Public allowed and refused transactions in the README. 25 program tests passed on a local validator on 8 Dec. **Not on mainnet.** |
 | Per-bet size, sports list, stop after losses | verified (unit) | server | `lib/gd/rule.ts`, `lib/gd/agent.ts` | Checked by Sesame's server, not by a program. |
 | Pause the agent | partial | server | `app/api/gd/agent/[action]/route.ts` | Pausing stops new bets on the server. Revoking on chain is not wired into the Agent page. |
 | Perps on Phoenix and Jupiter | partial | mainnet | `lib/perps/phoenix.ts`, `lib/perps/perps.ts` | Order building and simulation exist. No real trade placed by us this week. |
@@ -55,7 +55,7 @@ These are real and not fixed:
 - **Partial fills** are not tracked separately.
 - **Editing limits** does not version the rules already waiting.
 - **Revoke** exists in the program but not on the Agent page, and `set_limits` can re-enable a revoked agent.
-- **Two contract decisions are open:** whether `spend` should refuse while the pocket still holds money, and who holds the mainnet upgrade authority.
+- **Two contract decisions are open:** whether `spend` should refuse while the pocket still holds money, and who holds the mainnet upgrade authority in the long run (today: the deploy wallet `CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1`).
 
 ## Activity and numbers
 

@@ -18,7 +18,8 @@ const SCENARIOS: Scenario[] = [
   { id: 'budget', tab: 'Budget used', rule: { below: 1 / 2, amount: 5, when: { kind: 'behind', side: 'left', beforeMinute: 70 } }, budget: { ...BASE, usedToday: 20 }, expect: 'No bet: today’s $20 is already used.' },
 ];
 
-const STATES = ['Watching', 'Condition met', 'Checking odds and budget', 'Placed'] as const;
+const STEPS = ['Watching', 'Condition met', 'Checking', 'Placed'] as const;
+const oddsOf = (p: number) => (1 / p).toFixed(2);
 
 export default function AgentReplay() {
   const [sid, setSid] = useState('bet');
@@ -37,41 +38,43 @@ export default function AgentReplay() {
   const stage = r.placedAt != null ? 3 : r.verdict && r.verdict.act === 'wait' && (r.verdict.code === 'odds' || r.verdict.code === 'budget') ? 2 : behind && !r.over ? 1 : 0;
   const pick = (id: string) => { setSid(id); setMinute(0); setPlaying(false); };
   const done = minute >= 90;
-  const result = r.placedAt != null ? `One $${sc.rule.amount} bet in minute ${r.placedAt}.` : done || r.over ? 'No bet.' : null;
+  // One line says where the rule stands: the bet, or the reason there is none.
+  const last = [...r.lines].reverse().find((l) => l.tone !== 'info');
+  const status = last ? last.text.replace('Bet placed in the replay: ', 'Bet placed. ') : null;
+  const w = sc.rule.when;
   return (
-    <section className="gd-card gd-rp" id="replay" aria-labelledby="rp-h">
-      <p className="gd-rp-flag">{REPLAY_FLAG}</p>
-      <h2 id="rp-h">Watch a rule work</h2>
-      <div className="gd-seg sm" role="group" aria-label="Example">
-        {SCENARIOS.map((x) => <button key={x.id} type="button" aria-pressed={sid === x.id} onClick={() => pick(x.id)}>{x.tab}</button>)}
-      </div>
-      <div className="gd-rp-rule">
-        <small>The rule</small>
-        <b>{ruleText(sc.rule, 'Arsenal')}</b>
-        <span>Budget: ${sc.budget.daily} a day, ${sc.budget.perBet} a bet. Used today: ${r.used}.</span>
+    <section className="gd-card gd-rp" id="replay" aria-label="Replay of a rule">
+      <div className="gd-rp-top">
+        <span className="gd-rp-flag">{REPLAY_FLAG}</span>
+        <div className="gd-seg sm" role="group" aria-label="Example">
+          {SCENARIOS.map((x) => <button key={x.id} type="button" aria-pressed={sid === x.id} onClick={() => pick(x.id)}>{x.tab}</button>)}
+        </div>
       </div>
       <div className="gd-rp-match" aria-live="polite">
         <span className="tm">Arsenal</span>
         <b className="d">{e.left} - {e.right}</b>
         <span className="tm r">Chelsea</span>
-        <span className="min d">{done ? 'Full time' : `${minute}'`}</span>
-        <span className="od">Arsenal odds <b className="d">{e.odds.toFixed(2)}</b></span>
       </div>
-      <input className="gd-rp-bar" type="range" min={0} max={90} value={minute} aria-label="Minute of the match" onChange={(ev) => { setPlaying(false); setMinute(Number(ev.target.value)); }} />
-      <ol className="gd-rp-states" aria-label="Where the rule is">
-        {STATES.map((s, i) => <li key={s} className={i < stage ? 'done' : i === stage ? 'on' : ''}>{s}</li>)}
-      </ol>
-      <ul className="gd-rp-log">
-        {r.lines.length ? r.lines.map((l, i) => <li key={i} className={l.tone}><span className="d">{l.minute}&apos;</span>{l.text}</li>) : <li className="info"><span className="d">0&apos;</span>Press play. The agent checks the rule every minute.</li>}
-      </ul>
+      <div className="gd-rp-clock">
+        <span className="d">{done ? 'FT' : `${minute}'`}</span>
+        <input className="gd-rp-bar" type="range" min={0} max={90} value={minute} aria-label="Minute of the match" onChange={(ev) => { setPlaying(false); setMinute(Number(ev.target.value)); }} />
+        <span className="d od">{e.odds.toFixed(2)}</span>
+      </div>
+      <div className="gd-rp-chips" aria-label={ruleText(sc.rule, 'Arsenal')}>
+        <span>${sc.rule.amount} on Arsenal</span>
+        {w && <span>if behind</span>}
+        <span>{oddsOf(sc.rule.below)} or better</span>
+        {w?.beforeMinute != null && <span>before {w.beforeMinute}&apos;</span>}
+      </div>
+      <div className="gd-rp-step" aria-label={`Step: ${STEPS[stage]}`}>
+        {STEPS.map((x, i) => <i key={x} className={i < stage ? 'done' : i === stage ? 'on' : ''} />)}
+        <b>{STEPS[stage]}</b>
+      </div>
+      <p className={`gd-rp-status${last?.tone === 'bet' ? ' bet' : ''}`}>{status ?? '\u00a0'}</p>
       <div className="gd-rp-foot">
-        <button type="button" className="gd-pill ink" onClick={() => { if (done) setMinute(0); setPlaying((p) => !p || done); }}>{playing ? 'Pause' : done ? 'Play again' : minute ? 'Resume' : 'Play'}</button>
-        <div className="exp">
-          <span><small>Expected</small>{sc.expect}</span>
-          {result && <span><small>What happened</small>{result}</span>}
-        </div>
+        <button type="button" className="gd-pill ink" onClick={() => { if (done) setMinute(0); setPlaying((p) => !p || done); }}>{playing ? 'Pause' : done ? 'Again' : 'Play'}</button>
+        <span className="bud" aria-label={`$${r.used} of $${sc.budget.daily} used today`}><i><em style={{ width: `${Math.min(100, (r.used / sc.budget.daily) * 100)}%` }} /></i><b className="d">${r.used} of ${sc.budget.daily}</b></span>
       </div>
-      <p className="gd-rp-fine">The match and its odds are made up. The decisions are not: every minute runs the same rule check the real agent runs. A real agent bets real money, only after you sign in and set its limits.</p>
     </section>
   );
 }
