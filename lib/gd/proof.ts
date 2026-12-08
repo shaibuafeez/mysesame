@@ -54,6 +54,16 @@ export async function proof(): Promise<Proof> {
   return v;
 }
 
+/** Sesame Limits on mainnet, with real USDC: a scripted run from the deploy wallet (onchain/mainnet-proof.json). */
+export const LIMITS_MAINNET: { what: string; result: 'Allowed' | 'Refused'; signature: string }[] = [
+  { what: 'Open an allowance: $20 a day, $5 a bet', result: 'Allowed', signature: 'mXeSFx7K1JXe5RLh3aZAgJR6BeZwEDVoHT7NKPN1jDQ1RDkBeNAMkX9HHdoZtjU79Tpe5cUds97BhjmEabAvkvg' },
+  { what: 'A $6 stake, over the $5 cap', result: 'Refused', signature: '42sduM8PYG8wRXbihbzB24NhGfUcCz3TvSkKRQFBgtxNbi39FHQMP3BMPbg8bTR43Gm7hdUhRqr7DJVFmKX2AE7c' },
+  { what: 'Put $5 in the vault', result: 'Allowed', signature: '2kTpMg5TWG4SFL4w4Ti2ShrudHfMUwdARrs7sBA6t5vKWAJMpg7w4Nn5rtwN6MWZqPFzpqkjMUhtr6fbwyQhMYHJ' },
+  { what: 'A $5 stake', result: 'Allowed', signature: '2LifRyQfS62uWmuw9LVp64GpoEqkv563oxpAMyN3G47uuUhoWX4oqBWt2gLoDk5Gg1uXL1eXQuGGDtrJcgBFCQWh' },
+  { what: 'The owner cancels', result: 'Allowed', signature: '4up9bPqBpttLmuSmwwAcoTQqurToLJYrVfV8bc9t9WrC15aRibnurLHspd8aufb1ZEK1WKVyFPN9vJrCSGX2W4Z' },
+  { what: 'A $1 stake after the cancel', result: 'Refused', signature: '4Ter3RaG8CXsHfme4E2gLMdtcXMv9ZY4Hqqvht5tXYWH7iZuQ9sBFyPNmuTUvMZsqWJNzwXWGecc1FVhG1UXHmYJ' },
+];
+
 /** Sesame Limits on devnet: the public transactions from the README. */
 export const LIMITS_DEVNET: { what: string; result: 'Allowed' | 'Refused'; signature: string }[] = [
   { what: 'Open an allowance: $20 a day, $5 a bet', result: 'Allowed', signature: '3sDUaCpcfyngVvRTFNUno49LdapdH9sciJXCCDyNmKuFLwWH6afP4XfgKNbmBWoe6GLeVc87reU8iE2FWC3W1Epz' },

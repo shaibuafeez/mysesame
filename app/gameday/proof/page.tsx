@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LIMITS_DEVNET, proof } from '@/lib/gd/proof';
+import { LIMITS_MAINNET, proof } from '@/lib/gd/proof';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Proof · Sesame', description: 'Real bets placed by Sesame agents, each with its Solana transaction, and the limits tested in public.' };
@@ -41,13 +41,13 @@ export default async function ProofPage() {
       </section>
 
       <section className="gd-pf-sec">
-        <h2>The limits program, tested in public</h2>
-        <p className="gd-pf-note">Sesame Limits on Solana&rsquo;s test network (devnet). Program <a href={`https://explorer.solana.com/address/${p.limitsProgram}?cluster=devnet`} target="_blank" rel="noreferrer">{short(p.limitsProgram)}<Out /></a></p>
+        <h2>The limits program, on Solana</h2>
+        <p className="gd-pf-note">Our own test run with real USDC. Program <a href={`https://explorer.solana.com/address/${p.limitsProgram}`} target="_blank" rel="noreferrer">{short(p.limitsProgram)}<Out /></a></p>
         <ul className="gd-pf-list">
-          {LIMITS_DEVNET.map((r) => (
+          {LIMITS_MAINNET.map((r) => (
             <li key={r.signature}>
               <span className="t"><b>{r.what}</b><em className={r.result === 'Refused' ? 'no' : 'yes'}>{r.result}</em></span>
-              <a href={tx(r.signature, true)} target="_blank" rel="noreferrer">{short(r.signature)}<Out /></a>
+              <a href={tx(r.signature)} target="_blank" rel="noreferrer">{short(r.signature)}<Out /></a>
             </li>
           ))}
         </ul>

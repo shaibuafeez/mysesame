@@ -74,7 +74,7 @@ The replay is not an animation. Each minute calls the same function the real age
 |---|---|---|
 | **A real user and problem** | A fan who wants a conditional bet placed while they are away, and who must be able to cap what software spends. | The rule in plain words: [`lib/gd/agent.ts`](lib/gd/agent.ts) (`parseAsk`), [`lib/gd/rule.ts`](lib/gd/rule.ts) (`whenIn`). The request we answer is quoted above. |
 | **A working end-to-end demo** | Live on mainnet data at [mysesame.app](https://mysesame.app). The replay, practice money and the feed all work with no account. Real bets are signed by the user's own wallet. | The five steps above. [`docs/verification.md`](docs/verification.md) lists every check we ran and its result. |
-| **A reason it belongs on Solana** | A bet is one transaction from the fan's own wallet. The agent's budget is an on-chain allowance: our program, deployed to mainnet on 8 December, with public refused transactions on devnet, and a Swig wallet on mainnet. Bets are public, so copying one needs no sign-up from the person copied. | [Sesame Limits](#sesame-limits-our-solana-program) and its devnet transactions below. [`onchain/programs/sesame-limits`](onchain/programs/sesame-limits). |
+| **A reason it belongs on Solana** | A bet is one transaction from the fan's own wallet. The agent's budget is an on-chain allowance: our program, on mainnet since 8 December with public allowed and refused transactions there, and a Swig wallet for today's agents. Bets are public, so copying one needs no sign-up from the person copied. | [Sesame Limits](#sesame-limits-our-solana-program) and its mainnet transactions below. [`onchain/programs/sesame-limits`](onchain/programs/sesame-limits). |
 | **Quality of execution** | 90 app tests and 25 program tests pass. Two more runs play a whole agent's life against the program with the real USDC mint copied from mainnet: a 10-step rehearsal, and 9 steps using the app's own code. Every skip has a reason in words. Practice, replay, devnet and mainnet are labelled wherever they appear. | `npx vitest run` and `LIMITS_IT=1 npx vitest run onchain` ([commands](#verify-it-yourself)). |
 | **What is new this week** | Everything after the baseline commit `ed8f726` of 30 November: 17 commits by 8 December, about 15,900 lines added across 209 files (lock files left out). | [`HACKATHON.md`](HACKATHON.md), each item with its commit. `git diff --shortstat ed8f726 HEAD`. |
 
@@ -90,7 +90,7 @@ We would rather tell you than have you find out.
 | The agent replay | **Simulated match**, real decision function. No money. |
 | The agent with a price rule ("when the odds reach 2.50") | **Real**, mainnet. Built before the hackathon, and not exercised with real money this week. |
 | The agent with a score rule ("if they go behind") | **Built and unit tested this week.** It has not yet placed a real bet. |
-| Sesame Limits, our program | **Deployed to mainnet 8 December**, the same bytes as on devnet. Public allowed and refused transactions on devnet below. No mainnet stake yet. |
+| Sesame Limits, our program | **Deployed to mainnet 8 December**, the same bytes as on devnet. Public allowed and refused transactions on mainnet below, with real USDC. Agents on the site are not switched to it yet. |
 | The agent's daily budget on mainnet | Held by a **Swig** smart wallet, set up before the hackathon. Not re-checked this week. |
 | Bet from X, and bet cards others back in the comments | **Built and unit tested this week** (18 tests). Switched off on the live site, and never run against X: it has no X keys yet. |
 | The [proof page](https://mysesame.app/gameday/proof) | **Real.** Counted from our own records when the page is read. It shows 0 agent bets today, and it says so. |
@@ -163,7 +163,18 @@ An agent that can spend your money needs limits it cannot talk its way past. Our
   - it would go anywhere but the agent's pocket.
 - **What the owner can do:** change the caps, withdraw, or `revoke`. Revoking returns the whole vault in the same instruction.
 
-**See it refuse, on chain.** These are public devnet transactions with a $20 daily budget and a $5 per-bet cap, using a test token in place of USDC. The refused stakes landed as failed transactions carrying the program's own error.
+**See it refuse, on mainnet.** These are public mainnet transactions from 8 December with real USDC, a $20 daily budget and a $5 per-bet cap. It is a scripted run from the deploy wallet ([`onchain/tests/mainnet-proof.test.ts`](onchain/tests/mainnet-proof.test.ts)), not a bet placed by an agent on the site. The refused stakes landed as failed transactions carrying the program's own error.
+
+| Step | Result | Transaction |
+|---|---|---|
+| Open the allowance | accepted | [view](https://explorer.solana.com/tx/mXeSFx7K1JXe5RLh3aZAgJR6BeZwEDVoHT7NKPN1jDQ1RDkBeNAMkX9HHdoZtjU79Tpe5cUds97BhjmEabAvkvg) |
+| $6 stake | **refused**: `OverPerBetCap` (6003) | [view](https://explorer.solana.com/tx/42sduM8PYG8wRXbihbzB24NhGfUcCz3TvSkKRQFBgtxNbi39FHQMP3BMPbg8bTR43Gm7hdUhRqr7DJVFmKX2AE7c) |
+| Put $5 in the vault | accepted | [view](https://explorer.solana.com/tx/2kTpMg5TWG4SFL4w4Ti2ShrudHfMUwdARrs7sBA6t5vKWAJMpg7w4Nn5rtwN6MWZqPFzpqkjMUhtr6fbwyQhMYHJ) |
+| $5 stake | accepted, paid to the pocket | [view](https://explorer.solana.com/tx/2LifRyQfS62uWmuw9LVp64GpoEqkv563oxpAMyN3G47uuUhoWX4oqBWt2gLoDk5Gg1uXL1eXQuGGDtrJcgBFCQWh) |
+| Revoke | accepted | [view](https://explorer.solana.com/tx/4up9bPqBpttLmuSmwwAcoTQqurToLJYrVfV8bc9t9WrC15aRibnurLHspd8aufb1ZEK1WKVyFPN9vJrCSGX2W4Z) |
+| $1 stake after revoke | **refused**: `Revoked` (6001) | [view](https://explorer.solana.com/tx/4Ter3RaG8CXsHfme4E2gLMdtcXMv9ZY4Hqqvht5tXYWH7iZuQ9sBFyPNmuTUvMZsqWJNzwXWGecc1FVhG1UXHmYJ) |
+
+The same run on devnet, with a test token in place of USDC:
 
 | Step | Result | Transaction |
 |---|---|---|
@@ -175,7 +186,7 @@ An agent that can spend your money needs limits it cannot talk its way past. Our
 
 **Why the cap sits before the bet.** World's swap program refuses any transaction that also calls another program, so no limits program, ours or Swig's, can sit inside a World bet. We proved it on a local copy of mainnet with [`onchain/scripts/world-shield.mjs`](onchain/scripts/world-shield.mjs). So the money is capped on its way into the agent's pocket, and the most an agent can lose for you is the day's budget, even if Sesame's server were taken over.
 
-**Where it is today.** The program is on mainnet (deployed 8 December) and on devnet. No stake has gone through it on mainnet yet. On mainnet, the agent's daily allowance is enforced today by Swig's smart-wallet program. New agents switch to Sesame Limits with one setting (`AGENT_LIMITS=1`), which is not on yet. The deploy is transaction [`5dw7bTrQ…`](https://explorer.solana.com/tx/5dw7bTrQZwTxAkPmVNuNx86qcZDnTJhnfkf31XadDU2UDiH4qxSRGRKq43Y17tV38KTo2cJBPDPu5tGxR5oYtQEo), and the upgrade key is the deploy wallet `CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1`. Nobody outside the team has reviewed the program. Details are in [`onchain/README.md`](onchain/README.md).
+**Where it is today.** The program is on mainnet (deployed 8 December) and on devnet. The transactions above are its first on mainnet. For agents on the site, the daily allowance is enforced today by Swig's smart-wallet program. New agents switch to Sesame Limits with one setting (`AGENT_LIMITS=1`), which is not on yet. The deploy is transaction [`5dw7bTrQ…`](https://explorer.solana.com/tx/5dw7bTrQZwTxAkPmVNuNx86qcZDnTJhnfkf31XadDU2UDiH4qxSRGRKq43Y17tV38KTo2cJBPDPu5tGxR5oYtQEo), and the upgrade key is the deploy wallet `CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1`. Nobody outside the team has reviewed the program. Details are in [`onchain/README.md`](onchain/README.md).
 
 ## The game-day screen
 
@@ -199,7 +210,7 @@ An agent that can spend your money needs limits it cannot talk its way past. Our
 | What happens | What Solana does |
 |---|---|
 | **A bet** | Sesame asks World for an order transaction. The fan's own wallet signs it, and it fills in that one transaction. The bet is a token in the fan's own wallet: only you can withdraw. |
-| **The agent's budget** | An on-chain allowance, not a row in our database. Sesame Limits (on mainnet since 8 December, proven on devnet) holds the budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. On mainnet a Swig wallet holds the daily allowance. |
+| **The agent's budget** | An on-chain allowance, not a row in our database. Sesame Limits (on mainnet since 8 December, with public transactions there) holds the budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. On mainnet a Swig wallet holds the daily allowance. |
 | **Copying a bet** | Bets are public. "Same bet" reads a stranger's fill from the chain's public trade feed and opens the same side for you. Nobody has to sign up to be followed. |
 | **Speed you can see** | The bet slip times each bet from send to final and shows it. |
 | **Perps** | Jupiter publishes no trading API for perps, so Sesame builds its requests from the program's on-chain IDL. |

@@ -59,7 +59,7 @@ We built no exchange and no resolution layer. Markets, orders and settlement are
 
 ## Still to come before judging
 
-- **Sesame Limits on mainnet.** Deployed to mainnet on 8 December (https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq), the same bytes as on devnet, where the public allowed and refused transactions are (see the README). No stake has gone through it on mainnet yet, and new agents are not switched to it yet.
+- **Sesame Limits on mainnet.** Deployed to mainnet on 8 December (https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq), the same bytes as on devnet, where the public allowed and refused transactions are (see the README). Its first mainnet transactions, with real USDC, are in the README: a $5 stake allowed, a $6 stake refused, a revoke, and a $1 stake refused after it. New agents on the site are not switched to it yet.
 - **Real usage numbers.** Only numbers that can be checked on chain will be added, with their wallet addresses.
 
 ## Check it yourself

@@ -10,9 +10,20 @@ Sesame's betting agent places bets for you while you watch, work or sleep. Its s
   - it is going anywhere but **the agent's own betting pocket**.
 - **Only you can change the caps, take money back or revoke.** Revoking returns everything in the vault to you in the same instruction.
 
-Program id: `9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq` (Anchor 0.31.1). **[Live on mainnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq)** since 8 December 2026 and **[on devnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet)**, the same bytes on both: 241,576 bytes, sha256 `4093eb173a656ff3935883e68f7a59c2a5c64202352f18de870e17f69396c042`. Its interface (IDL) is published on devnet, so Explorer decodes every instruction there; it is not published on mainnet yet. No stake has gone through the mainnet program yet, and nobody outside the team has reviewed it.
+Program id: `9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq` (Anchor 0.31.1). **[Live on mainnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq)** since 8 December 2026 and **[on devnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet)**, the same bytes on both: 241,576 bytes, sha256 `4093eb173a656ff3935883e68f7a59c2a5c64202352f18de870e17f69396c042`. Its interface (IDL) is published on devnet, so Explorer decodes every instruction there; it is not published on mainnet yet. Its first mainnet transactions are below. Nobody outside the team has reviewed it.
 
 ## See it refuse, on chain
+
+On mainnet, 8 December, with real USDC, a $20 daily budget and a $5 per-bet cap (`onchain/tests/mainnet-proof.test.ts`, results in `onchain/mainnet-proof.json`). A scripted run from the deploy wallet. The $5 went from the vault to the pocket and was then returned to the owner.
+
+| Step | Result | Transaction |
+|---|---|---|
+| Open the allowance | accepted | [view](https://explorer.solana.com/tx/mXeSFx7K1JXe5RLh3aZAgJR6BeZwEDVoHT7NKPN1jDQ1RDkBeNAMkX9HHdoZtjU79Tpe5cUds97BhjmEabAvkvg) |
+| $6 stake | **refused**: `OverPerBetCap` (6003) | [view](https://explorer.solana.com/tx/42sduM8PYG8wRXbihbzB24NhGfUcCz3TvSkKRQFBgtxNbi39FHQMP3BMPbg8bTR43Gm7hdUhRqr7DJVFmKX2AE7c) |
+| Put $5 in the vault | accepted | [view](https://explorer.solana.com/tx/2kTpMg5TWG4SFL4w4Ti2ShrudHfMUwdARrs7sBA6t5vKWAJMpg7w4Nn5rtwN6MWZqPFzpqkjMUhtr6fbwyQhMYHJ) |
+| $5 stake | accepted, paid to the pocket | [view](https://explorer.solana.com/tx/2LifRyQfS62uWmuw9LVp64GpoEqkv563oxpAMyN3G47uuUhoWX4oqBWt2gLoDk5Gg1uXL1eXQuGGDtrJcgBFCQWh) |
+| Revoke | accepted | [view](https://explorer.solana.com/tx/4up9bPqBpttLmuSmwwAcoTQqurToLJYrVfV8bc9t9WrC15aRibnurLHspd8aufb1ZEK1WKVyFPN9vJrCSGX2W4Z) |
+| $1 stake after revoke | **refused**: `Revoked` (6001) | [view](https://explorer.solana.com/tx/4Ter3RaG8CXsHfme4E2gLMdtcXMv9ZY4Hqqvht5tXYWH7iZuQ9sBFyPNmuTUvMZsqWJNzwXWGecc1FVhG1UXHmYJ) |
 
 A public run on devnet, using a test token in place of USDC, with a $20 daily budget and a $5 per-bet cap (`onchain/tests/devnet-demo.test.ts`). The refused stakes were sent without preflight, so they sit on chain as failed transactions carrying the program's own error.
 

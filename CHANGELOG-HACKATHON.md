@@ -661,3 +661,21 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Unknown pages** under /gameday now return a true 404 (they returned 200). `proxy.ts`. **/sitemap.xml** exists. `app/sitemap.ts`
 - **Team name spelling:** "PCIFIC" is put right to "PACIFIC" when the venue sends it. `lib/gd/jupiter.ts`
 - **Checked:** 90 app tests pass, type check clean, pages checked locally at phone width. Not yet deployed.
+
+### First transactions through Sesame Limits on mainnet (8 Dec, about 12:35 WAT)
+- **What:** an allowance opened on mainnet with real USDC as its token ($20 a day, $5 a bet), then a $6 stake that the program refused. No USDC moved; the deploy wallet paid fees and account rent (0.0045 SOL).
+- **Open the allowance, accepted:** https://explorer.solana.com/tx/mXeSFx7K1JXe5RLh3aZAgJR6BeZwEDVoHT7NKPN1jDQ1RDkBeNAMkX9HHdoZtjU79Tpe5cUds97BhjmEabAvkvg
+- **$6 stake, refused with `OverPerBetCap` (6003):** https://explorer.solana.com/tx/42sduM8PYG8wRXbihbzB24NhGfUcCz3TvSkKRQFBgtxNbi39FHQMP3BMPbg8bTR43Gm7hdUhRqr7DJVFmKX2AE7c
+- **Script:** `onchain/tests/mainnet-proof.test.ts`; results in `onchain/mainnet-proof.json`.
+- **Not done yet:** an allowed stake, a revoke and a refusal after it. Those move $5 of real USDC, so Afeez runs that part.
+
+### Sesame Limits pays and refuses real USDC on mainnet (8 Dec, about 14:00 WAT)
+- **What:** the rest of the mainnet proof, run by Afeez. He swapped 1 SOL for 59.88 USDC in the deploy wallet (`onchain/scripts/swap-sol-usdc.mjs`), then ran the stake part of `onchain/tests/mainnet-proof.test.ts`.
+- **Put $5 in the vault:** https://explorer.solana.com/tx/2kTpMg5TWG4SFL4w4Ti2ShrudHfMUwdARrs7sBA6t5vKWAJMpg7w4Nn5rtwN6MWZqPFzpqkjMUhtr6fbwyQhMYHJ
+- **$5 stake, allowed, paid to the pocket:** https://explorer.solana.com/tx/2LifRyQfS62uWmuw9LVp64GpoEqkv563oxpAMyN3G47uuUhoWX4oqBWt2gLoDk5Gg1uXL1eXQuGGDtrJcgBFCQWh
+- **Revoke:** https://explorer.solana.com/tx/4up9bPqBpttLmuSmwwAcoTQqurToLJYrVfV8bc9t9WrC15aRibnurLHspd8aufb1ZEK1WKVyFPN9vJrCSGX2W4Z
+- **$1 stake after the revoke, refused with `Revoked` (6001):** https://explorer.solana.com/tx/4Ter3RaG8CXsHfme4E2gLMdtcXMv9ZY4Hqqvht5tXYWH7iZuQ9sBFyPNmuTUvMZsqWJNzwXWGecc1FVhG1UXHmYJ
+- **The $5 sent back from the pocket to the owner:** https://explorer.solana.com/tx/3D7kyKzJc3BdXV9QEgAEM2HHorJzkwHk5P5YfAyEhoVZVK57A3i3UGtZAFww9TwLG4nWZqRJ5PXr2nvgDrxiK8To
+- **Checked after:** the wallet holds 59.879846 USDC, the same as before the run.
+- **Shown:** README, `onchain/README.md` and the proof page now list the six mainnet transactions.
+- **What this is not:** a bet by an agent on the site. It is a scripted run from the deploy wallet. Site agents still use Swig until `AGENT_LIMITS=1` is set, and a World bet paid from the pocket after a stake is still untested.
