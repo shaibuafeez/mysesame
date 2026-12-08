@@ -15,8 +15,6 @@ const isGameId = (s: string) => /^(WX[A-Z0-9]|POLY-\d)[A-Za-z0-9_-]{2,100}$/.tes
 export function proxy(req: NextRequest) {
   const host = req.headers.get('host') ?? '';
   if (!host.startsWith('www.')) {
-    // /demo is the practice-mode link we give out: real games and odds, pretend money, no sign-in.
-    if (/^\/demo\/?$/.test(req.nextUrl.pathname)) return NextResponse.redirect(new URL('/gameday?demo=1', req.url), 307);
     const seg = req.nextUrl.pathname.match(/^\/gameday\/([^/]+)\/?$/)?.[1];
     if (seg && !GAMEDAY_PAGES.has(seg) && !isGameId(decodeURIComponent(seg))) return NextResponse.rewrite(new URL('/gameday/not-found-page', req.url), { status: 404 });
     return NextResponse.next();
