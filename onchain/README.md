@@ -10,7 +10,7 @@ Sesame's betting agent places bets for you while you watch, work or sleep. Its s
   - it is going anywhere but **the agent's own betting pocket**.
 - **Only you can change the caps, take money back or revoke.** Revoking returns everything in the vault to you in the same instruction.
 
-Program id: `9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq` (Anchor 0.31.1). **[Live on devnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet)**, with its interface (IDL) published, so Explorer decodes every instruction.
+Program id: `9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq` (Anchor 0.31.1). **[Live on mainnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq)** since 8 December 2026 and **[on devnet](https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq?cluster=devnet)**, the same bytes on both: 241,576 bytes, sha256 `4093eb173a656ff3935883e68f7a59c2a5c64202352f18de870e17f69396c042`. Its interface (IDL) is published on devnet, so Explorer decodes every instruction there; it is not published on mainnet yet. No stake has gone through the mainnet program yet, and nobody outside the team has reviewed it.
 
 ## See it refuse, on chain
 
@@ -95,9 +95,17 @@ cd ../../.. && LIMITS_IT=1 npx vitest run onchain/tests/agent.test.ts
 Run every rule against a local validator. Each test passes only if the program itself refuses.
 
 ```sh
-cd onchain && anchor build
-cd .. && LIMITS_IT=1 npx vitest run onchain
+# Build in program format v3. Devnet no longer takes new programs in v0, v1 or v2 (SIMD-0500),
+# and `anchor build` with older tools still makes v0.
+cd onchain/programs/sesame-limits && cargo build-sbf --arch v3 --tools-version v1.58
+cd ../../.. && LIMITS_IT=1 npx vitest run onchain/tests/limits.test.ts onchain/tests/agent.test.ts --no-file-parallelism
+
+# A whole agent's life with the real USDC mint copied from mainnet, then the same through the app's own code
+MAINNET_COPY=1 npx vitest run onchain/tests/mainnet-copy.test.ts
+MAINNET_COPY=1 npx vitest run onchain/tests/app-path.test.ts
 ```
+
+A v3 program needs a 4.x `solana-test-validator` to load and a 4.x `solana` CLI to deploy; 3.x refuses the file. The agent-wallet test builds below need the same `--arch v3 --tools-version v1.58` flags.
 
 What the suite covers:
 
@@ -117,9 +125,10 @@ What the suite covers:
 # devnet
 solana program deploy target/deploy/sesame_limits.so --program-id target/deploy/sesame_limits-keypair.json --url devnet
 
-# mainnet (target/deploy/sesame_limits.so is the deploy build, without agent wallets). The wallet needs
-# about 1.5 SOL during the deploy; about 0.73 SOL stays as rent (returned if the program is ever closed)
-# and the rest comes back when the deploy finishes.
+# mainnet (target/deploy/sesame_limits.so is the deploy build, without agent wallets). Done on
+# 8 December 2026: transaction 5dw7bTrQZwTxAkPmVNuNx86qcZDnTJhnfkf31XadDU2UDiH4qxSRGRKq43Y17tV38KTo2cJBPDPu5tGxR5oYtQEo.
+# 1.228 SOL stays as rent (returned if the program is ever closed). The wallet should hold about twice
+# that during a first deploy. The command below is now how an upgrade is sent, by the upgrade key.
 solana program deploy target/deploy/sesame_limits.so --program-id target/deploy/sesame_limits-keypair.json --url mainnet-beta --keypair <your keypair>
 anchor idl init 9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq --filepath target/idl/sesame_limits.json --provider.cluster mainnet --provider.wallet <your keypair>
 ```
@@ -129,4 +138,4 @@ After the mainnet deploy, set these environment variables in Vercel:
 | Variable | Value | Effect |
 |---|---|---|
 | `AGENT_LIMITS` | `1` | new agents run on this program instead of Swig |
-| `NEXT_PUBLIC_LIMITS_CLUSTER` | `mainnet-beta` | the Agent page links mainnet |
+| `NEXT_PUBLIC_LIMITS_CLUSTER` | `mainnet-beta` (the default when unset) | the Agent page links mainnet |

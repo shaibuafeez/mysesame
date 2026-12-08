@@ -651,3 +651,13 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Proof it is the tested file:** the bytes read back from mainnet equal the local file, sha256 `4093eb173a656ff3935883e68f7a59c2a5c64202352f18de870e17f69396c042`, the same bytes as on devnet.
 - **Upgrade key:** the deploy wallet `CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1` (key file in `onchain/.keys/`, not in git).
 - **Not done yet:** no mainnet stake or refusal, no World bet from the pocket, and the website still uses the Swig path until `AGENT_LIMITS=1` is set. Nothing on the site may say "enforced on Solana" for this program until the first real stake and refusal are on record.
+
+### Fixes from a review of the live site (8 Dec, about 12:30 WAT)
+- **Agent page said "devnet".** The label fell back to devnet when no setting was given. The program is on mainnet now, so the fallback is mainnet. `components/gd/Agent.tsx`
+- **Feed, Top and the sample bets were empty in the morning.** Cause, measured: the feed only read World games that were live or within 6 hours, and at 11:00 WAT none were, while tonight's Champions League games had bets minutes old. It now fills up with the busiest games of the next two days. Locally: feed 0 to 60 bets, Top 0 to 38 people, and the sample wallet has 4 open bets on 4 games. `lib/gd/worldVenue.ts` (`readTape`)
+- **Phone board.** The three odds buttons share the row and stack the name over the odds, so none is cut off; the hero is shorter so the odds row clears the floating bar on a first look (checked at 390 by 844). `components/gd/parts.tsx`, `gd.css`
+- **Trade:** the "Up to 25x" line is gone from the header. **Footer:** "Markets by World, Jupiter and Phoenix". **Top:** no win-rate table; Volume first, then Profit.
+- **Connect AI app, signed out:** one button, "Turn on your agent".
+- **Unknown pages** under /gameday now return a true 404 (they returned 200). `proxy.ts`. **/sitemap.xml** exists. `app/sitemap.ts`
+- **Team name spelling:** "PCIFIC" is put right to "PACIFIC" when the venue sends it. `lib/gd/jupiter.ts`
+- **Checked:** 90 app tests pass, type check clean, pages checked locally at phone width. Not yet deployed.

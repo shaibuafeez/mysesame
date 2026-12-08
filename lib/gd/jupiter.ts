@@ -121,8 +121,12 @@ function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<
 const usd = (v: unknown): number | null => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) / 1e6 : null);
 const px = (v: unknown): number | null => { const n = usd(v); return n == null || n <= 0 ? null : n; };
 
+/** Spelling mistakes in the venue's own team names, put right. */
+const NAME_FIXES: [RegExp, string][] = [[/\bPCIFIC\b/, 'PACIFIC'], [/\bPcific\b/, 'Pacific']];
+export const fixName = (n: string) => NAME_FIXES.reduce((s, [re, to]) => s.replace(re, to), n);
+
 function team(t: any, fallback: string): Team {
-  return { name: (t?.name as string) || fallback, abbr: t?.abbreviation ? String(t.abbreviation).toUpperCase() : null, logo: t?.imageUrl || null, color: t?.color || null };
+  return { name: fixName((t?.name as string) || fallback), abbr: t?.abbreviation ? String(t.abbreviation).toUpperCase() : null, logo: t?.imageUrl || null, color: t?.color || null };
 }
 
 /** Players the venue has no country for get the UN flag (country-flags/un.png): not a real flag. */

@@ -701,7 +701,6 @@ export default function TradeScreen() {
               {pm.fundingAnnual != null && <span>Funding <b className={pm.fundingAnnual >= 0 ? 'up' : 'dn'}>{pm.fundingAnnual.toFixed(1)}%</b> a year</span>}
               {pm.openInterest != null && <span>Open interest <b>{compactNum(pm.openInterest)} {sym}</b></span>}
               {pm.volume24h != null && <span>Traded today <b>${compactNum(pm.volume24h)}</b></span>}
-              <span>Up to <b>{pm.maxLeverage}×</b></span>
             </div>
           )}
           <LiveChart key={`${venue}:${sym}`} sym={sym} range={range} history={ch?.points ?? null} entry={px ? ppos?.entry ?? null : pos?.entry ?? null} side={px ? ppos?.side ?? null : pos?.side ?? null} onPrice={onPrice}

@@ -403,7 +403,8 @@
   .gd-sh h2 { font-size: 28px; }
   .gd-sh .sub { margin-bottom: 6px; font-size: 12.5px; }
   .gd-hero > * { min-height: 0; }
-  .gd-hero .gd-photo.main { height: 540px; border-radius: 30px; }
+  /* Short enough that the odds row clears the floating tab bar on a first look. */
+  .gd-hero .gd-photo.main { height: clamp(390px, calc(100svh - 440px), 540px); border-radius: 30px; }
   .gd-vs { left: 18px; right: 18px; top: 70px; grid-template-columns: 1fr; gap: 10px; }
   .gd-vs .side { gap: 12px; }
   .gd-vs .side.r { justify-content: flex-start; flex-direction: row-reverse; }
@@ -1545,8 +1546,16 @@ a.gd-fyp:hover { background: var(--card); box-shadow: inset 0 0 0 1px rgba(var(-
 .gd-pass { pointer-events: none; z-index: 4; }
 .gd-pass a, .gd-pass button { pointer-events: auto; }
 .gd-sides { display: flex; gap: 8px; justify-content: space-between; }
-.gd-side { flex: 0 1 auto; min-width: 0; height: 44px; padding: 0 16px; gap: 6px; font: 600 15px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gd-side b { font-weight: 800; }
+.gd-side { flex: 0 1 auto; min-width: 0; height: 44px; padding: 0 16px; gap: 6px; font: 600 15px var(--font-body); white-space: nowrap; overflow: hidden; }
+.gd-side .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gd-side b { font-weight: 800; flex: none; }
+/* On a phone the sides share the row equally and stack the name over the odds, so the odds are never cut off. */
+@media (max-width: 520px) {
+  .gd-sides { gap: 6px; }
+  .gd-side { flex: 1 1 0; height: 52px; padding: 0 8px; flex-direction: column; gap: 1px; justify-content: center; }
+  .gd-side .n { max-width: 100%; font-size: 12px; font-weight: 600; opacity: .82; }
+  .gd-side b { font-size: 16px; }
+}
 .gd-side.off { opacity: .55; }
 
 /* A crest still downloading: kept out of sight (the badge shows letters) until it has loaded. */

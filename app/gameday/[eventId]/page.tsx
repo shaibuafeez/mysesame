@@ -9,7 +9,8 @@ import { eventView, VenueError } from '@/lib/gd/venue';
 export default async function GameDayMatch({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const id = decodeURIComponent(eventId);
-  if (!/^[A-Za-z0-9_-]{3,100}$/.test(id)) notFound();
+  // World's ids start "WX" and Jupiter's start "POLY-"; anything else was never a game.
+  if (!/^(WX[A-Z0-9]|POLY-\d)[A-Za-z0-9_-]{2,100}$/.test(id)) notFound();
   const got = await Promise.race([
     eventView(id).then((v) => ({ v, gone: false }), (e) => ({ v: null, gone: e instanceof VenueError && e.status === 404 })),
     new Promise<{ v: null; gone: false }>((r) => setTimeout(() => r({ v: null, gone: false }), 3500)),

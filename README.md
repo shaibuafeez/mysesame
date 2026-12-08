@@ -5,8 +5,8 @@
 <h1 align="center">Sesame</h1>
 
 <p align="center">
-  <b>Tell it the bet you would make if you were watching the game. It watches for you, inside a budget you set.</b><br />
-  Game-day prediction markets on Solana: every bet next to its live score, an agent that follows a rule and explains every decision, and a budget held on Solana.
+  <b>The social layer for live sports and prediction markets, on Solana.</b><br />
+  Watch the game, see what people are betting, copy a bet in one tap, and let an agent bet for you inside limits held by a Solana program.
 </p>
 
 <p align="center">
@@ -28,18 +28,25 @@
 
 ## In one minute
 
-**Who it is for.** A football fan with a game on and a phone in their hand. Not a trader.
+**Who it is for.** A fan with a game on and a phone in their hand. Not a trader, and not someone who knows crypto.
 
-**The problem.** The bet they want is conditional: *"if we go a goal down, I want us at better odds."* They will not be at their phone at that moment. And if they hand the job to software, they need to know it cannot spend more than they said.
+**What is in it.**
 
-**What Sesame does.**
+| | What you do | Status |
+|---|---|---|
+| **The board** | Sports, esports, politics and crypto markets in one place, each bet next to its live score. Markets are World's and Jupiter's. | Live |
+| **The feed** | Public bets as posts. Tap "Same bet" to copy one, or "Bet against". Follow the people you like. | Live |
+| **Live rooms** | Go live on the game you are watching. Your bets land in the room as they fill. | Built; two real accounts in one room not tried yet |
+| **The agent** | Give it a rule in plain words: *"$5 on Arsenal if they go behind before the 70th minute."* It bets once when the rule is met, and says why each time it does not. | Live; the score rule has not placed a real bet yet |
+| **Limits on Solana** | A daily budget and a per-bet cap, held by our own program, Sesame Limits. It refuses a stake over either. You can revoke it and take your money back. | On mainnet since 8 December; not switched on for new agents yet |
+| **Practice money** | Try all of it with no account and no money, on real games and real odds. | Live |
+| **Bet from X** | Post a bet, or a card that others back in the comments. | Built; not switched on |
+| **Trade** | Long or short on Phoenix and Jupiter perps. | Orders build and simulate; no real trade by us this week |
+| **iPhone app** | The same board, bets and agent. | Runs in the simulator; not on TestFlight |
 
-1. You give it a rule in plain words: *"$5 on Arsenal if they go behind before the 70th minute, at odds of 2.0 or better."*
-2. You set a budget: so much a day, so much a bet.
-3. It watches the score and the odds, bets once when the rule is met, and tells you why every time it does not.
-4. The budget is an allowance on Solana, not a setting in our database. Our own program for it, Sesame Limits, refuses a stake over the cap. It was deployed to mainnet on 8 December and is proven on devnet; until it is switched on for new agents, a Swig wallet holds the allowance on mainnet.
+**Why the limits matter.** If you hand a bet to software, you need to know it cannot spend more than you said. So the budget is an allowance on Solana, not a setting in our database. Until Sesame Limits is switched on for new agents, a Swig wallet holds the allowance on mainnet.
 
-Around that sits the game-day screen the Solana Foundation asked for: every open bet next to its live score, on World's markets.
+**Where it started.** Sesame began as an answer to this request, and the board still is one:
 
 > "a single live screen showing a football fan's open prediction-market positions across several games, built on top of existing trading and settlement layers."
 >
@@ -68,8 +75,8 @@ The replay is not an animation. Each minute calls the same function the real age
 | **A real user and problem** | A fan who wants a conditional bet placed while they are away, and who must be able to cap what software spends. | The rule in plain words: [`lib/gd/agent.ts`](lib/gd/agent.ts) (`parseAsk`), [`lib/gd/rule.ts`](lib/gd/rule.ts) (`whenIn`). The request we answer is quoted above. |
 | **A working end-to-end demo** | Live on mainnet data at [mysesame.app](https://mysesame.app). The replay, practice money and the feed all work with no account. Real bets are signed by the user's own wallet. | The five steps above. [`docs/verification.md`](docs/verification.md) lists every check we ran and its result. |
 | **A reason it belongs on Solana** | A bet is one transaction from the fan's own wallet. The agent's budget is an on-chain allowance: our program, deployed to mainnet on 8 December, with public refused transactions on devnet, and a Swig wallet on mainnet. Bets are public, so copying one needs no sign-up from the person copied. | [Sesame Limits](#sesame-limits-our-solana-program) and its devnet transactions below. [`onchain/programs/sesame-limits`](onchain/programs/sesame-limits). |
-| **Quality of execution** | 72 app tests and 25 program tests pass. Every skip has a reason in words. Practice, replay, devnet and mainnet are labelled wherever they appear. | `npx vitest run` and `LIMITS_IT=1 npx vitest run onchain` ([commands](#verify-it-yourself)). |
-| **What is new this week** | Everything after the baseline commit `ed8f726` of 30 November: 16 commits by 7 December, about 14,000 lines added across 177 files (lock files left out). | [`HACKATHON.md`](HACKATHON.md), each item with its commit. `git diff --shortstat ed8f726 HEAD`. |
+| **Quality of execution** | 90 app tests and 25 program tests pass. Two more runs play a whole agent's life against the program with the real USDC mint copied from mainnet: a 10-step rehearsal, and 9 steps using the app's own code. Every skip has a reason in words. Practice, replay, devnet and mainnet are labelled wherever they appear. | `npx vitest run` and `LIMITS_IT=1 npx vitest run onchain` ([commands](#verify-it-yourself)). |
+| **What is new this week** | Everything after the baseline commit `ed8f726` of 30 November: 17 commits by 8 December, about 15,900 lines added across 209 files (lock files left out). | [`HACKATHON.md`](HACKATHON.md), each item with its commit. `git diff --shortstat ed8f726 HEAD`. |
 
 ## What is real, what is simulated, what is devnet
 
@@ -85,6 +92,8 @@ We would rather tell you than have you find out.
 | The agent with a score rule ("if they go behind") | **Built and unit tested this week.** It has not yet placed a real bet. |
 | Sesame Limits, our program | **Deployed to mainnet 8 December**, the same bytes as on devnet. Public allowed and refused transactions on devnet below. No mainnet stake yet. |
 | The agent's daily budget on mainnet | Held by a **Swig** smart wallet, set up before the hackathon. Not re-checked this week. |
+| Bet from X, and bet cards others back in the comments | **Built and unit tested this week** (18 tests). Switched off on the live site, and never run against X: it has no X keys yet. |
+| The [proof page](https://mysesame.app/gameday/proof) | **Real.** Counted from our own records when the page is read. It shows 0 agent bets today, and it says so. |
 | The feed and the leaderboard | **Real**, but they show public bets on World's markets from anyone, on any app. They are **not Sesame usage**, and Sesame reports no usage numbers. |
 | iPhone app | Runs in the simulator with practice bets. Not on TestFlight. |
 
@@ -94,6 +103,9 @@ The full table, with the code path for each claim and the known gaps in the agen
 
 Sesame existed before 1 December. Commit [`ed8f726`](https://github.com/shaibuafeez/mysesame/commit/ed8f726) is the baseline. Since then:
 
+- **Sesame Limits on mainnet.** Rebuilt in the program format the networks now take, proven again on devnet, then deployed to mainnet with the same bytes. [`ed73663`](https://github.com/shaibuafeez/mysesame/commit/ed73663), deploy transaction [`5dw7bTrQ…`](https://explorer.solana.com/tx/5dw7bTrQZwTxAkPmVNuNx86qcZDnTJhnfkf31XadDU2UDiH4qxSRGRKq43Y17tV38KTo2cJBPDPu5tGxR5oYtQEo)
+- **Bet from X and bet cards.** Link an X account, post a bet, or post a card that others back in the comments. Every one goes through the agent's limits. Not switched on yet. [`ed73663`](https://github.com/shaibuafeez/mysesame/commit/ed73663)
+- **A proof page.** Agent bets with their transactions, and zeros shown as zeros. [`ed73663`](https://github.com/shaibuafeez/mysesame/commit/ed73663)
 - **The agent's score rule and the public replay.** One function decides for the real agent, the replay and AI apps. [`2bc0b14`](https://github.com/shaibuafeez/mysesame/commit/2bc0b14)
 - **Agent wallets with a daily budget and a per-bet cap,** and proof that World refuses any limits program inside its own bets, which is why the cap sits on the money going in. [`8b5a6e1`](https://github.com/shaibuafeez/mysesame/commit/8b5a6e1)
 - **World as the venue,** with esports from Jupiter in the same board, bet slip and bets page. [`527d806`](https://github.com/shaibuafeez/mysesame/commit/527d806)
@@ -163,7 +175,7 @@ An agent that can spend your money needs limits it cannot talk its way past. Our
 
 **Why the cap sits before the bet.** World's swap program refuses any transaction that also calls another program, so no limits program, ours or Swig's, can sit inside a World bet. We proved it on a local copy of mainnet with [`onchain/scripts/world-shield.mjs`](onchain/scripts/world-shield.mjs). So the money is capped on its way into the agent's pocket, and the most an agent can lose for you is the day's budget, even if Sesame's server were taken over.
 
-**Where it is today.** The program is on mainnet (deployed 8 December) and on devnet. No stake has gone through it on mainnet yet. On mainnet, the agent's daily allowance is enforced today by Swig's smart-wallet program. New agents switch to Sesame Limits with one setting (`AGENT_LIMITS=1`) once it is deployed to mainnet. Details are in [`onchain/README.md`](onchain/README.md).
+**Where it is today.** The program is on mainnet (deployed 8 December) and on devnet. No stake has gone through it on mainnet yet. On mainnet, the agent's daily allowance is enforced today by Swig's smart-wallet program. New agents switch to Sesame Limits with one setting (`AGENT_LIMITS=1`), which is not on yet. The deploy is transaction [`5dw7bTrQ…`](https://explorer.solana.com/tx/5dw7bTrQZwTxAkPmVNuNx86qcZDnTJhnfkf31XadDU2UDiH4qxSRGRKq43Y17tV38KTo2cJBPDPu5tGxR5oYtQEo), and the upgrade key is the deploy wallet `CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1`. Nobody outside the team has reviewed the program. Details are in [`onchain/README.md`](onchain/README.md).
 
 ## The game-day screen
 
@@ -254,16 +266,27 @@ npm install
 
 # App logic: the rule evaluator, the replay, the AI tool, bets page maths, ranking
 npx vitest run
-#   expect: 72 passed, 29 skipped (the skipped ones need a validator or a mainnet wallet)
+#   expect: 90 passed, 48 skipped (the skipped ones need a validator or a mainnet wallet)
 
 # The rule evaluator alone: every row of the table above
 npx vitest run lib/gd/rule.test.ts
 #   expect: 17 passed
 
 # Sesame Limits on a local validator: each refusal is the program's own error
-cd onchain && anchor build && cd ..
-LIMITS_IT=1 npx vitest run onchain
-#   expect: 25 passed, 1 skipped
+# (the test validator must be 4.x to load the v3 build; see onchain/README.md)
+LIMITS_IT=1 npx vitest run onchain/tests/limits.test.ts onchain/tests/agent.test.ts --no-file-parallelism
+#   expect: 25 passed
+
+# A whole agent's life against the program, with the real USDC mint copied from mainnet
+MAINNET_COPY=1 npx vitest run onchain/tests/mainnet-copy.test.ts
+#   expect: 10 passed
+# The same, driven by the app's own code (setup, stake, add money, withdraw, revoke)
+MAINNET_COPY=1 npx vitest run onchain/tests/app-path.test.ts
+#   expect: 9 passed
+
+# Check mainnet holds the file in this repo's build (needs the Solana CLI)
+solana program dump -um 9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq /tmp/limits.so
+#   its first 241,576 bytes have sha256 4093eb173a656ff3935883e68f7a59c2a5c64202352f18de870e17f69396c042
 
 npx tsc --noEmit -p .
 #   expect: no output
@@ -297,7 +320,7 @@ The replay needs no keys at all: it runs at `/gameday/agent`. The iPhone app is 
 | `lib/gd/` | venue adapter, odds, bet maths, ranking, client hooks |
 | `lib/agent/` | the agent: store, engine, Swig wallet, Sesame Limits client |
 | `lib/perps/` | Jupiter Perps instruction builders and the program's IDL |
-| `onchain/` | the Sesame Limits program, its tests and the devnet proof |
+| `onchain/` | the Sesame Limits program, its tests, the mainnet-copy rehearsals and the devnet proof |
 | `infra/live-worker/` | live rooms: the Cloudflare Worker and its Durable Objects |
 | `mobile/` | the iPhone app |
 

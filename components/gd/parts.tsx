@@ -203,8 +203,8 @@ export function SidePills({ g }: { g: Game }) {
   return (
     <div className="gd-sides">
       {ss.map((s) => s.pct == null
-        ? <span key={s.m.id} className="gd-pill glass gd-side off">{shortName(s.name)} <b>-</b></span>
-        : <Link key={s.m.id} href={`/gameday/${encodeURIComponent(g.id)}?m=${encodeURIComponent(s.m.id)}&side=yes`} className="gd-pill glass gd-side">{shortName(s.name)} <b>{odds(s.m.price.buyYes)}</b></Link>)}
+        ? <span key={s.m.id} className="gd-pill glass gd-side off"><span className="n">{shortName(s.name)}</span><b>-</b></span>
+        : <Link key={s.m.id} href={`/gameday/${encodeURIComponent(g.id)}?m=${encodeURIComponent(s.m.id)}&side=yes`} className="gd-pill glass gd-side"><span className="n">{shortName(s.name)}</span><b>{odds(s.m.price.buyYes)}</b></Link>)}
     </div>
   );
 }

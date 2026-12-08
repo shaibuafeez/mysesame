@@ -45,7 +45,7 @@ const solscanTx = (sig: string) => `https://solscan.io/tx/${sig}`;
 // Sesame Limits, our Solana program that holds the agent's money and refuses any stake over the
 // per-bet cap or the daily budget (onchain/programs/sesame-limits). Devnet until it is on mainnet.
 const LIMITS_PROGRAM = process.env.NEXT_PUBLIC_LIMITS_PROGRAM_ID || '9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq';
-const LIMITS_CLUSTER = process.env.NEXT_PUBLIC_LIMITS_CLUSTER || 'devnet';
+const LIMITS_CLUSTER = process.env.NEXT_PUBLIC_LIMITS_CLUSTER || 'mainnet-beta';
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 /** Where the limits live on Solana: this person's limits account once set up, else the program. */
@@ -474,7 +474,7 @@ export function AgentConnect() {
         <section className="gd-ag-screen">
           <Link href="/gameday/agent" className="gd-ag-back" aria-label="Back"><Chev /></Link>
           <h1 className="gd-ag-h1">Connect AI app</h1>
-          <Link href="/gameday/agent" className="gd-ag-cta">Turn on your agent first</Link>
+          <div className="gd-ag-end"><Link href="/gameday/agent" className="gd-ag-cta">Turn on your agent</Link></div>
         </section>
       </main>
     );
