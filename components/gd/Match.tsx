@@ -170,7 +170,7 @@ function Markets({ v, held, pick, onPick, over }: { v: EventView; held: Set<stri
     ? orderAsGame(list, v.game) : null;
   return (
     <section className="gd-sec" aria-labelledby="mk-h">
-      <div className="gd-sh"><div><span className="sub">{v.markets.length} markets on this game</span><h2 id="mk-h">{over ? 'Results' : 'Pick a side'}</h2></div></div>
+      <div className="gd-sh"><div><h2 id="mk-h">{over ? 'Results' : 'Pick a side'}</h2></div></div>
       {groups.length > 1 && (
         <div className="gd-seg" role="group" aria-label="Market type" style={{ justifySelf: 'start' }}>
           {groups.slice(0, 8).map(([k, ms]) => <button key={k} type="button" aria-pressed={k === active} title={typeHint(k) ?? undefined} onClick={() => { setTab(k); setAll(false); }}>{typeLabel(k)}{k !== active && <em>{ms.length}</em>}</button>)}
@@ -239,8 +239,8 @@ function ResultCard({ ms, g, pick, onPick, held, theirs }: { ms: Mkt[]; g: Game;
   const double = draw && teams.length === 2 && ms.every((m) => m.noLabel && m.price.buyNo != null)
     ? [
         { m: teams[1], label: `${name(teams[0])} or draw` },
-        { m: draw, label: `${name(teams[0])} or ${name(teams[1])}` },
-        { m: teams[0], label: `Draw or ${name(teams[1])}` },
+        { m: draw, label: 'No draw' },
+        { m: teams[0], label: `${name(teams[1])} or draw` },
       ]
     : null;
   const mine = ms.filter((m) => held.has(m.id)).map(name);
@@ -256,12 +256,11 @@ function ResultCard({ ms, g, pick, onPick, held, theirs }: { ms: Mkt[]; g: Game;
   };
   return (
     <div className="gd-card gd-result">
-      <div className="h">{draw ? 'Match result' : 'Who wins'}</div>
+      <div className="h">{draw ? <>Match result<em>90 minutes</em></> : 'Who wins'}</div>
       <div className="row" style={{ gridTemplateColumns: `repeat(${ms.length}, minmax(0, 1fr))` }}>{ms.map((m) => btn(m, true, name(m)))}</div>
-      {draw && <p className="gd-result-rule">Decided after 90 minutes plus stoppage time. Extra time and penalties don&rsquo;t count.</p>}
       {double && <>
         <div className="h">Double chance</div>
-        <div className="row" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>{double.map((d) => btn(d.m, false, d.label))}</div>
+        <div className="row two" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>{double.map((d) => btn(d.m, false, d.label))}</div>
       </>}
       {mine.length > 0 && <div className="held">{theirs ? 'They have a bet here' : 'You have a bet here'}: {mine.join(', ')}</div>}
       {ms.some((m) => isThin(m.price)) && <div className="few">Few offers right now on some sides</div>}
@@ -352,7 +351,7 @@ export default function MatchScreen({ id, initial }: { id: string; initial?: Eve
                 {pick && !overVideo ? <Ticket pick={pick} g={v.game} tail={tail} over={over} onClose={() => setPick(null)} /> : (
                   <section className="gd-card gd-ticket">
                     <div className="k">Bet slip</div>
-                    <h3 style={{ margin: 0 }}>Pick a side to see what it returns.</h3>
+                    <h3 style={{ margin: 0 }}>Pick a side to see the payout.</h3>
                   </section>
                 )}
               </div>

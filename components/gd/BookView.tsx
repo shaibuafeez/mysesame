@@ -48,7 +48,7 @@ function BetCard({ x, s, now }: { x: GameExposure; s?: Score; now: number }) {
       <span className="nums">
         <span><small>Staked</small><b className="d">{money(x.cost)}</b></span>
         <span><small>Worth now</small><b className="d">{money(x.worth)}</b><em className={tone(x.pnl)}>{signed(x.pnl)}</em></span>
-        <span><small>Returns if right</small><b className="d up">{money(x.best)}</b></span>
+        <span><small>Payout if right</small><b className="d up">{money(x.best)}</b></span>
       </span>
     </Link>
   );
@@ -79,7 +79,7 @@ function QuestionCard({ p }: { p: Position }) {
       <span className="nums">
         <span><small>Staked</small><b className="d">{money(p.costUsd)}</b></span>
         <span><small>Worth now</small><b className="d">{money(worth)}</b><em className={tone(pnl)}>{signed(pnl)}</em></span>
-        <span><small>Returns if right</small><b className="d up">{money(p.payoutUsd)}</b></span>
+        <span><small>Payout if right</small><b className="d up">{money(p.payoutUsd)}</b></span>
       </span>
     </Link>
   );
@@ -103,7 +103,7 @@ function Summary({ worth, cost, best, worst, swing, bets, games, questions, clai
       </div>
       <div className="facts">
         <div><span>In play</span><b className="d">{money(cost)}</b><em>{bets} bet{bets === 1 ? '' : 's'}{games ? ` on ${games} game${games === 1 ? '' : 's'}` : ''}{questions ? `${games ? ',' : ' on'} ${questions} question${questions === 1 ? '' : 's'}` : ''}</em></div>
-        <div><span>If every bet wins</span><b className="d up">{money(best)}</b><em>{signed(best - cost)} on {money(cost)}</em></div>
+        <div><span>Payout if all are right</span><b className="d up">{money(best)}</b><em>{signed(best - cost)} on {money(cost)}</em></div>
         <div><span>If every bet loses</span><b className="d">{money(worst)}</b><em className={tone(worst - cost)}>{signed(worst - cost)}</em></div>
         {swing && <div><span>{swing.live ? 'Biggest swing now' : 'Biggest swing'}</span><Link href={`/gameday/${encodeURIComponent(swing.id)}`} className="d" style={{ font: 'inherit', fontWeight: 700 }}>{swing.title}</Link><em>{money(swing.usd)} between winning and losing</em></div>}
         {claimable > 0 && <div><span>Ready to collect</span><b className="d up">{money(claimable)}</b><em>wins waiting below</em></div>}
@@ -220,7 +220,7 @@ function Preview({ owner, state }: { owner: string | null; state: 'idle' | 'busy
           <div className="mini">
             <div><span>Worth now</span><b className="d">{money(sum.worth)}</b></div>
             <div><span>In play</span><b className="d">{money(sum.cost)}</b></div>
-            <div><span>If every bet wins</span><b className="d up">{money(sum.best)}</b></div>
+            <div><span>Payout if all are right</span><b className="d up">{money(sum.best)}</b></div>
           </div>
           {data && <p className="upd">Live value, updates with prices · {new Date(data.now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>}
           <div className="gd-bets">{sum.games.slice(0, 4).map((x) => <BetCard key={x.game.id} x={x} s={data?.scores[x.game.id]} now={now} />)}</div>

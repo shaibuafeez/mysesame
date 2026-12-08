@@ -684,3 +684,17 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **What:** on Afeez's word, `AGENT_LIMITS=1` set in Vercel production and the site redeployed. New agent setups now build a Sesame Limits allowance instead of a Swig wallet. Agents set up earlier are unchanged.
 - **Also live:** the proof page lists the six mainnet transactions. Commit `a340309`.
 - **Not proven:** nobody has set up an agent on the live site since the switch, and a World bet paid from the pocket after a stake has never been run on mainnet. The first live setup is the test.
+
+### Second review of the live site, and a calmer phone layout (8 Dec, about 16:30 WAT)
+- **Proof page showed four zeros** under "Real bets, with receipts." With no agent bets on record it now shows only the Sesame Limits transactions, under "The limit, on Solana." The counts come back when there is a bet to count.
+- **404 page was blank.** The address the proxy sent unknown pages to did not exist. It now shows "Nothing here." and a link back to the board. `app/gameday/not-found-page/page.tsx`
+- **No win-rate numbers.** Top and Who to follow show bets placed and volume, not right-and-wrong counts.
+- **Wording:** "Payout if right", "Payout if all are right", "Pick a side to see the payout."
+- **Terms** says "only you can withdraw".
+- **Phone hero:** a long team name wraps to two lines in its odds button instead of being cut.
+- **Game page:** Match result and Double chance without the rule sentence ("90 minutes" sits by the heading); double chance reads "X or draw / No draw / Y or draw"; The crowd is one sorted row per side.
+- **Feed:** shorter lines ("$27.64 on Barcelona at 1.95"), smaller text; Who to follow is a name and one line.
+- **Phones, everywhere:** section headings 22px (were 28px) and tighter, even gaps.
+- **Esports tab sometimes empty:** a server with no saved copy gave Jupiter 2.5s and a fresh read measured 2.9s. It now waits up to 7s. Likely cause; the empty tab was not reproduced.
+- **Checked:** 90 tests pass, type check clean, production build passes, changed screens looked at on a 390px screen from that build.
+- **Not changed:** the floating bar on phones still sits over content while scrolling, by design; every page ends with room below it. Connect AI app stays one button.

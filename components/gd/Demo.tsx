@@ -82,7 +82,7 @@ export function DemoTicket({ m, isYes, label: named, g, onClose, over = false }:
           <div className="gd-adds">{[5, 10, 25].map((v) => <button key={v} type="button" className="gd-pill glass sm" onClick={() => setAmt(String(v))}>${v}</button>)}</div>
           <div className="gd-q">
             <div><span>Odds</span><b>{price != null ? odds(price) : 'Few offers'}</b></div>
-            <div><span>Returns if right</span><b>{pays != null ? money(pays) : ''}</b></div>
+            <div><span>Payout if right</span><b>{pays != null ? money(pays) : ''}</b></div>
           </div>
           {(block || err) && <p className="gd-note err" role="alert">{err || block}</p>}
           <Slide label={`Slide to bet ${money(amount, amount % 1 ? 2 : 0)} for practice`} a11y={`Practice bet, ${money(amount, amount % 1 ? 2 : 0)} on ${label}`} disabled={!!block || amount < 1} onConfirm={go} />

@@ -40,7 +40,8 @@ const KEEP_MS = 15 * 60_000;
 
 /** Jupiter's part of a screen, given at most `ms`. On a timeout or an error: the last good copy for
  *  `key` (up to fifteen minutes old), else `fallback`. A slow first answer still lands in Jupiter's
- *  own cache, so the next read has it. */
+ *  own cache, so the next read has it. The board waits longer when this server has no copy yet: a
+ *  fresh read of esports measured 2.9s, and at 2.5s a new server showed an empty Esports tab. */
 async function soft<T>(key: string, p: Promise<T>, ms: number, fallback: T): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = Symbol('late');
@@ -77,7 +78,7 @@ async function onJupiter(owner: string, positionPubkey: string): Promise<boolean
 // ── what you can bet on ─────────────────────────────────────────────────────────────────────────
 
 export async function board(): Promise<Board> {
-  const [w, e] = await Promise.all([world.board(), ESPORTS ? soft('board', jup.esportsBoard(), 2500, null) : null]);
+  const [w, e] = await Promise.all([world.board(), ESPORTS ? soft('board', jup.esportsBoard(), lastGood.has('board') ? 2500 : 7000, null) : null]);
   if (!e?.games.length) return w;
   return { games: [...w.games, ...e.games], scores: { ...w.scores, ...e.scores }, now: w.now };
 }

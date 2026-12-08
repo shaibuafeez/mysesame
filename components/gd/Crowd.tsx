@@ -147,7 +147,7 @@ export function GameCrowd({ g }: { g: Game }) {
   const SH = ['var(--ink)', 'var(--ink3)', 'var(--ink5)', 'var(--track2)'];
   return (
     <section className="gd-sec" aria-labelledby="gc-h">
-      <div className="gd-sh"><div><span className="sub"><span className="gd-dot" />Bets landing on this game</span><h2 id="gc-h">The crowd</h2></div></div>
+      <div className="gd-sh"><div><h2 id="gc-h">The crowd</h2></div></div>
       <div className="gd-card gd-tape">
         {total > 0 && (
           <div className="gd-money">
@@ -156,10 +156,9 @@ export function GameCrowd({ g }: { g: Game }) {
             </div>
             <div className="gd-money-lb">
               {split.slice(0, 4).map((x, i) => (
-                <span key={x.pick}><i style={{ background: SH[i] }} /><b>{shortName(x.pick)}</b> {compact(x.usd)} <em>{Math.round((x.usd / total) * 100)}%</em></span>
+                <span key={x.pick}><i style={{ background: SH[i] }} /><b>{shortName(x.pick)}</b><u>{compact(x.usd)}</u><em>{Math.round((x.usd / total) * 100)}%</em></span>
               ))}
             </div>
-            <small>Where the money went, from {trades.filter((t) => t.isBuy).length} bet{trades.filter((t) => t.isBuy).length === 1 ? '' : 's'} seen here.</small>
           </div>
         )}
         {!data ? <div style={{ padding: '14px 22px', display: 'grid', gap: 12 }}>{[0, 1].map((i) => <span key={i} className="gd-sk" style={{ height: 44 }} />)}</div>

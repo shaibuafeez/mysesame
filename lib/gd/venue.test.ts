@@ -91,12 +91,12 @@ describe('the board', () => {
     expect((await v.board()).games.map((g) => g.id)).toEqual(['WXEPL-1', 'POLY-1']);
   });
 
-  it('never waits on a slow Jupiter', async () => {
+  it('gives up on a slow Jupiter: 7s on a server with no copy yet', async () => {
     vi.useFakeTimers();
     const v = await router();
     jup.esportsBoard.mockReturnValueOnce(new Promise(() => {}));
     const p = v.board();
-    await vi.advanceTimersByTimeAsync(2600);
+    await vi.advanceTimersByTimeAsync(7100);
     expect((await p).games.map((g) => g.id)).toEqual(['WXEPL-1']);
   });
 });
