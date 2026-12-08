@@ -703,3 +703,8 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 
 - `mysesame.app/demo` now opens the board in demo mode: real games and odds, pretend money, no sign-in. It is the demo link in the submission. Why: the link was entered in the form before the page existed.
 - Proof: `curl -I https://mysesame.app/demo` answers 307 to `/gameday?demo=1` (checked 22:02 WAT). File: `proxy.ts`.
+
+## 8 Dec 2026, 22:30 WAT. A demo page with the walkthrough video
+
+- `mysesame.app/demo` is now a page: the walkthrough video (https://youtu.be/7iibXYnNpiM) with a large play button and a Play again button, four real phone screens of the app, the $5 allowed and $6 refused mainnet transactions, the program id, and a button into demo mode. It replaces the redirect added at 22:00. Why: one link that shows the product and lets a judge try it.
+- Proof: desktop and phone-width screenshots of the live page after the deploy (22:26 WAT). Playing the video was not tested by us. Files: `app/demo/`, `public/demo/`, `proxy.ts`.
