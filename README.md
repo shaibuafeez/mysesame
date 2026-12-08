@@ -38,13 +38,13 @@
 | **The feed** | Public bets as posts. Tap "Same bet" to copy one, or "Bet against". Follow the people you like. | Live |
 | **Live rooms** | Go live on the game you are watching. Your bets land in the room as they fill. | Built; two real accounts in one room not tried yet |
 | **The agent** | Give it a rule in plain words: *"$5 on Arsenal if they go behind before the 70th minute."* It bets once when the rule is met, and says why each time it does not. | Live; the score rule has not placed a real bet yet |
-| **Limits on Solana** | A daily budget and a per-bet cap, held by our own program, Sesame Limits. It refuses a stake over either. You can revoke it and take your money back. | On mainnet since 8 December; not switched on for new agents yet |
+| **Limits on Solana** | A daily budget and a per-bet cap, held by our own program, Sesame Limits. It refuses a stake over either. You can revoke it and take your money back. | On mainnet since 8 December; on for new agents, no site bet through it yet |
 | **Practice money** | Try all of it with no account and no money, on real games and real odds. | Live |
 | **Bet from X** | Post a bet, or a card that others back in the comments. | Built; not switched on |
 | **Trade** | Long or short on Phoenix and Jupiter perps. | Orders build and simulate; no real trade by us this week |
 | **iPhone app** | The same board, bets and agent. | Runs in the simulator; not on TestFlight |
 
-**Why the limits matter.** If you hand a bet to software, you need to know it cannot spend more than you said. So the budget is an allowance on Solana, not a setting in our database. Until Sesame Limits is switched on for new agents, a Swig wallet holds the allowance on mainnet.
+**Why the limits matter.** If you hand a bet to software, you need to know it cannot spend more than you said. So the budget is an allowance on Solana, not a setting in our database. New agents get a Sesame Limits allowance. Agents set up before 8 December keep a Swig wallet.
 
 **Where it started.** Sesame began as an answer to this request, and the board still is one:
 
@@ -74,7 +74,7 @@ The replay is not an animation. Each minute calls the same function the real age
 |---|---|---|
 | **A real user and problem** | A fan who wants a conditional bet placed while they are away, and who must be able to cap what software spends. | The rule in plain words: [`lib/gd/agent.ts`](lib/gd/agent.ts) (`parseAsk`), [`lib/gd/rule.ts`](lib/gd/rule.ts) (`whenIn`). The request we answer is quoted above. |
 | **A working end-to-end demo** | Live on mainnet data at [mysesame.app](https://mysesame.app). The replay, practice money and the feed all work with no account. Real bets are signed by the user's own wallet. | The five steps above. [`docs/verification.md`](docs/verification.md) lists every check we ran and its result. |
-| **A reason it belongs on Solana** | A bet is one transaction from the fan's own wallet. The agent's budget is an on-chain allowance: our program, on mainnet since 8 December with public allowed and refused transactions there, and a Swig wallet for today's agents. Bets are public, so copying one needs no sign-up from the person copied. | [Sesame Limits](#sesame-limits-our-solana-program) and its mainnet transactions below. [`onchain/programs/sesame-limits`](onchain/programs/sesame-limits). |
+| **A reason it belongs on Solana** | A bet is one transaction from the fan's own wallet. The agent's budget is an on-chain allowance: our program, on mainnet since 8 December with public allowed and refused transactions there, and switched on for new agents on the site. Bets are public, so copying one needs no sign-up from the person copied. | [Sesame Limits](#sesame-limits-our-solana-program) and its mainnet transactions below. [`onchain/programs/sesame-limits`](onchain/programs/sesame-limits). |
 | **Quality of execution** | 90 app tests and 25 program tests pass. Two more runs play a whole agent's life against the program with the real USDC mint copied from mainnet: a 10-step rehearsal, and 9 steps using the app's own code. Every skip has a reason in words. Practice, replay, devnet and mainnet are labelled wherever they appear. | `npx vitest run` and `LIMITS_IT=1 npx vitest run onchain` ([commands](#verify-it-yourself)). |
 | **What is new this week** | Everything after the baseline commit `ed8f726` of 30 November: 17 commits by 8 December, about 15,900 lines added across 209 files (lock files left out). | [`HACKATHON.md`](HACKATHON.md), each item with its commit. `git diff --shortstat ed8f726 HEAD`. |
 
@@ -90,8 +90,8 @@ We would rather tell you than have you find out.
 | The agent replay | **Simulated match**, real decision function. No money. |
 | The agent with a price rule ("when the odds reach 2.50") | **Real**, mainnet. Built before the hackathon, and not exercised with real money this week. |
 | The agent with a score rule ("if they go behind") | **Built and unit tested this week.** It has not yet placed a real bet. |
-| Sesame Limits, our program | **Deployed to mainnet 8 December**, the same bytes as on devnet. Public allowed and refused transactions on mainnet below, with real USDC. Agents on the site are not switched to it yet. |
-| The agent's daily budget on mainnet | Held by a **Swig** smart wallet, set up before the hackathon. Not re-checked this week. |
+| Sesame Limits, our program | **Deployed to mainnet 8 December**, the same bytes as on devnet. Public allowed and refused transactions on mainnet below, with real USDC. New agents set up on the site use it since 8 December. Agents set up earlier stay on a Swig wallet. No agent on the site has placed a bet through it yet. |
+| The daily budget of agents set up before 8 December | Held by a **Swig** smart wallet, set up before the hackathon. Not re-checked this week. |
 | Bet from X, and bet cards others back in the comments | **Built and unit tested this week** (18 tests). Switched off on the live site, and never run against X: it has no X keys yet. |
 | The [proof page](https://mysesame.app/gameday/proof) | **Real.** Counted from our own records when the page is read. It shows 0 agent bets today, and it says so. |
 | The feed and the leaderboard | **Real**, but they show public bets on World's markets from anyone, on any app. They are **not Sesame usage**, and Sesame reports no usage numbers. |
@@ -186,7 +186,7 @@ The same run on devnet, with a test token in place of USDC:
 
 **Why the cap sits before the bet.** World's swap program refuses any transaction that also calls another program, so no limits program, ours or Swig's, can sit inside a World bet. We proved it on a local copy of mainnet with [`onchain/scripts/world-shield.mjs`](onchain/scripts/world-shield.mjs). So the money is capped on its way into the agent's pocket, and the most an agent can lose for you is the day's budget, even if Sesame's server were taken over.
 
-**Where it is today.** The program is on mainnet (deployed 8 December) and on devnet. The transactions above are its first on mainnet. For agents on the site, the daily allowance is enforced today by Swig's smart-wallet program. New agents switch to Sesame Limits with one setting (`AGENT_LIMITS=1`), which is not on yet. The deploy is transaction [`5dw7bTrQ…`](https://explorer.solana.com/tx/5dw7bTrQZwTxAkPmVNuNx86qcZDnTJhnfkf31XadDU2UDiH4qxSRGRKq43Y17tV38KTo2cJBPDPu5tGxR5oYtQEo), and the upgrade key is the deploy wallet `CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1`. Nobody outside the team has reviewed the program. Details are in [`onchain/README.md`](onchain/README.md).
+**Where it is today.** The program is on mainnet (deployed 8 December) and on devnet. The transactions above are its first on mainnet. New agents set up on the site use it since 8 December. Agents set up earlier stay on a Swig wallet. No agent on the site has placed a bet through it yet. (the setting is `AGENT_LIMITS=1`). The deploy is transaction [`5dw7bTrQ…`](https://explorer.solana.com/tx/5dw7bTrQZwTxAkPmVNuNx86qcZDnTJhnfkf31XadDU2UDiH4qxSRGRKq43Y17tV38KTo2cJBPDPu5tGxR5oYtQEo), and the upgrade key is the deploy wallet `CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1`. Nobody outside the team has reviewed the program. Details are in [`onchain/README.md`](onchain/README.md).
 
 ## The game-day screen
 

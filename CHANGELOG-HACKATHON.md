@@ -679,3 +679,8 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Checked after:** the wallet holds 59.879846 USDC, the same as before the run.
 - **Shown:** README, `onchain/README.md` and the proof page now list the six mainnet transactions.
 - **What this is not:** a bet by an agent on the site. It is a scripted run from the deploy wallet. Site agents still use Swig until `AGENT_LIMITS=1` is set, and a World bet paid from the pocket after a stake is still untested.
+
+### New agents on the site use Sesame Limits (8 Dec, about 14:10 WAT)
+- **What:** on Afeez's word, `AGENT_LIMITS=1` set in Vercel production and the site redeployed. New agent setups now build a Sesame Limits allowance instead of a Swig wallet. Agents set up earlier are unchanged.
+- **Also live:** the proof page lists the six mainnet transactions. Commit `a340309`.
+- **Not proven:** nobody has set up an agent on the live site since the switch, and a World bet paid from the pocket after a stake has never been run on mainnet. The first live setup is the test.
