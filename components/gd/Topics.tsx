@@ -260,7 +260,7 @@ export function TopicScreen({ id }: { id: string }) {
             {pick ? <Ticket pick={pick} g={{ id: t.id }} tail={tail} onClose={() => setPick(null)} /> : (
               <section className="gd-card gd-ticket">
                 <div className="k">Bet slip</div>
-                <h3 style={{ margin: 0 }}>Pick yes or no to see what it returns.</h3>
+                <h3 style={{ margin: 0 }}>Pick yes or no to see the payout.</h3>
               </section>
             )}
           </div>

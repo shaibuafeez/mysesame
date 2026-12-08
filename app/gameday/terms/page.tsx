@@ -9,7 +9,7 @@ export default function Terms() {
       <p className="gd-doc-k">Last updated 29 November 2026</p>
       <section>
         <h2>What Sesame is</h2>
-        <p>Sesame is a way to follow live sports and bet on them. It is built by Quill Labs. The markets are World&rsquo;s (world.xyz), self-custodial prediction markets on Solana, and every bet settles on Solana. Sesame is not a bookmaker, a broker or a bank, and it does not set prices.</p>
+        <p>Sesame is a way to follow live sports and bet on them. It is built by Quill Labs. The markets are World&rsquo;s (world.xyz), self-custodial prediction markets on Solana, and every bet settles on Solana. Your money stays in your own wallet: only you can withdraw. Sesame is not a bookmaker, a broker or a bank, and it does not set prices.</p>
       </section>
       <section>
         <h2>Your account and your money</h2>

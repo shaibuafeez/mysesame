@@ -6,9 +6,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { odds, useCrowd, useLeaders, useNow } from '@/lib/gd/client';
-import { useGD } from './GD';
-import { Logo, shortName } from './parts';
+import { odds, useLeaders, useNow } from '@/lib/gd/client';
 import { agoShort, move, tailHref, usd0, nameOf } from '@/lib/gd/people';
 import { usePeople, usePeopleFeed } from '@/lib/gd/peopleClient';
 import type { FeedBet } from '@/lib/gd/types';
@@ -103,31 +101,23 @@ const CamIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none
  *  those in profit first, then by right calls. Real wallets and real numbers from public history. */
 function WhoToFollow() {
   const { data } = useLeaders('weekly', 'pnl');
-  const { data: crowd } = useCrowd();
-  const { board } = useGD();
   const { isFollowing } = usePeople();
   const top = (data?.leaders ?? []).filter((l) => l.correct > 0 || l.pnlUsd > 0)
     .sort((a, b) => Number(b.pnlUsd > 0) - Number(a.pnlUsd > 0) || (b.pnlUsd > 0 ? b.pnlUsd - a.pnlUsd : b.correct - a.correct)).slice(0, 6);
   const shown = top.filter((l) => !isFollowing(l.owner));
   if (data && !shown.length) return null;
-  const last = (owner: string) => (crowd?.trades ?? []).find((t) => t.owner === owner && t.isBuy && t.price != null && t.price > 0 && t.price < 1);
   return (
     <section className="gd-pp-section" aria-labelledby="pp-who-h">
       <div className="gd-pp-rowh2"><h2 id="pp-who-h" className="gd-pp-h2">Who to follow</h2><Link href="/gameday/leaders" className="gd-pp-more">See Top</Link></div>
       <div className="gd-card gd-pp-wl">
         {!data ? [0, 1, 2].map((i) => <span key={i} className="gd-sk" style={{ height: 52, margin: '10px 16px', borderRadius: 14 }} />) : shown.map((l) => {
-          const n = l.correct + l.wrong;
-          const t = last(l.owner);
-          const g = t ? board?.games.find((x) => x.id === t.eventId) : undefined;
-          const team = g && t && t.isYes ? (t.marketTitle === g.left.name ? g.left : t.marketTitle === g.right.name ? g.right : null) : null;
           return (
             <div key={l.owner} className="row">
               <button type="button" className="who" onClick={() => openProfile(l.owner)} aria-label={`Open the record of ${nameOf(l.owner)}`}>
-                <Character owner={l.owner} size={48} />
+                <Character owner={l.owner} size={40} />
                 <span className="tx">
                   <b>{nameOf(l.owner)}<HumanBadge owner={l.owner} size={12} /></b>
-                  <span>{l.pnlUsd > 0 && <em className="up">+{usd0(l.pnlUsd)} this week</em>}{l.pnlUsd > 0 && n > 0 && ' · '}{n > 0 && `${l.correct} of ${n} right`}</span>
-                  {t && <span className="bet">{team && <span className="cr"><Logo t={team} size={18} /></span>}{t.isYes ? `Backed ${shortName(t.pick)}` : `Bet against ${shortName(t.marketTitle)}`} at {odds(t.price)}</span>}
+                  <span>{l.pnlUsd > 0 ? <em className="up">+{usd0(l.pnlUsd)} this week</em> : l.predictions > 0 ? `${l.predictions} ${l.predictions === 1 ? 'bet' : 'bets'} this week` : null}</span>
                 </span>
               </button>
               <FollowButton owner={l.owner} small />

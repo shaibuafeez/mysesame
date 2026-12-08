@@ -131,12 +131,10 @@ const sideOf = (t: Trade, g?: Game) => (g && t.isYes ? (t.marketTitle === g.left
 /** The sentence a person would post about this bet, with the money and the odds in it. */
 function Line({ t, g, usd, fills }: { t: Trade; g?: Game; usd: number; fills: number }) {
   const team = sideOf(t, g);
-  const other = g && team ? (team === g.left ? g.right : g.left) : null;
   const what = !t.isYes ? <>against <b>{shortName(t.marketTitle)}</b></>
-    : /^draw$/i.test(t.pick) ? <>on a <b>draw</b>{g && <> in {shortName(g.left.name)} v {shortName(g.right.name)}</>}</>
-      : team && other ? <>on <b>{shortName(team.name)}</b> to beat {shortName(other.name)}</>
-        : <>on <b>{shortName(t.pick)}</b></>;
-  return <p><b className="d">{money(usd)}</b> {what} at <b className="d">{odds(t.price)}</b>.{fills > 1 && <span className="x"> {fills} bets</span>}</p>;
+    : /^draw$/i.test(t.pick) ? <>on a <b>draw</b></>
+      : <>on <b>{shortName(team ? team.name : t.pick)}</b></>;
+  return <p><b className="d">{money(usd)}</b> {what} at <b className="d">{odds(t.price)}</b>{fills > 1 && <span className="x"> {fills} bets</span>}</p>;
 }
 
 /** How the bet stands now against the price they paid: up or down, as a share of the stake. */
@@ -199,7 +197,7 @@ function Post({ it, g, s, now }: { it: Item; g?: Game; s?: Score; now: number })
         <span className="face group" aria-hidden><Character owner={it.owners[0]} size={44} /><i>+{it.owners.length - 1}</i></span>
         <div className="body">
           <header><b className="nm">{it.owners.length} people</b><span className="ago">{since(t.at, now)}</span></header>
-          <p>All backed <b>{team ? shortName(team.name) : shortName(t.pick)}</b> in the last half hour. <b className="d">{money(it.usd)}</b> between them.</p>
+          <p><b>{team ? shortName(team.name) : shortName(t.pick)}</b> · <b className="d">{money(it.usd)}</b> in 30 minutes</p>
           <GameMedia t={t} g={g} s={s} now={now} nowPx={nowPx} />
           <Actions t={t} nowPx={nowPx} />
         </div>
@@ -241,7 +239,7 @@ export function BetsFeed() {
   const items = useMemo(() => toItems(who === 'mine' ? bets.filter((t) => isFollowing(t.owner)) : bets), [bets, who, isFollowing]);
   return (
     <section className="gd-fd" aria-label="Feed">
-      <p className="gd-fd-src">Public bets on World&rsquo;s markets, from anyone, on any app. Not only Sesame&rsquo;s users.</p>
+      <p className="gd-fd-src">Public bets on World, from any app.</p>
       {follows.length > 0 && (
         <div className="gd-seg sm" role="group" aria-label="Whose bets">
           <button type="button" aria-pressed={who === 'all'} onClick={() => setWho('all')}>Everyone</button>

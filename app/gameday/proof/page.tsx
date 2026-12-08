@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { LIMITS_DEVNET, proof } from '@/lib/gd/proof';
+import { LIMITS_MAINNET, proof } from '@/lib/gd/proof';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Proof · Sesame', description: 'Real bets placed by Sesame agents, each with its Solana transaction, and the limits tested in public.' };
@@ -15,20 +15,20 @@ export default async function ProofPage() {
   return (
     <main className="gd-main gd-pf">
       <header className="gd-pf-head">
-        <h1>Real bets, with receipts.</h1>
-        <p>Every bet below was placed on Solana by someone&rsquo;s Sesame agent, inside the limit they set. Open any one to check it.</p>
+        <h1>{p.bets > 0 ? 'Real bets, with receipts.' : 'The limit, on Solana.'}</h1>
+        <p>{p.bets > 0 ? 'Every bet below was placed on Solana by someone\u2019s Sesame agent, inside the limit they set. Open any one to check it.' : 'Every line below is a Solana transaction. Open any one to check it.'}</p>
       </header>
 
-      <section className="gd-pf-tiles" aria-label="Counts">
+      {p.bets > 0 && <section className="gd-pf-tiles" aria-label="Counts">
         <div><b>{p.bets}</b><span>agent {p.bets === 1 ? 'bet' : 'bets'} placed</span></div>
         <div><b>{`$${p.staked}`}</b><span>staked in them</span></div>
         <div><b>{p.refused}</b><span>stopped by a limit</span></div>
         <div><b>{p.agents}</b><span>{p.agents === 1 ? 'agent' : 'agents'} turned on</span></div>
-      </section>
+      </section>}
 
-      <section className="gd-pf-sec">
+      {p.bets > 0 && <section className="gd-pf-sec">
         <h2>Agent bets, newest first</h2>
-        {p.receipts.length === 0 ? <p className="gd-pf-empty">No agent bets yet.</p> : (
+        {(
           <ul className="gd-pf-list">
             {p.receipts.map((r) => (
               <li key={r.signature}>
@@ -38,22 +38,22 @@ export default async function ProofPage() {
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       <section className="gd-pf-sec">
-        <h2>The limits program, tested in public</h2>
-        <p className="gd-pf-note">Sesame Limits on Solana&rsquo;s test network (devnet). Program <a href={`https://explorer.solana.com/address/${p.limitsProgram}?cluster=devnet`} target="_blank" rel="noreferrer">{short(p.limitsProgram)}<Out /></a></p>
+        <h2>{p.bets > 0 ? 'The limits program, on Solana' : 'Sesame Limits'}</h2>
+        <p className="gd-pf-note">Our own test run with real USDC. Program <a href={`https://explorer.solana.com/address/${p.limitsProgram}`} target="_blank" rel="noreferrer">{short(p.limitsProgram)}<Out /></a></p>
         <ul className="gd-pf-list">
-          {LIMITS_DEVNET.map((r) => (
+          {LIMITS_MAINNET.map((r) => (
             <li key={r.signature}>
               <span className="t"><b>{r.what}</b><em className={r.result === 'Refused' ? 'no' : 'yes'}>{r.result}</em></span>
-              <a href={tx(r.signature, true)} target="_blank" rel="noreferrer">{short(r.signature)}<Out /></a>
+              <a href={tx(r.signature)} target="_blank" rel="noreferrer">{short(r.signature)}<Out /></a>
             </li>
           ))}
         </ul>
       </section>
 
-      <p className="gd-pf-foot">Counted from Sesame&rsquo;s own records at {when(p.at)}. Sesame does not count visitors, and bets people sign with their own wallet are not listed here.</p>
+      <p className="gd-pf-foot">{p.bets > 0 ? `Counted from Sesame\u2019s own records at ${when(p.at)}. ` : ''}Bets people sign with their own wallet are not listed here.</p>
     </main>
   );
 }

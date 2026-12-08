@@ -1,0 +1,37 @@
+{
+  "program": "9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq",
+  "cluster": "mainnet-beta",
+  "token": "USDC",
+  "owner": "CXNMvjtvEJvavPYZV5YwDZ4m3u9XCqjmT68FdYrR8tK1",
+  "allowance": "EeGH6BuQbK3BbaBu3LYsbKe6ty65ZTkdk3cToW8GGDmi",
+  "transactions": {
+    "open": {
+      "signature": "mXeSFx7K1JXe5RLh3aZAgJR6BeZwEDVoHT7NKPN1jDQ1RDkBeNAMkX9HHdoZtjU79Tpe5cUds97BhjmEabAvkvg",
+      "explorer": "https://explorer.solana.com/tx/mXeSFx7K1JXe5RLh3aZAgJR6BeZwEDVoHT7NKPN1jDQ1RDkBeNAMkX9HHdoZtjU79Tpe5cUds97BhjmEabAvkvg"
+    },
+    "refusedOverPerBetCap": {
+      "signature": "42sduM8PYG8wRXbihbzB24NhGfUcCz3TvSkKRQFBgtxNbi39FHQMP3BMPbg8bTR43Gm7hdUhRqr7DJVFmKX2AE7c",
+      "explorer": "https://explorer.solana.com/tx/42sduM8PYG8wRXbihbzB24NhGfUcCz3TvSkKRQFBgtxNbi39FHQMP3BMPbg8bTR43Gm7hdUhRqr7DJVFmKX2AE7c"
+    },
+    "fund": {
+      "signature": "2kTpMg5TWG4SFL4w4Ti2ShrudHfMUwdARrs7sBA6t5vKWAJMpg7w4Nn5rtwN6MWZqPFzpqkjMUhtr6fbwyQhMYHJ",
+      "explorer": "https://explorer.solana.com/tx/2kTpMg5TWG4SFL4w4Ti2ShrudHfMUwdARrs7sBA6t5vKWAJMpg7w4Nn5rtwN6MWZqPFzpqkjMUhtr6fbwyQhMYHJ"
+    },
+    "stakeWithinLimits": {
+      "signature": "2LifRyQfS62uWmuw9LVp64GpoEqkv563oxpAMyN3G47uuUhoWX4oqBWt2gLoDk5Gg1uXL1eXQuGGDtrJcgBFCQWh",
+      "explorer": "https://explorer.solana.com/tx/2LifRyQfS62uWmuw9LVp64GpoEqkv563oxpAMyN3G47uuUhoWX4oqBWt2gLoDk5Gg1uXL1eXQuGGDtrJcgBFCQWh"
+    },
+    "revoke": {
+      "signature": "4up9bPqBpttLmuSmwwAcoTQqurToLJYrVfV8bc9t9WrC15aRibnurLHspd8aufb1ZEK1WKVyFPN9vJrCSGX2W4Z",
+      "explorer": "https://explorer.solana.com/tx/4up9bPqBpttLmuSmwwAcoTQqurToLJYrVfV8bc9t9WrC15aRibnurLHspd8aufb1ZEK1WKVyFPN9vJrCSGX2W4Z"
+    },
+    "refusedAfterRevoke": {
+      "signature": "4Ter3RaG8CXsHfme4E2gLMdtcXMv9ZY4Hqqvht5tXYWH7iZuQ9sBFyPNmuTUvMZsqWJNzwXWGecc1FVhG1UXHmYJ",
+      "explorer": "https://explorer.solana.com/tx/4Ter3RaG8CXsHfme4E2gLMdtcXMv9ZY4Hqqvht5tXYWH7iZuQ9sBFyPNmuTUvMZsqWJNzwXWGecc1FVhG1UXHmYJ"
+    },
+    "pocketReturned": {
+      "signature": "3D7kyKzJc3BdXV9QEgAEM2HHorJzkwHk5P5YfAyEhoVZVK57A3i3UGtZAFww9TwLG4nWZqRJ5PXr2nvgDrxiK8To",
+      "explorer": "https://explorer.solana.com/tx/3D7kyKzJc3BdXV9QEgAEM2HHorJzkwHk5P5YfAyEhoVZVK57A3i3UGtZAFww9TwLG4nWZqRJ5PXr2nvgDrxiK8To"
+    }
+  }
+}

@@ -23,7 +23,6 @@ const METRICS: [LeaderMetric, string][] = [['volume', 'Volume'], ['pnl', 'Profit
 
 const value = (l: Leader, m: LeaderMetric) => (m === 'pnl' ? signed(l.pnlUsd).replace(/\.\d\d$/, '') : m === 'volume' ? compact(l.volumeUsd) : `${l.winRate != null ? Math.round(l.winRate) : '-'}%`);
 const valueTone = (l: Leader, m: LeaderMetric) => (m === 'pnl' ? (l.pnlUsd > 0 ? 'up' : l.pnlUsd < 0 ? 'dn' : '') : '');
-const rate = (l: Leader) => (l.correct + l.wrong > 0 ? l.correct / (l.correct + l.wrong) : null);
 
 function Podium({ list, metric, me }: { list: Leader[]; metric: LeaderMetric; me: string | null }) {
   const order = [list[1], list[0], list[2]].filter(Boolean) as Leader[];
@@ -35,7 +34,7 @@ function Podium({ list, metric, me }: { list: Leader[]; metric: LeaderMetric; me
           <Character owner={l.owner} size={l.rank === 1 ? 96 : 76} ring />
           <b className="nm">{me === l.owner ? 'You' : nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b>
           <b className={`v d ${valueTone(l, metric)}`}><CountUp value={metric === 'pnl' ? l.pnlUsd : metric === 'volume' ? l.volumeUsd : (l.winRate ?? 0)} format={(n) => value({ ...l, pnlUsd: n, volumeUsd: n, winRate: n }, metric)} /></b>
-          <span className="meta">{l.correct}-{l.wrong} · {rate(l) != null ? `${Math.round(rate(l)! * 100)}% right` : 'no results yet'}</span>
+          <span className="meta">{l.predictions} {l.predictions === 1 ? 'bet' : 'bets'}{metric !== 'volume' && ` · ${compact(l.volumeUsd)} traded`}</span>
         </button>
       ))}
     </div>
@@ -81,7 +80,7 @@ export default function LeadersScreen() {
           <div className="gd-lead-stats">
             <div><small>Ranked</small><b className="d"><CountUp value={list.length} format={(n) => String(Math.round(n))} /></b><span>bettors {board ? 'today' : pLabel === 'all time' ? 'all time' : pLabel}</span></div>
             <div><small>Traded by them</small><b className="d"><CountUp value={list.reduce((a, l) => a + l.volumeUsd, 0)} format={compact} /></b><span>across every market</span></div>
-            {(() => { const b = [...list].sort((x, y) => y.correct - x.correct || x.wrong - y.wrong)[0]; return b ? <div><small>Most right calls</small><b className="d">{b.correct}-{b.wrong}</b><span>{nameOf(b.owner)}</span></div> : null; })()}
+            <div><small>Bets placed</small><b className="d"><CountUp value={list.reduce((a, l) => a + l.predictions, 0)} format={(n) => Math.round(n).toLocaleString('en-US')} /></b><span>between them</span></div>
             {metric === 'pnl'
               ? (() => { const net = list.reduce((a, l) => a + l.pnlUsd, 0); return <div><small>Net between them</small><b className={`d ${net > 0 ? 'up' : net < 0 ? 'dn' : ''}`}><CountUp value={net} format={(n) => `${n < 0 ? '\u2212' : '+'}${compact(Math.abs(n))}`} /></b><span>realized</span></div>; })()
               : metric === 'volume'
@@ -96,13 +95,13 @@ export default function LeadersScreen() {
           )}
           <section className="gd-card gd-lead" aria-label="Rankings">
             <div className="gd-lead-row hd" aria-hidden>
-              <span>#</span><span>Bettor</span><span className="hide-s">Record</span><span className="hide-s">Volume</span><span className="r">{METRICS.find((m) => m[0] === metric)![1]}</span>
+              <span>#</span><span>Bettor</span><span className="hide-s">Bets</span><span className="hide-s">Volume</span><span className="r">{METRICS.find((m) => m[0] === metric)![1]}</span>
             </div>
             {list.slice(onPodium).map((l) => (
               <button key={l.owner} type="button" className={`gd-lead-row${l.owner === address ? ' me' : ''}`} onClick={() => openProfile(l.owner)}>
                 <span className="rk d">{l.rank}</span>
                 <span className="who"><Character owner={l.owner} size={40} /><b>{l.owner === address ? 'You' : nameOf(l.owner)}<HumanBadge owner={l.owner} size={13} /></b></span>
-                <span className="hide-s rec"><b className="d">{l.correct}-{l.wrong}</b>{rate(l) != null && <span className="gd-bar"><span style={{ width: `${rate(l)! * 100}%`, background: 'var(--ink)' }} /><span style={{ flex: 1, background: 'var(--track)' }} /></span>}</span>
+                <span className="hide-s rec"><b className="d">{l.predictions}</b></span>
                 <span className="hide-s vol"><span className="gd-vol"><i style={{ width: `${Math.max(2, (l.volumeUsd / maxVol) * 100)}%` }} /></span><small>{compact(l.volumeUsd)}</small></span>
                 <b className={`r v d ${valueTone(l, metric)}`}>{value(l, metric)}</b>
               </button>

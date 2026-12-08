@@ -231,7 +231,7 @@ export function RoundsCard({ fixed, onPick, onLock }: { fixed?: RoundPeriod; onP
           {shown && r ? <Ticket pick={shown} g={{ id: r.id }} onClose={() => setPick(null)} /> : (
             <section className="gd-card gd-ticket">
               <div className="k">Bet slip</div>
-              <h3 style={{ margin: 0 }}>Pick up or down to see what it returns.</h3>
+              <h3 style={{ margin: 0 }}>Pick up or down to see the payout.</h3>
             </section>
           )}
         </div>

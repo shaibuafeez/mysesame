@@ -106,7 +106,7 @@ function HeroGame({ g, s, ps, now, p }: { g: Game; s?: Score; ps: Position[]; no
           <div className="gd-figs">
             <div><div className="k" style={{ marginBottom: 4 }}>{open.length > 1 ? 'Staked in all' : 'Staked'}</div><div className="v">{money(cost)}</div></div>
             <div><div className="k" style={{ marginBottom: 4 }}>Worth now</div><div className="v">{money(worth)}<small className={pnl > 0.004 ? 'up' : pnl < -0.004 ? 'dn' : ''}>{signed(pnl)}</small></div></div>
-            <div><div className="k" style={{ marginBottom: 4 }}>Returns if right</div><div className="v">{money(pays)}</div></div>
+            <div><div className="k" style={{ marginBottom: 4 }}>Payout if right</div><div className="v">{money(pays)}</div></div>
             <div className="act">
               {own && cashOutUsd(lead) != null && positionState(lead).tone === 'live' && (
                 <Link href={`/gameday/${g.id}?sell=${lead.pubkey}`} className="gd-pill glass">Cash out {money(cashOutUsd(lead))}</Link>
