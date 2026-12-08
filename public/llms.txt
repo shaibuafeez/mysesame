@@ -1,0 +1,25 @@
+# Sesame
+
+> Game-day prediction markets on Solana for football fans. Give Sesame a rule and a budget; it watches the score and the odds, bets once when the rule is met, and explains every decision. Markets, prices and settlement are World's (world.xyz) and Jupiter's.
+
+Built by Quill Labs. Entered in the Solana Foundation Perps and Prediction Markets hackathon (December 2026).
+
+## Try it with no account
+- [The agent replay](https://mysesame.app/gameday/agent#replay): a made-up match, labelled as simulated, run by the real rule check. No money.
+- [Practice money](https://mysesame.app/gameday?demo=1): pretend bets on real games at real odds.
+- [The feed](https://mysesame.app/gameday/people): public bets on World's markets, with "Same bet".
+
+## What is real, simulated or devnet
+- Real, mainnet data: the board, odds, scores, the bet slip, the feed.
+- Simulated: practice money, and the match in the agent replay.
+- Devnet only: Sesame Limits, the program that holds the agent's budget (9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq). On mainnet a Swig wallet holds the agent's daily allowance.
+- The score rule ("if they go behind") is new and tested; it has not yet placed a real bet.
+- The feed and leaderboard show public activity on World's markets, not Sesame's own users. Sesame reports no usage numbers.
+
+## Code and documents
+- [Source](https://github.com/shaibuafeez/mysesame)
+- [What was built during the hackathon](https://github.com/shaibuafeez/mysesame/blob/main/HACKATHON.md)
+- [Status of every claim](https://github.com/shaibuafeez/mysesame/blob/main/docs/implementation-status.md)
+- [Checks that were run](https://github.com/shaibuafeez/mysesame/blob/main/docs/verification.md)
+
+18+ only. Not available in the US, South Korea and other restricted places.

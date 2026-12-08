@@ -7,6 +7,7 @@
 //   ask      { gameId, text }                → { reply, order?, view }
 //   cancel   { orderId }
 //   link     { reset? }                      → { token } the private link for AI apps and the app
+//   x-connect {}                             → { url } to approve on X; x-disconnect {} unlinks
 // Website only (they end in a wallet signature):
 //   fund     { usd }                         → { transaction } more USDC into the agent's Swig wallet
 //   withdraw {}                              sweeps the pocket back now → { swept, transaction|null, vaultUsd }
@@ -14,7 +15,7 @@
 //   applied  { kind, signature, usd? }       after the wallet sent one of those: verify, then record
 
 import { NextResponse } from 'next/server';
-import { DAILY_CHOICES, oddsWord, parseAsk, usd, validRules, type AgentAppId } from '@/lib/gd/agent';
+import { DAILY_CHOICES, oddsWord, parseAsk, sideLabel, usd, validRules, type AgentAppId } from '@/lib/gd/agent';
 import { eventView } from '@/lib/gd/venue';
 import { ownerOf, verifyOwner } from '@/lib/agent/auth';
 import { addWebToken, getAgent, hashToken, logEvent, newId, newToken, seal, unseal, updateAgent } from '@/lib/agent/store';
@@ -22,6 +23,10 @@ import { buildDailyUpdate, buildFund, buildSetup, buildVaultWithdraw, landed, Se
 import * as L from '@/lib/agent/limitsWallet';
 import { forgetBalance, viewOf } from '@/lib/agent/view';
 import { isAddress, noStore } from '../../_shared';
+import { startAuth, USER_SCOPES } from '@/lib/x/api';
+import { X, xOn } from '@/lib/x/config';
+import { cardPost, newCardId, type Card } from '@/lib/x/card';
+import { kvDel, kvSet } from '@/lib/x/kv';
 import { Keypair } from '@solana/web3.js';
 
 export const dynamic = 'force-dynamic';
@@ -137,6 +142,37 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
           logEvent(r, 'cancelled', `Cancelled: ${o.pick} at ${oddsWord(o.below)} or better`);
           return r;
         });
+        return ok(await viewOf(r, true));
+      }
+
+      // Bet from X: link this agent to the person's X account (they approve on X), or unlink it.
+      case 'x-connect': {
+        if (!xOn()) return say('Bet from X is not switched on yet.', 404);
+        if (who.kind === 'link') return say('Link X from the website.', 403);
+        const { state, verifier, url } = startAuth(USER_SCOPES);
+        await kvSet(`x:auth:${state}`, { kind: 'user', owner, verifier, at: Date.now() });
+        return ok({ url });
+      }
+      // A bet card for X: one game, one side. Returns the words to post; comments under that post
+      // become bets for whoever comments, from their own agent and limits.
+      case 'x-card': {
+        if (!xOn()) return say('Bet from X is not switched on yet.', 404);
+        if (typeof b.gameId !== 'string' || typeof b.marketId !== 'string') return say('Which game and side?');
+        const cur = await getAgent(owner);
+        if (!cur.x) return say('Link your X account first.');
+        const { game } = await eventView(b.gameId);
+        const side = game.winner.find((m) => m.id === b.marketId);
+        if (!side || sideLabel(side) === 'Draw') return say('Pick a team.');
+        const rest = game.winner.filter((m) => m.id !== side.id);
+        const card: Card = { id: newCardId(), gameId: game.id, gameTitle: game.title, pick: sideLabel(side), other: rest.length === 1 ? sideLabel(rest[0]) : null, by: owner, createdAt: Date.now(), tweetId: null, conversationId: null, yes: 0, no: 0 };
+        await kvSet(`x:card:${card.id}`, card);
+        const text = cardPost(card, X.relayHandle);
+        return ok({ id: card.id, text, postUrl: `https://x.com/intent/post?text=${encodeURIComponent(text)}` });
+      }
+      case 'x-disconnect': {
+        const cur = await getAgent(owner);
+        if (cur.x) await kvDel(`x:user:${cur.x.id}`);
+        const r = await updateAgent(owner, (r) => { if (r.x) { logEvent(r, 'app', `X unlinked: @${r.x.handle}`); r.x = null; } return r; });
         return ok(await viewOf(r, true));
       }
 

@@ -56,8 +56,8 @@ export interface AgentOrder {
   below: number;
   amount: number;
   status: OrderStatus;
-  /** Where it came from: typed in Sesame, or an AI app through the MCP link. */
-  via: 'sesame' | AgentAppId;
+  /** Where it came from: typed in Sesame, an AI app through the MCP link, or a post on X. */
+  via: 'sesame' | AgentAppId | 'x';
   placedAt?: number;
   price?: number;
   signature?: string;
@@ -106,6 +106,8 @@ export interface AgentView {
   apps: { id: AgentAppId; connectedAt: number | null }[];
   /** Last characters of the private MCP link, for display. Null when no link exists yet. */
   linkTail: string | null;
+  /** Bet from X: the account to post at, and this person's linked X account. Absent when X is off. */
+  x?: { relay: string; handle: string | null };
   now: number;
 }
 

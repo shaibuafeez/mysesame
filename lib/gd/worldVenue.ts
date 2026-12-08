@@ -613,7 +613,7 @@ export async function orderStatus(_orderPubkey: string): Promise<{ status: strin
 }
 
 // ── the crowd: real fills on the games on the board ─────────────────────────────────────────────
-// World lists trades per game. The busiest games live and next are read every 15 seconds and merged
+// World lists trades per game. The busiest games, live first, are read every 15 seconds and merged
 // into a tape held for six hours; a game's crowd is that game's own trade list.
 
 const TAPE_MS = 6 * 3600_000;
@@ -653,7 +653,12 @@ function gameTrades(g: Game, limit = 50): Promise<Trade[]> {
 async function readTape(): Promise<Trade[]> {
   await cached('tape', 15_000, async () => {
     const now = Date.now() / 1000;
-    const games = (await boardGames()).filter((g) => g.live || (g.beginAt != null && g.beginAt - now < 6 * 3600)).sort((a, b) => Number(b.live) - Number(a.live) || b.volumeUsd - a.volumeUsd).slice(0, 10);
+    // Live games and those about to start come first. On a quiet morning none are that close, so the
+    // list is filled with the busiest games of the next two days, where people are already betting.
+    const board = await boardGames();
+    const soon = board.filter((g) => g.live || (g.beginAt != null && g.beginAt - now < 6 * 3600)).sort((a, b) => Number(b.live) - Number(a.live) || b.volumeUsd - a.volumeUsd);
+    const next = board.filter((g) => !soon.includes(g) && g.beginAt != null && g.beginAt - now < 48 * 3600).sort((a, b) => b.volumeUsd - a.volumeUsd);
+    const games = [...soon, ...next].slice(0, 10);
     const lists = await Promise.all(games.map((g) => gameTrades(g).catch(() => [] as Trade[])));
     for (const t of lists.flat()) tape.set(t.id, t);
     const cut = Date.now() / 1000 - TAPE_MS / 1000;

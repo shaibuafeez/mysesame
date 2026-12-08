@@ -18,7 +18,8 @@ import { Updating } from './Loading';
 import { nameOf } from '@/lib/gd/people';
 
 const PERIODS: [LeaderPeriod, string][] = [['weekly', 'This week'], ['monthly', 'This month'], ['all_time', 'All time']];
-const METRICS: [LeaderMetric, string][] = [['pnl', 'Profit'], ['volume', 'Volume'], ['win_rate', 'Win rate']];
+// Ranked by what people put in and what came of it. No win-rate table: a rate reads like a promise.
+const METRICS: [LeaderMetric, string][] = [['volume', 'Volume'], ['pnl', 'Profit']];
 
 const value = (l: Leader, m: LeaderMetric) => (m === 'pnl' ? signed(l.pnlUsd).replace(/\.\d\d$/, '') : m === 'volume' ? compact(l.volumeUsd) : `${l.winRate != null ? Math.round(l.winRate) : '-'}%`);
 const valueTone = (l: Leader, m: LeaderMetric) => (m === 'pnl' ? (l.pnlUsd > 0 ? 'up' : l.pnlUsd < 0 ? 'dn' : '') : '');

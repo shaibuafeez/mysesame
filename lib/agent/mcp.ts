@@ -79,7 +79,7 @@ async function patient<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-async function findGame(q: string): Promise<Game | null> {
+export async function findGame(q: string): Promise<Game | null> {
   if (/^[A-Z]+-\d+/.test(q)) { try { return (await patient(() => eventView(q))).game; } catch { /* fall through */ } }
   const games = (await patient(board)).games;
   const words = norm(q).split(' ').filter((w) => w.length > 2);

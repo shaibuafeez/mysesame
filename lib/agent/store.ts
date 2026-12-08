@@ -39,6 +39,8 @@ export interface AgentRecord {
   windowStart: number | null;
   /** A new daily allowance waiting for its Solana transaction to land. */
   pendingDaily?: number | null;
+  /** The X account linked to this agent (bet from X). The id is X's own, which never changes. */
+  x?: { id: string; handle: string; at: number } | null;
 }
 
 export const blank = (owner: string): AgentRecord => ({
@@ -136,6 +138,15 @@ export async function allAgents(): Promise<AgentRecord[]> {
   if (useDb()) {
     await ensure();
     return ((await sql()`select data from sesame_agents where data->>'status' = 'on'`) as { data: AgentRecord }[]).map((r) => r.data);
+  }
+  return Object.values(await load());
+}
+
+/** Every agent record, on or not (the proof page counts from these). */
+export async function everyAgent(): Promise<AgentRecord[]> {
+  if (useDb()) {
+    await ensure();
+    return ((await sql()`select data from sesame_agents`) as { data: AgentRecord }[]).map((r) => r.data);
   }
   return Object.values(await load());
 }

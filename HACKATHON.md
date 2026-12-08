@@ -14,6 +14,12 @@ We built no exchange and no resolution layer. Markets, orders and settlement are
 
 ## New this week
 
+### The agent follows a rule you can watch
+- **The score rule.** "Back Arsenal if they go a goal behind" now works, with an optional minute limit and minimum odds (football). Before this week the agent only knew "bet when the odds reach X", and dropped the condition. One function decides, `lib/gd/rule.ts`, with a test for each outcome. A condition the agent does not know is refused. [`2bc0b14`](https://github.com/shaibuafeez/mysesame/commit/2bc0b14)
+- **A public replay.** On the Agent page, with no sign-in: a made-up match, labelled as simulated, run by the same function. It shows a bet, a skip for low odds and a skip for a used budget, each with its reason. [`2bc0b14`](https://github.com/shaibuafeez/mysesame/commit/2bc0b14)
+- **The replay for AI apps.** A `replay_rule` tool on the connector for Claude, ChatGPT and Grok. It places and saves nothing. [`2bc0b14`](https://github.com/shaibuafeez/mysesame/commit/2bc0b14)
+- **Not yet done:** no real score-triggered bet has been placed.
+
 ### Markets and prices
 - **World is the venue.** Every sports market, order and payout now runs on World's markets on Solana. The fan's own wallet signs each bet. Esports come from Jupiter in the same board, bet slip and bets page. [`527d806`](https://github.com/shaibuafeez/mysesame/commit/527d806)
 - **One price everywhere.** Prices read as sportsbook odds (2.37) on the board, the game page, the rows and the bet slip. Every place shows the same number. The confirm step shows World's real quote before anything is signed: what you pay, the fee, the lowest odds you accept, and what it returns. [`527d806`](https://github.com/shaibuafeez/mysesame/commit/527d806), [`a67186b`](https://github.com/shaibuafeez/mysesame/commit/a67186b)
@@ -25,6 +31,11 @@ We built no exchange and no resolution layer. Markets, orders and settlement are
 - **Real team badges.** World sends placeholder pictures, so badges come from ESPN's logo server and Polymarket's public team lists, matched by name. [`d41883c`](https://github.com/shaibuafeez/mysesame/commit/d41883c)
 - **Live, rebuilt.** Every game being played now is a card with its score and odds. A tap on the odds opens the bet slip on that side, and "Watch together" opens the game's room. [`a67186b`](https://github.com/shaibuafeez/mysesame/commit/a67186b)
 - **A calmer board.** Board, Live, My bets and People, with Trade and the agent under More. The intro card is gone, and the biggest game leads. [`a67186b`](https://github.com/shaibuafeez/mysesame/commit/a67186b)
+
+### Other people's bets, one tap from yours
+- **The feed.** Public bets on World's markets as posts: who, how much, on what, the odds they got and how the bet stands now. "Same bet" opens your own slip on that side, and "Bet against" the other side. When three people back one side inside half an hour, one post says so. The page says plainly that these are public bets from any app, not Sesame's own users. [`d32aed2`](https://github.com/shaibuafeez/mysesame/commit/d32aed2)
+- **Open perps positions** of the people you follow, with "Same trade", read from Phoenix on chain. [`d32aed2`](https://github.com/shaibuafeez/mysesame/commit/d32aed2)
+- **First-minute fixes** from a side-by-side with World: the leaderboard ranks by volume and keeps people with no settled bet off the podium, a sports game leads the board, football games say how they settle, and the confirm step shows the odds you really get. [`d32aed2`](https://github.com/shaibuafeez/mysesame/commit/d32aed2)
 
 ### Watching together
 - **A room for every game.** A swipe feed of live games, and a room per game. [`da52327`](https://github.com/shaibuafeez/mysesame/commit/da52327)
@@ -48,14 +59,14 @@ We built no exchange and no resolution layer. Markets, orders and settlement are
 
 ## Still to come before judging
 
-- **Sesame Limits on mainnet.** The program runs on devnet with public allowed and refused transactions (see the README). The mainnet deploy is waiting on who holds its upgrade authority.
+- **Sesame Limits on mainnet.** Deployed to mainnet on 8 December (https://explorer.solana.com/address/9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq), the same bytes as on devnet, where the public allowed and refused transactions are (see the README). No stake has gone through it on mainnet yet, and new agents are not switched to it yet.
 - **Real usage numbers.** Only numbers that can be checked on chain will be added, with their wallet addresses.
 
 ## Check it yourself
 
 ```sh
 npm install
-npx vitest run                      # app logic: 49 tests
+npx vitest run                      # app logic: 72 tests
 cd onchain && anchor build && cd ..
 LIMITS_IT=1 npx vitest run onchain  # Sesame Limits on a local validator: 25 tests
 ```

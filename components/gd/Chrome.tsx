@@ -225,7 +225,7 @@ export function Footer({ over }: { over?: boolean } = {}) {
         </div>
         <div className="gd-ft-bot">
           <span>© 2026 Quill Labs</span>
-          <span className="via">Markets by World and Jupiter</span>
+          <span className="via">Markets by World, Jupiter and Phoenix</span>
         </div>
         <p className="gd-ft-legal">18+ only. Not available in the US, South Korea and a few other countries. Bet only what you can afford to lose.</p>
       </div>

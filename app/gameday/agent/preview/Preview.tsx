@@ -5,7 +5,7 @@ import { AgentValueProvider, type AgentApi } from '@/lib/gd/agentClient';
 import { DEFAULT_RULES, type AgentView } from '@/lib/gd/agent';
 import type { Game } from '@/lib/gd/types';
 import { useGD } from '@/components/gd/GD';
-import { AgentStrip, Approve, AskSheet, Controls, LimitReached, Limits, Ready } from '@/components/gd/Agent';
+import { AgentConnect, AgentStrip, Approve, AskSheet, Controls, LimitReached, Limits, Ready } from '@/components/gd/Agent';
 
 const now = Date.now();
 const view: AgentView = {
@@ -25,15 +25,16 @@ const view: AgentView = {
 export function Preview({ s }: { s: string }) {
   const { board } = useGD();
   const api = useMemo<AgentApi>(() => ({
-    address: view.owner, token: 'sk_preview', view, err: null, reload: async () => {}, signIn: async () => 'sk_preview',
+    address: view.owner, token: 'sk_preview', view: s === 'connect' ? { ...view, x: { relay: 'mysesame', handle: null } } : s === 'connectx' ? { ...view, x: { relay: 'mysesame', handle: 'afeez' } } : view, err: null, reload: async () => {}, signIn: async () => 'sk_preview',
     act: (async () => view) as AgentApi['act'],
     turnOn: async () => view, quoteSetup: async () => ({ transaction: '', costSol: 0.046, fundUsd: 20, at: Date.now() }),
     ask: async () => ({ reply: 'Done. $5 on Barcelona when the odds reach 2.50.', order: null, view }),
     fund: async () => view, withdraw: async () => 15, changeDaily: async () => view,
-  }), []);
+  }), [s]);
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const game: Game | undefined = board?.games.find((g) => g.winner.length >= 2);
   if (!mounted) return null;
+  if (s === 'connect' || s === 'connectx') return <AgentValueProvider value={api}><AgentConnect /></AgentValueProvider>;
   return (
     <AgentValueProvider value={api}>
       <main className="gd-main gd-ag-main">
