@@ -698,3 +698,8 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 - **Esports tab sometimes empty:** a server with no saved copy gave Jupiter 2.5s and a fresh read measured 2.9s. It now waits up to 7s. Likely cause; the empty tab was not reproduced.
 - **Checked:** 90 tests pass, type check clean, production build passes, changed screens looked at on a 390px screen from that build.
 - **Not changed:** the floating bar on phones still sits over content while scrolling, by design; every page ends with room below it. Connect AI app stays one button.
+
+## 8 Dec 2026, 22:00 WAT. A short link to demo mode
+
+- `mysesame.app/demo` now opens the board in demo mode: real games and odds, pretend money, no sign-in. It is the demo link in the submission. Why: the link was entered in the form before the page existed.
+- Proof: `curl -I https://mysesame.app/demo` answers 307 to `/gameday?demo=1` (checked 22:02 WAT). File: `proxy.ts`.
