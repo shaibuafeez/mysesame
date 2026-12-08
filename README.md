@@ -210,7 +210,7 @@ The same run on devnet, with a test token in place of USDC:
 | What happens | What Solana does |
 |---|---|
 | **A bet** | Sesame asks World for an order transaction. The fan's own wallet signs it, and it fills in that one transaction. The bet is a token in the fan's own wallet: only you can withdraw. |
-| **The agent's budget** | An on-chain allowance, not a row in our database. Sesame Limits (on mainnet since 8 December, with public transactions there) holds the budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. On mainnet a Swig wallet holds the daily allowance. |
+| **The agent's budget** | An on-chain allowance, not a row in our database. Sesame Limits (on mainnet since 8 December, with public transactions there) holds the budget in a vault and refuses any stake over the per-bet cap, past the daily budget, after a revoke, or to anywhere but the agent's own pocket. New agents on the site use it; agents set up earlier keep a Swig wallet. |
 | **Copying a bet** | Bets are public. "Same bet" reads a stranger's fill from the chain's public trade feed and opens the same side for you. Nobody has to sign up to be followed. |
 | **Speed you can see** | The bet slip times each bet from send to final and shows it. |
 | **Perps** | Jupiter publishes no trading API for perps, so Sesame builds its requests from the program's on-chain IDL. |
