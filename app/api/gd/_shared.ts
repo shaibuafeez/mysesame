@@ -25,6 +25,12 @@ const undash = (json: string) => json.replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, '
 export function ok(data: unknown) {
   return new NextResponse(undash(JSON.stringify(data)), { headers: { ...noStore, 'content-type': 'application/json' } });
 }
+/** The same reply, kept at Vercel's edge for a few seconds. Only for data that is the same for every
+ *  visitor (the board, the public bets, trending): one build then serves everyone who asks in that
+ *  time, and the next build happens in the background. Browsers never keep it. */
+export function okShared(data: unknown, seconds: number) {
+  return new NextResponse(undash(JSON.stringify(data)), { headers: { 'content-type': 'application/json', 'Cache-Control': 'public, max-age=0, must-revalidate', 'Vercel-CDN-Cache-Control': `s-maxage=${seconds}, stale-while-revalidate=${seconds * 6}` } });
+}
 
 export function fail(e: unknown) {
   // Anything that is not the venue's own answer is a bug or an outage worth seeing in the logs.

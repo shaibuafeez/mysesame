@@ -5,7 +5,8 @@ import { ruleText } from '@/lib/gd/rule';
 import { tickAgent } from '@/lib/agent/engine';
 import { findGame } from '@/lib/agent/mcp';
 import { eventView } from '@/lib/gd/venue';
-import type { Card } from './card';
+import { newCardId, slipLink, type Card, type Slip } from './card';
+import { playOf, savePlay } from './play';
 import { getAgent, logEvent, newId, seal, unseal, updateAgent } from '@/lib/agent/store';
 import { viewOf } from '@/lib/agent/view';
 import { mentions, refresh, reply, type Mention } from './api';
@@ -65,6 +66,18 @@ const deps = (access: string): Deps => ({
     return t ? kvGet<Card>(`x:card:${t.id}`) : null;
   },
   gameById: async (gameId) => (await eventView(gameId).catch(() => null))?.game ?? null,
+  slip: async (owner, order, daily) => {
+    const slip: Slip = { id: newCardId(), handle: (await getAgent(owner)).x?.handle ?? null, gameId: order.gameId, gameTitle: order.gameTitle, pick: order.pick, amount: order.amount, odds: oddsWord(order.below), behind: !!order.when, daily, createdAt: Date.now() };
+    await kvSet(`x:slip:${slip.id}`, slip);
+    return slipLink(slip.id);
+  },
+  play: playOf,
+  savePlay: async (authorId, w) => { await savePlay(authorId, w); },
+  playSlip: async (m, bet, left) => {
+    const slip: Slip = { id: newCardId(), handle: m.handle ?? null, gameId: bet.gameId, gameTitle: bet.gameTitle, pick: bet.pick, amount: bet.amount, odds: oddsWord(bet.price), behind: false, daily: 0, createdAt: Date.now(), practice: true, left };
+    await kvSet(`x:slip:${slip.id}`, slip);
+    return slipLink(slip.id);
+  },
   countCard: async (id, side) => { const c = await kvGet<Card>(`x:card:${id}`); if (c) await kvSet(`x:card:${id}`, { ...c, [side]: (c[side] ?? 0) + 1 }); },
 });
 

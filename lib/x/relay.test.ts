@@ -1,4 +1,5 @@
 // Bet from X, with made-up posts: what a post can and cannot do.
+import { settle } from './play';
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 import type { AgentView } from '@/lib/gd/agent';
@@ -32,6 +33,23 @@ const post = (text: string, o: Partial<{ id: string; authorId: string; createdAt
 describe('bet from X', () => {
   it('reads only the words', () => {
     expect(clean('@mysesame   $5 on Arsenal @friend https://t.co/abc if they go behind')).toBe('$5 on Arsenal if they go behind');
+  });
+  it('adds the slip link to the reply when a bet is set, and only then', async () => {
+    const made: unknown[] = [];
+    const { d, said } = rig({ slip: async (owner, order, daily) => { made.push({ owner, pick: order.pick, amount: order.amount, daily }); return 'mysesame.app/x/s/ABC234'; } });
+    expect(await handleMention(post('@mysesame $5 on Arsenal if they go behind'), d)).toBe('placed');
+    expect(made).toEqual([{ owner: 'W', pick: 'Arsenal', amount: 5, daily: 20 }]);
+    expect(said[0].startsWith('Set. ')).toBe(true);
+    expect(said[0].endsWith('\n\nmysesame.app/x/s/ABC234')).toBe(true);
+    expect(await handleMention(post('@mysesame $50 on Arsenal', { id: '101' }), d)).toBe('refused');
+    expect(made).toHaveLength(1);
+    expect(said[1]).not.toContain('mysesame.app/x/s/');
+  });
+  it('still answers in words when the slip cannot be made', async () => {
+    const { d, said } = rig({ slip: async () => { throw new Error('store down'); } });
+    expect(await handleMention(post('@mysesame $5 on Arsenal if they go behind'), d)).toBe('placed');
+    expect(said[0].startsWith('Set. ')).toBe(true);
+    expect(said[0]).not.toContain('mysesame.app/x/s/');
   });
   it('turns a linked person\'s post into one waiting bet, and says so', async () => {
     const { d, placed, said } = rig();
@@ -91,6 +109,19 @@ describe('bet from X', () => {
   });
 });
 
+describe('practice money settles', () => {
+  it('pays a winner back at the odds taken, pays a loser nothing, and leaves open games alone', () => {
+    const bet = (marketId: string, price: number) => ({ cardId: 'C', gameId: 'g', gameTitle: 't', marketId, pick: 'p', amount: 5, price, at: 1 });
+    const w = { cash: 85, bets: [bet('win', 0.5), bet('lose', 0.4), bet('open', 0.3)] };
+    const s = settle(w, (_g, m) => (m === 'win' ? 'yes' : m === 'lose' ? 'no' : null));
+    expect(s.changed).toBe(true);
+    expect(s.wallet.cash).toBe(95);
+    expect(s.wallet.bets.map((b) => b.status)).toEqual(['won', 'lost', undefined]);
+    const again = settle(s.wallet, () => 'yes');
+    expect(again.wallet.cash).toBe(95 + 16.67);   // only the open one settles, never a second time
+  });
+});
+
 describe('a bet card on X', () => {
   const two = { ...game, id: 'g2', title: 'Bucknell vs UMBC', sport: 'Basketball', left: { name: 'Bucknell' }, right: { name: 'UMBC' }, winner: [side('b1', 'Bucknell', 'BUCK', 0.36), side('b2', 'UMBC', 'UMBC', 0.65)] } as unknown as Game;
   const v2 = { ...view, rules: { ...view.rules, games: ['football', 'basketball'] } } as unknown as AgentView;
@@ -142,6 +173,27 @@ describe('a bet card on X', () => {
     expect(placed[0]).toMatchObject({ amount: 5 });
     expect(await handleMention(under('504', 'yes $500', '500'), d)).toBe('refused');
     expect(placed).toHaveLength(1);
+  });
+  it('takes practice bets from anyone under a practice card, and never places a real one', async () => {
+    const { d, placed, said, store } = cards();
+    store.AAAAAA = { ...store.AAAAAA, practice: true };
+    const wallets: Record<string, { cash: number; bets: unknown[] }> = {};
+    const slips: unknown[] = [];
+    d.play = async (a) => (wallets[a] as never) ?? null;
+    d.savePlay = async (a, w) => { wallets[a] = w; };
+    d.playSlip = async (m, bet, left) => { slips.push({ who: m.authorId, pick: bet.pick, left }); return 'mysesame.app/x/s/PPP234'; };
+    await handleMention(up('500', 'AAAAAA'), d);
+    expect(await handleMention(under('601', 'yes $5', '500', 'stranger'), d)).toBe('practice');
+    expect(await handleMention(under('602', 'no $20', '500', 'stranger'), d)).toBe('practice');
+    expect(placed).toHaveLength(0);
+    expect(wallets.stranger.cash).toBe(75);
+    expect(slips).toEqual([{ who: 'stranger', pick: 'Bucknell', left: 95 }, { who: 'stranger', pick: 'UMBC', left: 75 }]);
+    expect(said[0]).toContain('practice money');
+    expect(said[0]).toContain('No real money.');
+    expect(said[0].endsWith('mysesame.app/x/s/PPP234')).toBe(true);
+    expect(await handleMention(under('603', 'yes $500', '500', 'stranger'), d)).toBe('refused');
+    expect(wallets.stranger.cash).toBe(75);
+    expect(said[2]).toContain('$75 of practice money left');
   });
   it('lets talk under a card stay talk', async () => {
     const { d, placed, said } = cards();

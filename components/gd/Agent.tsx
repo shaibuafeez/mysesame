@@ -516,6 +516,7 @@ export function AgentConnect() {
                   : <button type="button" className="gd-ag-small" onClick={() => void xLink()}>Link</button>}
               </div>
               <p className="gd-ag-how">{v.x.handle ? <>Post <b>@{v.x.relay} $5 on Arsenal if they go behind</b></> : <>Bet by posting at @{v.x.relay}.</>}</p>
+              {v.x.handle && <XPlay act={a.act} />}
             </div>
           )}
           {url && <a className="gd-ag-row" href={`sesame://agent?t=${encodeURIComponent(token!)}`}><span className="gd-ag-mono" aria-hidden>S</span><span className="t">Sesame iPhone app</span><span className="gd-ag-small">Open</span></a>}
@@ -624,9 +625,10 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
 
   // A bet card for X. The tab is opened at the tap, so the browser does not block it, then pointed
   // at X with the post ready to send.
+  const [practice, setPractice] = useState(true);
   const postCard = async (marketId: string) => {
     const tab = window.open('', '_blank');
-    try { const r = await a.act<{ postUrl: string }>('x-card', { gameId: game.id, marketId }); if (tab) tab.location.href = r.postUrl; else window.location.assign(r.postUrl); }
+    try { const r = await a.act<{ postUrl: string }>('x-card', { gameId: game.id, marketId, practice }); if (tab) tab.location.href = r.postUrl; else window.location.assign(r.postUrl); }
     catch (e) { tab?.close(); setChat((c) => [...c, { me: false, text: e instanceof Error ? e.message : String(e) }]); }
   };
 
@@ -648,6 +650,7 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
         {v.x?.handle && (
           <div className="gd-ag-xcard">
             <span>Post a card on X</span>
+            <button type="button" className="gd-ag-small" aria-pressed={practice} onClick={() => setPractice((p) => !p)}>{practice ? 'Practice money' : 'Real money'}</button>
             {game.winner.filter((m) => sideLabel(m) !== 'Draw').map((m) => (
               <button key={m.id} type="button" className="gd-ag-small" onClick={() => void postCard(m.id)}>{sideLabel(m)}</button>
             ))}
@@ -660,5 +663,26 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
         </form>
       </div>
     </Sheet>
+  );
+}
+
+/** Practice money from commenting on X: the balance and the bets, won and lost. Shown once the X
+ *  account is linked, which is what proves it is theirs. It is never real money. */
+function XPlay({ act }: { act: <T>(action: string, body?: unknown) => Promise<T> }) {
+  const [play, setPlay] = useState<{ cash: number; bets: { pick: string; gameTitle: string; amount: number; price: number; at: number; status?: 'open' | 'won' | 'lost'; paid?: number }[] } | null>(null);
+  useEffect(() => { let on = true; void act<{ play: typeof play }>('x-play').then((r) => { if (on) setPlay(r.play); }).catch(() => {}); return () => { on = false; }; }, [act]);
+  if (!play) return null;
+  const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  return (
+    <div className="gd-ag-play">
+      <div className="top"><span>Practice money from X</span><b>{money(play.cash)}</b></div>
+      {play.bets.slice(0, 6).map((b) => (
+        <div key={`${b.at}-${b.pick}`} className="bet">
+          <span className="t">{b.pick}<small>{b.gameTitle}</small></span>
+          <span className={`r ${b.status ?? 'open'}`}>{b.status === 'won' ? `Won ${money(b.paid ?? 0)}` : b.status === 'lost' ? `Lost ${money(b.amount)}` : `${money(b.amount)} at ${oddsWord(b.price)}`}</span>
+        </div>
+      ))}
+      <small className="note">Not real money.</small>
+    </div>
   );
 }

@@ -708,3 +708,30 @@ Solana Perps and Prediction Markets hackathon, 1 to 8 December 2026. Sesame exis
 
 - `mysesame.app/demo` is now a page: the walkthrough video (https://youtu.be/7iibXYnNpiM) with a large play button and a Play again button, four real phone screens of the app, the $5 allowed and $6 refused mainnet transactions, the program id, and a button into demo mode. It replaces the redirect added at 22:00. Why: one link that shows the product and lets a judge try it.
 - Proof: desktop and phone-width screenshots of the live page after the deploy (22:26 WAT). Playing the video was not tested by us. Files: `app/demo/`, `public/demo/`, `proxy.ts`.
+
+## 10 Dec 2026, 15:20 WAT. Geist on the site, and new cards for bets from X (after submissions closed)
+
+- The whole site now uses the Geist typeface. Proof: the live demo page and Agent page load `geist_variable` and were looked at on a desktop screen after the deploy. Phone width was not checked. Files: `app/layout.tsx`, `app/fonts/`, `components/gd/gd.css`, `app/demo/demo.css`.
+- The bet card picture (`/x/<id>`) is redrawn in white and black with the red door and both team crests. Proof: three real games rendered locally. Not yet seen inside a real post on X. File: `app/x/[id]/opengraph-image.tsx`.
+- When a bet from X is set, Sesame's reply now ends with a link to a slip made for that person (`/x/s/<id>`): their X name, the side, the stake, the odds it waits for, what that would pay, and their daily limit. Refusals stay words only. If the slip cannot be saved, the reply is still sent in words. Proof: 20 tests pass (`npx vitest run lib/x`), two slips rendered locally. Not proven: no real bet from X has been made yet, so no real reply with a slip exists. Files: `lib/x/relay.ts`, `lib/x/run.ts`, `lib/x/card.ts`, `lib/x/cards.ts`, `app/x/s/`.
+- Deployed to production, not committed.
+
+## 2026-12-13 (Sun), after submissions closed
+
+Not part of the scored week. Listed so the record is complete.
+
+### Practice cards on X
+- **What:** a card on X can now be a practice card. Anyone comments "yes $5" under it, with no Sesame account and no wallet, and bets practice money at the live odds. Each X account starts with $100 of practice money. Sesame replies with a card made for that person. Finished games settle practice bets from the market's own result. Someone who links their X account in Sesame sees the balance and the bets on the agent page.
+- **Why:** bets from X needed a funded agent, so almost nobody could join in.
+- **Limits of it:** practice money is never real money and cannot be turned into any. A practice comment cannot place a real bet. Six practice bets an hour per X account.
+- **Files:** `lib/x/play.ts`, `lib/x/relay.ts`, `lib/x/run.ts`, `lib/x/card.ts`, `lib/x/api.ts`, `app/x/[id]/`, `app/x/s/[id]/`, `components/gd/Agent.tsx`.
+- **Proof:** 22 tests pass (`npx vitest run lib/x`). No practice comment has been made on X yet, so the full path is not proven.
+
+### Cards and slips
+- **What:** new card picture in white and black with Geist, the time its odds were read printed on it, and a slip picture for each bet set from X.
+- **Proof:** rendered locally and in production. Not yet seen inside a real X post.
+
+### Site
+- **What:** Geist across the site at lighter weights; calmer bet cards with a light blue price; clearer glass; a new Go live button; the board, the public bets and trending are kept at Vercel's edge for a few seconds.
+- **Measured (13 Dec, from Lagos, curl):** board data 1.1 to 1.6 s before, 0.57 to 0.67 s after. The after runs used compression and the before runs did not, so part of the gain is the measurement.
+- **Fix:** Go live spun forever because the live key was missing in production and different on the room server. Both now match. Going on air with video is not yet tested.

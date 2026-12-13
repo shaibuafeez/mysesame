@@ -14,11 +14,13 @@
 // It never moves money itself. It adds a waiting bet; the agent engine does the rest.
 
 import 'server-only';
-import { parseAsk, usd, type AgentView, type AskResult } from '@/lib/gd/agent';
+import { oddsWord, parseAsk, sideLabel, usd, type AgentView, type AskResult } from '@/lib/gd/agent';
 import { ruleText } from '@/lib/gd/rule';
 import type { Game } from '@/lib/gd/types';
 import type { Mention } from './api';
-import { cardIdIn, parseCardReply, type Card } from './card';
+import { cardIdIn, parseCardReply, PLAY_CASH, type Card, type PlayBet, type PlayWallet } from './card';
+
+type Order = Extract<AskResult, { ok: true }>['order'];
 
 export const MAX_AGE_MS = 15 * 60_000;
 export const PER_HOUR = 6;
@@ -47,9 +49,21 @@ export interface Deps {
   cardOfThread?: (conversationId: string) => Promise<Card | null>;
   gameById?: (gameId: string) => Promise<Game | null>;
   countCard?: (id: string, side: 'yes' | 'no') => Promise<void>;
+  /** Saves a slip for this bet and gives back its link, so the reply shows a card made for the person.
+   *  Optional, and never in the way: without it, or if it fails, the reply is words only. */
+  slip?: (owner: string, order: Order, daily: number) => Promise<string | null>;
+  /** Practice money, kept against an X account. Without these a practice card takes no bets. */
+  play?: (authorId: string) => Promise<PlayWallet | null>;
+  savePlay?: (authorId: string, w: PlayWallet) => Promise<void>;
+  playSlip?: (m: Mention, bet: PlayBet, left: number) => Promise<string | null>;
 }
 
-export type Outcome = 'placed' | 'refused' | 'not-linked' | 'no-game' | 'too-many' | 'skipped' | 'card-posted';
+const withSlip = async (d: Deps, owner: string, order: Order, daily: number, text: string) => {
+  const link = d.slip ? await d.slip(owner, order, daily).catch(() => null) : null;
+  return link ? `${text}\n\n${link}` : text;
+};
+
+export type Outcome = 'placed' | 'practice' | 'refused' | 'not-linked' | 'no-game' | 'too-many' | 'skipped' | 'card-posted';
 
 /** One post, start to finish. Always answers the person, except for posts it skips. */
 export async function handleMention(m: Mention, d: Deps): Promise<Outcome> {
@@ -64,7 +78,7 @@ export async function handleMention(m: Mention, d: Deps): Promise<Outcome> {
   }
   // A comment under a card: "yes $5" or "no $5". Anything else under a card is just talk.
   const under = m.conversationId && d.cardOfThread ? await d.cardOfThread(m.conversationId) : null;
-  if (under) return cardReply(m, under, d);
+  if (under) return under.practice ? practiceReply(m, under, d) : cardReply(m, under, d);
 
   const words = clean(m.text);
   if (!words) return 'skipped';
@@ -82,7 +96,7 @@ export async function handleMention(m: Mention, d: Deps): Promise<Outcome> {
 
   await d.place(owner, res.order);
   const said = res.order.when ? ruleText(res.order, res.order.pick) : res.reply.replace(/^Done\. /, '');
-  await d.reply(m.id, `Set. ${said} ${game.title}. Inside your ${usd(v.rules.daily)} a day.`);
+  await d.reply(m.id, await withSlip(d, owner, res.order, v.rules.daily, `Set. ${said} ${game.title}. Inside your ${usd(v.rules.daily)} a day.`));
   return 'placed';
 }
 
@@ -104,6 +118,36 @@ async function cardReply(m: Mention, c: Card, d: Deps): Promise<Outcome> {
   if (!res.ok) { await d.reply(m.id, res.reply); return 'refused'; }
   await d.place(owner, res.order);
   await d.countCard?.(c.id, r.side);
-  await d.reply(m.id, `Set. ${res.reply.replace(/^Done\. /, '')} Inside your ${usd(v.rules.daily)} a day.`);
+  await d.reply(m.id, await withSlip(d, owner, res.order, v.rules.daily, `Set. ${res.reply.replace(/^Done\. /, '')} Inside your ${usd(v.rules.daily)} a day.`));
   return 'placed';
+}
+
+const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+
+/** One comment under a practice card. Anyone on X can do it: there is no wallet and no real money,
+ *  only a pretend balance kept against their X account. The bet is taken at the live price. */
+async function practiceReply(m: Mention, c: Card, d: Deps): Promise<Outcome> {
+  const r = parseCardReply(m.text);
+  if (!r || !d.play || !d.savePlay) return 'skipped';
+  if (!(await d.claim(m.id))) return 'skipped';
+  if ((await d.bump(`x:${m.authorId}`)) > PER_HOUR) { await d.reply(m.id, `That is more than ${PER_HOUR} practice bets from X in an hour. Try again later.`); return 'too-many'; }
+  const pick = r.side === 'yes' ? c.pick : c.other;
+  if (!pick) { await d.reply(m.id, `This game can end in a draw, so “no” has no single side. Comment “yes $5” to back ${c.pick}.`); return 'refused'; }
+  const game = d.gameById ? await d.gameById(c.gameId) : null;
+  const side = game && game.active !== false ? game.winner.find((x) => sideLabel(x) === pick) : null;
+  if (!game || !side) { await d.reply(m.id, 'This game is not taking bets any more.'); return 'no-game'; }
+  const price = side.price.buyYes;
+  if (!(price != null && price > 0 && price < 1)) { await d.reply(m.id, 'Few offers on this side right now. Try again in a minute.'); return 'refused'; }
+  const amount = r.amount ?? MIN_BET;
+  if (amount < 1) { await d.reply(m.id, 'The smallest practice bet is $1.'); return 'refused'; }
+  const w = (await d.play(m.authorId)) ?? { cash: PLAY_CASH, bets: [] };
+  if (amount > w.cash + 1e-9) { await d.reply(m.id, `You have ${money(w.cash)} of practice money left.`); return 'refused'; }
+  const bet: PlayBet = { cardId: c.id, gameId: game.id, gameTitle: game.title, marketId: side.id, pick, amount, price, at: d.now() };
+  const left = Math.round((w.cash - amount) * 100) / 100;
+  await d.savePlay(m.authorId, { cash: left, bets: [bet, ...w.bets].slice(0, 200) });
+  await d.countCard?.(c.id, r.side);
+  const link = d.playSlip ? await d.playSlip(m, bet, left).catch(() => null) : null;
+  const text = `Set. ${money(amount)} of practice money on ${pick} at ${oddsWord(price)}. ${money(left)} of practice money left. No real money. Link X in Sesame to keep track.`;
+  await d.reply(m.id, link ? `${text}\n\n${link}` : text);
+  return 'practice';
 }

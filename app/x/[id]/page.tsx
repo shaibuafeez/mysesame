@@ -34,7 +34,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
         {post && <a className="gd-xc-cta" href={post}>Open the post on X</a>}
         <Link className={post ? 'gd-xc-alt' : 'gd-xc-cta'} href={`/gameday/${encodeURIComponent(c.gameId)}`}>See the game in Sesame</Link>
       </section>
-      <p className="gd-xc-foot">Bets come from your own agent, inside your daily limit. Link X in Sesame first. 18+ only. Not available in the US, South Korea and a few other countries. Bet only what you can afford to lose.</p>
+      <p className="gd-xc-foot">{c.practice ? 'This is a practice card. Bets use practice money, not real money, and nothing can be won or lost.' : 'Bets come from your own agent, inside your daily limit. Link X in Sesame first.'} 18+ only. Not available in the US, South Korea and a few other countries. Bet only what you can afford to lose.</p>
     </main></div>
   );
 }

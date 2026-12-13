@@ -12,11 +12,30 @@ export interface Card {
   /** Set when the post is seen on X. */
   tweetId: string | null; conversationId: string | null;
   yes: number; no: number;   // comments that became bets
+  /** A practice card: comments bet practice money, from anyone on X. No wallet, no real money. */
+  practice?: boolean;
 }
 
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const newCardId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(6))].map((x) => ALPHABET[x % 32]).join('');
 export const validCardId = (s: string) => /^[2-9A-HJ-NP-Z]{6}$/.test(s);
+
+/** A bet slip: one person's bet from X, as it was set. Sesame's reply links to it (mysesame.app/x/s/<id>)
+ *  so the reply shows a card made for that person. It holds no wallet and no balance. */
+export interface Slip {
+  id: string;
+  handle: string | null;      // their X name, to put on the card
+  gameId: string; gameTitle: string;
+  pick: string;
+  amount: number;
+  odds: string;               // the odds the bet waits for, as shown: "1.56"
+  behind: boolean;            // only if their team goes behind
+  daily: number;
+  createdAt: number;
+  /** A practice bet, and the practice money left after it. */
+  practice?: boolean; left?: number;
+}
+export const slipLink = (id: string) => `mysesame.app/x/s/${id}`;
 
 const LINK = /\bmysesame\.app\/x\/([A-Za-z0-9]{6})\b/i;
 /** The card a post links to. X shortens links in the text, so the full address is read first. */
@@ -41,5 +60,12 @@ export function parseCardReply(raw: string): { side: 'yes' | 'no'; amount: numbe
 }
 
 /** The words a card's maker posts: the link shows the card, the @name lets Sesame see the comments. */
-export const cardPost = (c: Pick<Card, 'id' | 'pick' | 'gameTitle' | 'other'>, relay: string) =>
-  `${c.pick} to win. ${c.gameTitle}.\n\nComment “yes $5” to bet with me${c.other ? ', or “no $5” to bet against' : ''}. @${relay}\n\nmysesame.app/x/${c.id}`;
+export const cardPost = (c: Pick<Card, 'id' | 'pick' | 'gameTitle' | 'other' | 'practice'>, relay: string) => c.practice
+  ? `${c.pick} to win. ${c.gameTitle}.\n\nComment “yes $5” to bet practice money with me${c.other ? ', or “no $5” to bet against' : ''}. No real money, nothing to set up. @${relay}\n\nmysesame.app/x/${c.id}`
+  : `${c.pick} to win. ${c.gameTitle}.\n\nComment “yes $5” to bet with me${c.other ? ', or “no $5” to bet against' : ''}. @${relay}\n\nmysesame.app/x/${c.id}`;
+
+/** Practice money on X: everyone starts with the same pretend amount, kept against their X account.
+ *  It is never real money and never becomes real money. */
+export const PLAY_CASH = 100;
+export interface PlayBet { cardId: string; gameId: string; gameTitle: string; marketId: string; pick: string; amount: number; price: number; at: number; status?: 'open' | 'won' | 'lost'; paid?: number }
+export interface PlayWallet { cash: number; bets: PlayBet[] }

@@ -40,13 +40,14 @@ async function call<T>(access: string, path: string, init: RequestInit = {}): Pr
 
 export const me = async (access: string) => (await call<{ data: { id: string; username: string } }>(access, '/users/me')).data;
 
-export interface Mention { id: string; text: string; authorId: string; createdAt: number; isRepost: boolean; conversationId?: string | null; urls?: string[] }
+export interface Mention { id: string; text: string; authorId: string; createdAt: number; isRepost: boolean; conversationId?: string | null; urls?: string[]; handle?: string | null }
 /** Posts that mention the relay account, oldest first, after `sinceId` when there is one. */
 export async function mentions(access: string, relayId: string, sinceId: string | null): Promise<Mention[]> {
-  const q = new URLSearchParams({ max_results: '50', 'tweet.fields': 'created_at,author_id,referenced_tweets,conversation_id,entities' });
+  const q = new URLSearchParams({ max_results: '50', 'tweet.fields': 'created_at,author_id,referenced_tweets,conversation_id,entities', expansions: 'author_id', 'user.fields': 'username' });
   if (sinceId) q.set('since_id', sinceId);
-  const j = await call<{ data?: { id: string; text: string; author_id: string; created_at: string; referenced_tweets?: { type: string }[]; conversation_id?: string; entities?: { urls?: { expanded_url?: string; unwound_url?: string }[] } }[] }>(access, `/users/${relayId}/mentions?${q}`);
-  return (j.data ?? []).map((t) => ({ id: t.id, text: t.text, authorId: t.author_id, createdAt: Date.parse(t.created_at), isRepost: !!t.referenced_tweets?.some((x) => x.type === 'retweeted'), conversationId: t.conversation_id ?? null, urls: (t.entities?.urls ?? []).map((u) => u.unwound_url ?? u.expanded_url ?? '').filter(Boolean) }))
+  const j = await call<{ data?: { id: string; text: string; author_id: string; created_at: string; referenced_tweets?: { type: string }[]; conversation_id?: string; entities?: { urls?: { expanded_url?: string; unwound_url?: string }[] } }[]; includes?: { users?: { id: string; username: string }[] } }>(access, `/users/${relayId}/mentions?${q}`);
+  const names = new Map((j.includes?.users ?? []).map((u) => [u.id, u.username]));
+  return (j.data ?? []).map((t) => ({ id: t.id, handle: names.get(t.author_id) ?? null, text: t.text, authorId: t.author_id, createdAt: Date.parse(t.created_at), isRepost: !!t.referenced_tweets?.some((x) => x.type === 'retweeted'), conversationId: t.conversation_id ?? null, urls: (t.entities?.urls ?? []).map((u) => u.unwound_url ?? u.expanded_url ?? '').filter(Boolean) }))
     .sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
 }
 

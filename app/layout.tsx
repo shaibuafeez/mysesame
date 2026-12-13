@@ -16,6 +16,9 @@ import ThemeSync from "@/components/ThemeSync";
 // cannot read, which failed every build; local files also mean a build never waits on Google.
 const displayFace = localFont({ src: './fonts/funnel-display-latin.woff2', variable: '--font-display-face', weight: '300 800', display: 'swap', preload: false });
 const bodyFace = localFont({ src: './fonts/funnel-sans-latin.woff2', variable: '--font-body-face', weight: '300 800', display: 'swap', preload: false });
+// Geist for the game day screens (components/gd), chosen 2026-12-10 after the launch film used it.
+// The variable file is in the repo, like the others. SIL Open Font License.
+const geistFace = localFont({ src: './fonts/geist-variable.woff2', variable: '--font-geist', weight: '100 900', display: 'swap' });
 const jetbrainsMono = localFont({ src: './fonts/jetbrains-mono-latin.woff2', variable: '--font-jetbrains', weight: '100 800', display: 'swap', preload: false });
 const notoSerifJP = localFont({ src: './fonts/noto-serif-jp-latin.woff2', variable: '--font-noto-serif-jp', weight: '200 900', display: 'swap', preload: false });
 
@@ -54,7 +57,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${displayFace.variable} ${bodyFace.variable} ${jetbrainsMono.variable} ${notoSerifJP.variable} antialiased cursor-custom`}
+        className={`${displayFace.variable} ${bodyFace.variable} ${geistFace.variable} ${jetbrainsMono.variable} ${notoSerifJP.variable} antialiased cursor-custom`}
         suppressHydrationWarning
       >
         {/* Paint the resolved theme on the FIRST frame (no flash of dark). Runs

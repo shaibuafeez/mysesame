@@ -27,6 +27,7 @@ import { startAuth, USER_SCOPES } from '@/lib/x/api';
 import { X, xOn } from '@/lib/x/config';
 import { cardPost, newCardId, type Card } from '@/lib/x/card';
 import { kvDel, kvSet } from '@/lib/x/kv';
+import { playOf } from '@/lib/x/play';
 import { Keypair } from '@solana/web3.js';
 
 export const dynamic = 'force-dynamic';
@@ -164,10 +165,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         const side = game.winner.find((m) => m.id === b.marketId);
         if (!side || sideLabel(side) === 'Draw') return say('Pick a team.');
         const rest = game.winner.filter((m) => m.id !== side.id);
-        const card: Card = { id: newCardId(), gameId: game.id, gameTitle: game.title, pick: sideLabel(side), other: rest.length === 1 ? sideLabel(rest[0]) : null, by: owner, createdAt: Date.now(), tweetId: null, conversationId: null, yes: 0, no: 0 };
+        const card: Card = { id: newCardId(), gameId: game.id, gameTitle: game.title, pick: sideLabel(side), other: rest.length === 1 ? sideLabel(rest[0]) : null, by: owner, createdAt: Date.now(), practice: b.practice === true, tweetId: null, conversationId: null, yes: 0, no: 0 };
         await kvSet(`x:card:${card.id}`, card);
         const text = cardPost(card, X.relayHandle);
         return ok({ id: card.id, text, postUrl: `https://x.com/intent/post?text=${encodeURIComponent(text)}` });
+      }
+      case 'x-play': {
+        // The practice money this person built up by commenting on X, once they have linked that account.
+        const cur = await getAgent(owner);
+        if (!cur.x) return ok({ play: null });
+        return ok({ play: await playOf(cur.x.id) });
       }
       case 'x-disconnect': {
         const cur = await getAgent(owner);
