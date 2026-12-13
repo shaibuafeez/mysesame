@@ -59,10 +59,17 @@ export function parseCardReply(raw: string): { side: 'yes' | 'no'; amount: numbe
   return YES.has(words) ? { side: 'yes', amount } : NO.has(words) ? { side: 'no', amount } : null;
 }
 
-/** The words a card's maker posts: the link shows the card, the @name lets Sesame see the comments. */
-export const cardPost = (c: Pick<Card, 'id' | 'pick' | 'gameTitle' | 'other' | 'practice'>, relay: string) => c.practice
-  ? `${c.pick} to win. ${c.gameTitle}.\n\nComment “yes $5” to bet practice money with me${c.other ? ', or “no $5” to bet against' : ''}. No real money, nothing to set up. @${relay}\n\nmysesame.app/x/${c.id}`
-  : `${c.pick} to win. ${c.gameTitle}.\n\nComment “yes $5” to bet with me${c.other ? ', or “no $5” to bet against' : ''}. @${relay}\n\nmysesame.app/x/${c.id}`;
+/** The words a card's maker posts. Written the way a fan would say it, so it can go out as it is.
+ *  The link shows the card, and the @name is how Sesame sees the comments under the post. */
+export function cardPost(c: Pick<Card, 'id' | 'pick' | 'gameTitle' | 'other' | 'practice'>, relay: string): string {
+  const rival = c.other ?? c.gameTitle.split(/\s+vs\.?\s+/i).find((t) => t.trim() && t.trim() !== c.pick)?.trim() ?? null;
+  const open = rival ? `I'm backing ${c.pick} against ${rival}. Who's in?` : `I'm backing ${c.pick}. Who's in?`;
+  const against = c.other ? ' Think I\'m wrong? Comment “no $5”.' : '';
+  const how = c.practice
+    ? `Comment “yes $5” and you're in with practice money.${against} No sign up, no real money.`
+    : `Comment “yes $5” to bet with me from your own Sesame limit.${against}`;
+  return `${open}\n\n${how}\n\n@${relay} mysesame.app/x/${c.id}`;
+}
 
 /** Practice money on X: everyone starts with the same pretend amount, kept against their X account.
  *  It is never real money and never becomes real money. */

@@ -621,7 +621,7 @@ function MiniCard({ game, pick, odds, practice, dim }: { game: Game; pick: strin
   );
 }
 
-type CardNow = { id: string; pick: string; practice: boolean; yes: number; no: number; tweetId: string | null };
+type CardNow = { id: string; pick: string; practice: boolean; yes: number; no: number; tweetId: string | null; text: string };
 
 /** Post a bet card on X, from the game page: one row that opens a sheet. The sheet links X, shows the
  *  card as it will look while the side and the money are chosen, and afterwards shows how the card
@@ -635,7 +635,7 @@ export function XCard({ game }: { game: Game }) {
   const [sideId, setSideId] = useState<string | null>(null);
   const [practice, setPractice] = useState(true);
   const [card, setCard] = useState<CardNow | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'' | 'link' | 'post' | 'image'>('');
   const [err, setErr] = useState('');
   const act = a.act;
   const key = `sesame.xcard.${game.id}`;
@@ -677,16 +677,38 @@ export function XCard({ game }: { game: Game }) {
     setErr('');
     const tab = window.open('', '_blank');
     try {
-      const r = await act<{ id: string; postUrl: string }>('x-card', { gameId: game.id, marketId: side.id, practice: isPractice });
+      const r = await act<{ id: string; text: string; postUrl: string }>('x-card', { gameId: game.id, marketId: side.id, practice: isPractice });
       try { window.localStorage.setItem(key, r.id); } catch { /* kept for this visit */ }
-      setCard({ id: r.id, pick: sideLabel(side), practice: isPractice, yes: 0, no: 0, tweetId: null });
+      setCard({ id: r.id, pick: sideLabel(side), practice: isPractice, yes: 0, no: 0, tweetId: null, text: r.text });
       if (tab) tab.location.href = r.postUrl; else window.location.assign(r.postUrl);
     } catch (e) { tab?.close(); setErr(e instanceof Error ? e.message : String(e)); }
   };
-  const copy = async () => {
+  const done = (what: 'link' | 'post' | 'image') => { setCopied(what); setTimeout(() => setCopied(''), 1600); };
+  const copy = async (what: 'link' | 'post') => {
     if (!card) return;
-    await navigator.clipboard.writeText(`https://mysesame.app/x/${card.id}`).catch(() => {});
-    setCopied(true); setTimeout(() => setCopied(false), 1600);
+    await navigator.clipboard.writeText(what === 'post' ? card.text : `https://mysesame.app/x/${card.id}`).catch(() => {});
+    done(what);
+  };
+  // The picture itself on the clipboard, ready to paste into a post. Browsers that cannot do that save it instead.
+  const copyImage = async () => {
+    if (!card) return;
+    setErr('');
+    try {
+      const png = fetch(`/x/${card.id}/opengraph-image`).then((r) => r.blob()).then((b) => new Blob([b], { type: 'image/png' }));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      done('image');
+    } catch { await save(); }
+  };
+  const save = async () => {
+    if (!card) return;
+    try {
+      const blob = await (await fetch(`/x/${card.id}/opengraph-image`)).blob();
+      const url = URL.createObjectURL(blob);
+      const el = document.createElement('a');
+      el.href = url; el.download = `sesame-${card.pick.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+      document.body.appendChild(el); el.click(); el.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch { setErr('Could not save the image. Try again.'); }
   };
   const again = () => { try { window.localStorage.removeItem(key); } catch { /* nothing kept */ } setCard(null); };
   const step = !v.x.handle ? 1 : card ? 3 : 2;
@@ -706,18 +728,26 @@ export function XCard({ game }: { game: Game }) {
             {card ? (
               <>
                 <div className="head"><h2>Your card</h2><span className="chip">{card.tweetId && <i />}{card.tweetId ? 'Live on X' : 'Waiting for your post'}</span></div>
-                <MiniCard game={game} pick={card.pick} odds={oddsOf(sides.find((m) => sideLabel(m) === card.pick) ?? side)} practice={card.practice} />
-                <div className="stats">
-                  <div><b>{bets}</b><span>{bets === 1 ? 'bet' : 'bets'}</span></div>
-                  <div><b>{card.practice ? 'Practice' : 'Real'}</b><span>money</span></div>
+                {/* The real picture, the one X shows: tap to open the card, or save it to attach to a post. */}
+                <a className="gd-xp-pic" href={`/x/${card.id}`} target="_blank" rel="noreferrer" aria-label="Open the card">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/x/${card.id}/opengraph-image`} alt={`${card.pick} to win`} />
+                </a>
+                <div className="pair">
+                  <button type="button" onClick={() => void copyImage()}>{copied === 'image' ? 'Copied' : 'Copy image'}</button>
+                  <button type="button" onClick={() => void save()}>Save image</button>
+                </div>
+                <div className="post">
+                  <p>{card.text}</p>
+                  <button type="button" onClick={() => void copy('post')}>{copied === 'post' ? 'Copied' : 'Copy post'}</button>
                 </div>
                 <div className="acts">
                   {card.tweetId
                     ? <a className="go" href={`https://x.com/i/status/${card.tweetId}`} target="_blank" rel="noreferrer"><XGlyph />Open</a>
-                    : <a className="go" href={`https://x.com/intent/post?text=${encodeURIComponent(`${card.pick} to win. ${game.title}.\n\nComment “yes $5” to bet${card.practice ? ' practice money' : ''} with me. @${v.x.relay}\n\nmysesame.app/x/${card.id}`)}`} target="_blank" rel="noreferrer"><XGlyph />Post it</a>}
-                  <button type="button" className="ghost" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy link'}</button>
+                    : <a className="go" href={`https://x.com/intent/post?text=${encodeURIComponent(card.text)}`} target="_blank" rel="noreferrer"><XGlyph />Post on X</a>}
+                  <button type="button" className="ghost" onClick={() => void copy('link')}>{copied === 'link' ? 'Copied' : 'Copy link'}</button>
                 </div>
-                <button type="button" className="quiet" onClick={again}>Make another card</button>
+                <div className="more"><span>{bets} {bets === 1 ? 'bet' : 'bets'} so far</span><button type="button" className="quiet" onClick={again}>Make another card</button></div>
               </>
             ) : !v.x.handle ? (
               <>

@@ -175,7 +175,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         const id = typeof b.id === 'string' ? b.id.toUpperCase() : '';
         const c = /^[2-9A-HJ-NP-Z]{6}$/.test(id) ? await kvGet<Card>(`x:card:${id}`) : null;
         if (!c || c.by !== owner) return ok({ card: null });
-        return ok({ card: { id: c.id, pick: c.pick, practice: !!c.practice, yes: c.yes, no: c.no, tweetId: c.tweetId } });
+        return ok({ card: { id: c.id, pick: c.pick, practice: !!c.practice, yes: c.yes, no: c.no, tweetId: c.tweetId, text: cardPost(c, X.relayHandle) } });
       }
       case 'x-play': {
         // The practice money this person built up by commenting on X, once they have linked that account.
