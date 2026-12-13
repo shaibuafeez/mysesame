@@ -17,7 +17,7 @@ import { isThin, oddsText } from '@/lib/gd/odds';
 import { useGD } from './GD';
 import { kindOf, leadOf, Logo, Photo, photoFor, PlayGlyph, shortName, sideName, sides, Star, sideOdds } from './parts';
 import Ticket, { marketName, type Pick } from './Ticket';
-import { AskAgent } from './Agent';
+import { AskAgent, XCard } from './Agent';
 import { tailFrom } from '@/lib/gd/people';
 import { useLockScroll } from '@/lib/gd/lockScroll';
 import { GameCrowd } from './Crowd';
@@ -346,6 +346,7 @@ export default function MatchScreen({ id, initial }: { id: string; initial?: Eve
             </div>
             <aside className="gd-rail">
               <AskAgent game={v.game} />
+              <XCard game={v.game} />
               {pick && !overVideo && <button type="button" className="gd-tk-scrim" aria-label="Close ticket" onClick={() => setPick(null)} />}
               <div className={`gd-tkwrap${pick && !overVideo ? '' : ' idle'}`}>
                 {pick && !overVideo ? <Ticket pick={pick} g={v.game} tail={tail} over={over} onClose={() => setPick(null)} /> : (

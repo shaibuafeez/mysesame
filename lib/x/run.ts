@@ -9,7 +9,8 @@ import { newCardId, slipLink, type Card, type Slip } from './card';
 import { playOf, savePlay } from './play';
 import { getAgent, logEvent, newId, seal, unseal, updateAgent } from '@/lib/agent/store';
 import { viewOf } from '@/lib/agent/view';
-import { mentions, refresh, reply, type Mention } from './api';
+import { mentions, post, refresh, reply, type Mention } from './api';
+import { cardIdIn } from './card';
 import { xOn } from './config';
 import { kvClaim, kvGet, kvSet } from './kv';
 import { handleMention, type Deps, type Outcome } from './relay';
@@ -71,6 +72,11 @@ const deps = (access: string): Deps => ({
     await kvSet(`x:slip:${slip.id}`, slip);
     return slipLink(slip.id);
   },
+  rootPost: async (conversationId) => {
+    // Looked up once per thread, whatever the answer, so a busy thread costs one read.
+    if (!(await kvClaim(`x:root:${conversationId}`, { at: Date.now() }))) return null;
+    return post(access, conversationId);
+  },
   play: playOf,
   savePlay: async (authorId, w) => { await savePlay(authorId, w); },
   playSlip: async (m, bet, left) => {
@@ -95,7 +101,7 @@ export async function pollOnce(): Promise<{ on: boolean; read: number; outcomes:
   const outcomes: Partial<Record<Outcome, number>> = {};
   const d = deps(access);
   for (const m of list) {
-    if (m.authorId === relay.id) continue;                               // its own replies
+    if (m.authorId === relay.id && !cardIdIn(m.text, m.urls)) continue;  // its own replies, but not a card it posted
     try { const o = await handleMention(m, d); outcomes[o] = (outcomes[o] ?? 0) + 1; }
     catch (e) { console.error('[x] post', m.id, e instanceof Error ? e.message : e); }
   }

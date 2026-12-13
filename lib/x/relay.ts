@@ -52,6 +52,9 @@ export interface Deps {
   /** Saves a slip for this bet and gives back its link, so the reply shows a card made for the person.
    *  Optional, and never in the way: without it, or if it fails, the reply is words only. */
   slip?: (owner: string, order: Order, daily: number) => Promise<string | null>;
+  /** The first post of a thread, looked up once. For a card whose own post was never seen in the
+   *  mentions, such as one posted from the relay account itself. */
+  rootPost?: (conversationId: string) => Promise<Mention | null>;
   /** Practice money, kept against an X account. Without these a practice card takes no bets. */
   play?: (authorId: string) => Promise<PlayWallet | null>;
   savePlay?: (authorId: string, w: PlayWallet) => Promise<void>;
@@ -77,7 +80,13 @@ export async function handleMention(m: Mention, d: Deps): Promise<Outcome> {
     if (c) return 'skipped';
   }
   // A comment under a card: "yes $5" or "no $5". Anything else under a card is just talk.
-  const under = m.conversationId && d.cardOfThread ? await d.cardOfThread(m.conversationId) : null;
+  let under = m.conversationId && d.cardOfThread ? await d.cardOfThread(m.conversationId) : null;
+  if (!under && m.conversationId && m.conversationId !== m.id && d.rootPost && d.card && d.bindCard && parseCardReply(m.text)) {
+    const root = await d.rootPost(m.conversationId).catch(() => null);
+    const id = root ? cardIdIn(root.text, root.urls) : null;
+    const c = id ? await d.card(id) : null;
+    if (root && c && !c.tweetId && (await d.ownerOf(root.authorId)) === c.by) { await d.bindCard(c.id, root.id, m.conversationId); under = { ...c, tweetId: root.id, conversationId: m.conversationId }; }
+  }
   if (under) return under.practice ? practiceReply(m, under, d) : cardReply(m, under, d);
 
   const words = clean(m.text);

@@ -53,3 +53,11 @@ export async function mentions(access: string, relayId: string, sinceId: string 
 
 export const reply = (access: string, toId: string, text: string) =>
   call<{ data: { id: string } }>(access, '/tweets', { method: 'POST', body: JSON.stringify({ text: text.slice(0, 275), reply: { in_reply_to_tweet_id: toId } }) });
+
+/** One post by its id: who wrote it and the links in it. Used to find the card a thread started from. */
+export async function post(access: string, id: string): Promise<Mention | null> {
+  const q = new URLSearchParams({ 'tweet.fields': 'created_at,author_id,conversation_id,entities' });
+  const j = await call<{ data?: { id: string; text: string; author_id: string; created_at: string; conversation_id?: string; entities?: { urls?: { expanded_url?: string; unwound_url?: string }[] } } }>(access, `/tweets/${encodeURIComponent(id)}?${q}`).catch(() => null);
+  const t = j?.data;
+  return t ? { id: t.id, text: t.text, authorId: t.author_id, createdAt: Date.parse(t.created_at), isRepost: false, conversationId: t.conversation_id ?? null, urls: (t.entities?.urls ?? []).map((u) => u.unwound_url ?? u.expanded_url ?? '').filter(Boolean) } : null;
+}

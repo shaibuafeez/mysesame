@@ -26,7 +26,7 @@ import { isAddress, noStore } from '../../_shared';
 import { startAuth, USER_SCOPES } from '@/lib/x/api';
 import { X, xOn } from '@/lib/x/config';
 import { cardPost, newCardId, type Card } from '@/lib/x/card';
-import { kvDel, kvSet } from '@/lib/x/kv';
+import { kvDel, kvGet, kvSet } from '@/lib/x/kv';
 import { playOf } from '@/lib/x/play';
 import { Keypair } from '@solana/web3.js';
 
@@ -151,7 +151,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         if (!xOn()) return say('Bet from X is not switched on yet.', 404);
         if (who.kind === 'link') return say('Link X from the website.', 403);
         const { state, verifier, url } = startAuth(USER_SCOPES);
-        await kvSet(`x:auth:${state}`, { kind: 'user', owner, verifier, at: Date.now() });
+        await kvSet(`x:auth:${state}`, { kind: 'user', owner, verifier, at: Date.now(), ret: typeof b.returnTo === 'string' && /^\/gameday\/[A-Za-z0-9_-]{1,120}$/.test(b.returnTo) ? b.returnTo : undefined });
         return ok({ url });
       }
       // A bet card for X: one game, one side. Returns the words to post; comments under that post
@@ -169,6 +169,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         await kvSet(`x:card:${card.id}`, card);
         const text = cardPost(card, X.relayHandle);
         return ok({ id: card.id, text, postUrl: `https://x.com/intent/post?text=${encodeURIComponent(text)}` });
+      }
+      case 'x-card-get': {
+        // How a card this person made is doing: whether its post was seen, and the bets under it.
+        const id = typeof b.id === 'string' ? b.id.toUpperCase() : '';
+        const c = /^[2-9A-HJ-NP-Z]{6}$/.test(id) ? await kvGet<Card>(`x:card:${id}`) : null;
+        if (!c || c.by !== owner) return ok({ card: null });
+        return ok({ card: { id: c.id, pick: c.pick, practice: !!c.practice, yes: c.yes, no: c.no, tweetId: c.tweetId } });
       }
       case 'x-play': {
         // The practice money this person built up by commenting on X, once they have linked that account.

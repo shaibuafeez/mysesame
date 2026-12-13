@@ -591,6 +591,171 @@ export function AgentToast() {
 
 // ── asking, on a game ───────────────────────────────────────────────────────────────────────────
 
+const XGlyph = ({ size = 16 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M17.5 3h3.1l-6.8 7.8L21.8 21h-6.2l-4.9-6.4L5.1 21H2l7.3-8.3L1.6 3h6.4l4.4 5.8L17.5 3Zm-1.1 16.2h1.7L7.1 4.7H5.3l11.1 14.5Z" /></svg>;
+const Crest = ({ t, size }: { t: Game['left'] | null | undefined; size: number }) => (
+  <span className="gd-xp-crest" style={{ width: size, height: size, fontSize: size * 0.4 }}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {t?.logo && !t.bare ? <img src={t.logo} alt="" /> : (t?.name ?? '?')[0]}
+  </span>
+);
+
+/** The card as X will show it, small: white half with the pick, black half with the odds. */
+function MiniCard({ game, pick, odds, practice, dim }: { game: Game; pick: string; odds: string | null; practice: boolean; dim?: boolean }) {
+  return (
+    <div className={dim ? 'gd-xp-card dim' : 'gd-xp-card'} aria-hidden>
+      <div className="l">
+        <span className="brand">sesame</span>
+        <div className="mid">
+          <span className="crests"><Crest t={game.left} size={28} /><Crest t={game.right} size={28} /></span>
+          <b>{pick}</b>
+          <em>to win?</em>
+        </div>
+        <small>{practice ? 'Practice money. No real money.' : 'Your bet, your own limit.'}</small>
+      </div>
+      <div className="r">
+        <span className="yes"><i />Yes</span>
+        <strong>{odds ?? '...'}</strong>
+        <span className="pill">Comment “yes $5”</span>
+      </div>
+    </div>
+  );
+}
+
+type CardNow = { id: string; pick: string; practice: boolean; yes: number; no: number; tweetId: string | null };
+
+/** Post a bet card on X, from the game page: one row that opens a sheet. The sheet links X, shows the
+ *  card as it will look while the side and the money are chosen, and afterwards shows how the card
+ *  is doing. A practice card needs no agent and no money; a real-money card is offered only once the
+ *  agent is set up, because those bets come from each commenter's own agent. */
+export function XCard({ game }: { game: Game }) {
+  const a = useAgent();
+  const v = a.view;
+  const sides = useMemo(() => game.winner.filter((m) => sideLabel(m) !== 'Draw'), [game.winner]);
+  const [open, setOpen] = useState(false);
+  const [sideId, setSideId] = useState<string | null>(null);
+  const [practice, setPractice] = useState(true);
+  const [card, setCard] = useState<CardNow | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [err, setErr] = useState('');
+  const act = a.act;
+  const key = `sesame.xcard.${game.id}`;
+
+  // Back from linking X: open the sheet where they left off.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has('x')) return;
+    if (u.searchParams.get('x') === 'linked') setOpen(true);
+    u.searchParams.delete('x');
+    window.history.replaceState(null, '', u.pathname + u.search);
+  }, []);
+  // The card they already made for this game, and how it is doing, refreshed while the sheet is open.
+  useEffect(() => {
+    if (!open || !a.address) return;
+    let on = true;
+    const id = card?.id ?? (() => { try { return window.localStorage.getItem(key); } catch { return null; } })();
+    if (!id) return;
+    const load = () => void act<{ card: CardNow | null }>('x-card-get', { id }).then((r) => { if (on && r.card) setCard(r.card); }).catch(() => {});
+    load();
+    const t = setInterval(load, 15_000);
+    return () => { on = false; clearInterval(t); };
+  }, [open, a.address, act, key, card?.id]);
+
+  if (!a.address || !v?.x || game.active === false || !sides.length) return null;
+  const side = sides.find((m) => m.id === sideId) ?? [...sides].sort((x, y) => (y.price.buyYes ?? 0) - (x.price.buyYes ?? 0))[0];
+  const oddsOf = (m: typeof side) => (m.price.buyYes != null && m.price.buyYes > 0 && m.price.buyYes < 1 ? oddsWord(m.price.buyYes) : null);
+  const real = isSet(v);
+  const isPractice = practice || !real;
+
+  const link = async () => {
+    setErr('');
+    try { const { url } = await act<{ url: string }>('x-connect', { returnTo: `/gameday/${game.id}` }); window.location.assign(url); }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+  };
+  // The tab is opened at the tap, so the browser does not block it, then pointed at X with the post ready.
+  const post = async () => {
+    setErr('');
+    const tab = window.open('', '_blank');
+    try {
+      const r = await act<{ id: string; postUrl: string }>('x-card', { gameId: game.id, marketId: side.id, practice: isPractice });
+      try { window.localStorage.setItem(key, r.id); } catch { /* kept for this visit */ }
+      setCard({ id: r.id, pick: sideLabel(side), practice: isPractice, yes: 0, no: 0, tweetId: null });
+      if (tab) tab.location.href = r.postUrl; else window.location.assign(r.postUrl);
+    } catch (e) { tab?.close(); setErr(e instanceof Error ? e.message : String(e)); }
+  };
+  const copy = async () => {
+    if (!card) return;
+    await navigator.clipboard.writeText(`https://mysesame.app/x/${card.id}`).catch(() => {});
+    setCopied(true); setTimeout(() => setCopied(false), 1600);
+  };
+  const again = () => { try { window.localStorage.removeItem(key); } catch { /* nothing kept */ } setCard(null); };
+  const step = !v.x.handle ? 1 : card ? 3 : 2;
+  const bets = card ? card.yes + card.no : 0;
+
+  return (
+    <>
+      <button type="button" className="gd-xp-row" onClick={() => setOpen(true)}>
+        <span className="thumb"><span className="w" /><span className="k"><b>{oddsOf(side) ?? ''}</b></span></span>
+        <span className="t"><b>Post on <XGlyph size={14} /></b><small>Friends bet under your post</small></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+      </button>
+      {open && (
+        <Sheet label="Post a card on X" onClose={() => setOpen(false)}>
+          <div className="gd-xp">
+            <div className="steps" role="img" aria-label={`Step ${step} of 3`}>{[1, 2, 3].map((n) => <i key={n} className={n <= step ? 'on' : ''} />)}</div>
+            {card ? (
+              <>
+                <div className="head"><h2>Your card</h2><span className="chip">{card.tweetId && <i />}{card.tweetId ? 'Live on X' : 'Waiting for your post'}</span></div>
+                <MiniCard game={game} pick={card.pick} odds={oddsOf(sides.find((m) => sideLabel(m) === card.pick) ?? side)} practice={card.practice} />
+                <div className="stats">
+                  <div><b>{bets}</b><span>{bets === 1 ? 'bet' : 'bets'}</span></div>
+                  <div><b>{card.practice ? 'Practice' : 'Real'}</b><span>money</span></div>
+                </div>
+                <div className="acts">
+                  {card.tweetId
+                    ? <a className="go" href={`https://x.com/i/status/${card.tweetId}`} target="_blank" rel="noreferrer"><XGlyph />Open</a>
+                    : <a className="go" href={`https://x.com/intent/post?text=${encodeURIComponent(`${card.pick} to win. ${game.title}.\n\nComment “yes $5” to bet${card.practice ? ' practice money' : ''} with me. @${v.x.relay}\n\nmysesame.app/x/${card.id}`)}`} target="_blank" rel="noreferrer"><XGlyph />Post it</a>}
+                  <button type="button" className="ghost" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy link'}</button>
+                </div>
+                <button type="button" className="quiet" onClick={again}>Make another card</button>
+              </>
+            ) : !v.x.handle ? (
+              <>
+                <h2>Post a card on X</h2>
+                <MiniCard game={game} pick={sideLabel(side)} odds={oddsOf(side)} practice dim />
+                <button type="button" className="go" onClick={() => void link()}><XGlyph />Link X</button>
+                <p className="note">Sesame never posts for you.</p>
+              </>
+            ) : (
+              <>
+                <div className="head"><h2>Post a card on X</h2><span className="chip"><XGlyph size={12} />@{v.x.handle}</span></div>
+                <MiniCard game={game} pick={sideLabel(side)} odds={oddsOf(side)} practice={isPractice} />
+                <div className="sides">
+                  {sides.map((m) => (
+                    <button key={m.id} type="button" aria-pressed={m.id === side.id} onClick={() => setSideId(m.id)}>
+                      <Crest t={m.team} size={36} />
+                      <span><small>{sideLabel(m)}</small><b>{oddsOf(m) ?? 'Few offers'}</b></span>
+                    </button>
+                  ))}
+                </div>
+                {real && (
+                  <div className="seg" role="group" aria-label="Money">
+                    <button type="button" aria-pressed={isPractice} onClick={() => setPractice(true)}>Practice money</button>
+                    <button type="button" aria-pressed={!isPractice} onClick={() => setPractice(false)}>Real money</button>
+                  </div>
+                )}
+                <p className="note">{isPractice ? '$100 of practice money each. Anyone can join.' : 'Each bet comes from that person’s own limit.'}</p>
+                <button type="button" className="go" onClick={() => void post()}><XGlyph />Post on X</button>
+              </>
+            )}
+            {err && <p className="err" role="alert">{err}</p>}
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 export function AskAgent({ game }: { game: Game }) {
   const a = useAgent();
   const [open, setOpen] = useState(false);
@@ -623,15 +788,6 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
     finally { setBusy(false); }
   };
 
-  // A bet card for X. The tab is opened at the tap, so the browser does not block it, then pointed
-  // at X with the post ready to send.
-  const [practice, setPractice] = useState(true);
-  const postCard = async (marketId: string) => {
-    const tab = window.open('', '_blank');
-    try { const r = await a.act<{ postUrl: string }>('x-card', { gameId: game.id, marketId, practice }); if (tab) tab.location.href = r.postUrl; else window.location.assign(r.postUrl); }
-    catch (e) { tab?.close(); setChat((c) => [...c, { me: false, text: e instanceof Error ? e.message : String(e) }]); }
-  };
-
   return (
     <Sheet label="Ask your agent" onClose={onClose}>
       <div className="gd-ag-ask">
@@ -647,15 +803,6 @@ export function AskSheet({ game, onClose }: { game: Game; onClose: () => void })
             <button type="button" className="gd-ag-small" onClick={() => void a.act('cancel', { orderId: o.id })}>Cancel</button>
           </div>
         ))}
-        {v.x?.handle && (
-          <div className="gd-ag-xcard">
-            <span>Post a card on X</span>
-            <button type="button" className="gd-ag-small" aria-pressed={practice} onClick={() => setPractice((p) => !p)}>{practice ? 'Practice money' : 'Real money'}</button>
-            {game.winner.filter((m) => sideLabel(m) !== 'Draw').map((m) => (
-              <button key={m.id} type="button" className="gd-ag-small" onClick={() => void postCard(m.id)}>{sideLabel(m)}</button>
-            ))}
-          </div>
-        )}
         <form className="gd-ag-input" onSubmit={(e) => { e.preventDefault(); void send(); }}>
           <label htmlFor="ask-agent" className="gd-sr">Message your agent</label>
           <input id="ask-agent" value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask your agent" autoComplete="off" />

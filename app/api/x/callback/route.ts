@@ -12,8 +12,10 @@ import type { Relay } from '@/lib/x/run';
 
 export const dynamic = 'force-dynamic';
 
-interface Attempt { kind: 'user' | 'relay'; owner?: string; verifier: string; at: number }
-const back = (q: string) => NextResponse.redirect(`${SITE}/gameday/agent/connect?x=${q}`);
+interface Attempt { kind: 'user' | 'relay'; owner?: string; verifier: string; at: number; ret?: string }
+// Back to where the person started: a game page when they linked from one, the agent page otherwise.
+const RET = /^\/gameday\/[A-Za-z0-9_-]{1,120}$/;
+const back = (q: string, ret?: string) => NextResponse.redirect(`${SITE}${ret && RET.test(ret) ? ret : '/gameday/agent/connect'}?x=${q}`);
 const text = (s: string, status = 200) => new NextResponse(s, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 
 export async function GET(req: Request) {
@@ -24,7 +26,7 @@ export async function GET(req: Request) {
   const a = await kvGet<Attempt>(key);
   await kvDel(key);                                                     // one use only
   if (!a || Date.now() - a.at > 10 * 60_000) return back('expired');
-  if (!code) return a.kind === 'relay' ? text('X sign-in was cancelled.', 400) : back('cancelled');
+  if (!code) return a.kind === 'relay' ? text('X sign-in was cancelled.', 400) : back('cancelled', a.ret);
 
   try {
     const t = await exchangeCode(code, a.verifier);
@@ -46,9 +48,9 @@ export async function GET(req: Request) {
     if (mine.x && mine.x.id !== who.id) await kvDel(`x:user:${mine.x.id}`);
     await kvSet(`x:user:${who.id}`, { owner, handle: who.username });
     await updateAgent(owner, (r) => { r.x = { id: who.id, handle: who.username, at: Date.now() }; logEvent(r, 'app', `X linked: @${who.username}`); });
-    return back('linked');
+    return back('linked', a.ret);
   } catch (e) {
     console.error('[x] callback', e instanceof Error ? e.message : e);
-    return a.kind === 'relay' ? text('X sign-in failed. Check the client id, the callback address and the scopes.', 502) : back('failed');
+    return a.kind === 'relay' ? text('X sign-in failed. Check the client id, the callback address and the scopes.', 502) : back('failed', a.ret);
   }
 }

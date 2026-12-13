@@ -195,6 +195,18 @@ describe('a bet card on X', () => {
     expect(wallets.stranger.cash).toBe(75);
     expect(said[2]).toContain('$75 of practice money left');
   });
+  it('finds the card from the thread\'s first post when that post was never seen', async () => {
+    const { d, placed, said, store } = cards();
+    let looked = 0;
+    d.rootPost = async (conv) => { looked++; return conv === '700' ? { id: '700', text: 'Bucknell to win https://t.co/x', authorId: 'u1', createdAt: NOW, isRepost: false, urls: ['https://mysesame.app/x/AAAAAA'] } : null; };
+    expect(await handleMention(under('701', 'yes $5', '700'), d)).toBe('placed');
+    expect(store.AAAAAA.tweetId).toBe('700');
+    expect(await handleMention(under('702', 'no $5', '700'), d)).toBe('placed');
+    expect(looked).toBe(1);
+    expect(placed).toHaveLength(2);
+    expect(said.every((t) => t.startsWith('Set.'))).toBe(true);
+    expect(await handleMention(under('703', 'nice one', '999'), d)).not.toBe('placed');
+  });
   it('lets talk under a card stay talk', async () => {
     const { d, placed, said } = cards();
     await handleMention(up('500', 'AAAAAA'), d);
