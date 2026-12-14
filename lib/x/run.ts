@@ -9,9 +9,9 @@ import { newCardId, slipLink, type Card, type Slip } from './card';
 import { playOf, savePlay } from './play';
 import { getAgent, logEvent, newId, seal, unseal, updateAgent } from '@/lib/agent/store';
 import { viewOf } from '@/lib/agent/view';
-import { mentions, post, refresh, reply, type Mention } from './api';
+import { mentions, post, refresh, reply, upload, XError, type Mention } from './api';
 import { cardIdIn } from './card';
-import { xOn } from './config';
+import { SITE, xOn } from './config';
 import { kvClaim, kvGet, kvSet } from './kv';
 import { handleMention, type Deps, type Outcome } from './relay';
 
@@ -22,10 +22,10 @@ const open = async (sealed: string) => Buffer.from(await unseal(sealed)).toStrin
 /** An access token for the relay account. X gives a new refresh token each time one is used and
  *  the old one stops working, so the access token is kept and reused until it is nearly over, and
  *  the new refresh token is saved before anything else happens. */
-async function relayAccess(): Promise<{ relay: Relay; access: string } | null> {
+async function relayAccess(fresh = false): Promise<{ relay: Relay; access: string } | null> {
   const relay = await kvGet<Relay>('x:relay');
   if (!relay) return null;
-  if (relay.access && relay.accessUntil && relay.accessUntil - Date.now() > 5 * 60_000) return { relay, access: await open(relay.access) };
+  if (!fresh && relay.access && relay.accessUntil && relay.accessUntil - Date.now() > 5 * 60_000) return { relay, access: await open(relay.access) };
   const t = await refresh(await open(relay.refresh));
   if (t.refresh_token) relay.refresh = await seal(Buffer.from(t.refresh_token, 'utf8'));
   relay.access = await seal(Buffer.from(t.access_token, 'utf8'));
@@ -54,7 +54,22 @@ const deps = (access: string): Deps => ({
     });
     void tickAgent(owner, true).catch(() => {});
   },
-  reply: async (id, text) => { await reply(access, id, text); },
+  // A reply that ends in a slip link goes out with the slip's picture attached, the person's own
+  // card, and without the link. If the picture cannot be made or X will not take it, the words and
+  // the link go out as before, so a reply is never lost to a picture.
+  reply: async (id, text) => {
+    const m = /\n\nmysesame\.app\/x\/s\/([A-Za-z0-9]{6})$/.exec(text);
+    if (m) {
+      try {
+        const r = await fetch(`${SITE}/x/s/${m[1]}/opengraph-image`, { signal: AbortSignal.timeout(15_000) });
+        if (!r.ok) throw new Error(`the picture answered ${r.status}`);
+        const mediaId = await upload(access, Buffer.from(await r.arrayBuffer()));
+        await reply(access, id, text.slice(0, m.index), mediaId);
+        return;
+      } catch (e) { console.error('[x] reply picture failed, sending the link instead:', e instanceof Error ? e.message : e); }
+    }
+    await reply(access, id, text);
+  },
   card: (id) => kvGet<Card>(`x:card:${id}`),
   bindCard: async (id, tweetId, conversationId) => {
     const c = await kvGet<Card>(`x:card:${id}`);
@@ -73,14 +88,18 @@ const deps = (access: string): Deps => ({
     return slipLink(slip.id);
   },
   rootPost: async (conversationId) => {
-    // Looked up once per thread, whatever the answer, so a busy thread costs one read.
-    if (!(await kvClaim(`x:root:${conversationId}`, { at: Date.now() }))) return null;
-    return post(access, conversationId);
+    // Looked up at most once every five minutes per thread, so a busy thread costs one read and a
+    // lookup that failed gets another go.
+    if (!(await kvClaim(`x:root:${conversationId}:${Math.floor(Date.now() / 300_000)}`, { at: Date.now() }))) return null;
+    const root = await post(access, conversationId);
+    console.log(`[x] thread ${conversationId}: ${root ? `first post by ${root.authorId}, card ${cardIdIn(root.text, root.urls) ?? 'link not found'}, ${root.urls?.length ?? 0} link(s), text "${root.text.slice(0, 90).replace(/\s+/g, ' ')}"` : 'first post could not be read'}`);
+    return root;
   },
+  lastCard: async (owner) => { const l = await kvGet<{ id: string }>(`x:lastcard:${owner}`); return l ? kvGet<Card>(`x:card:${l.id}`) : null; },
   play: playOf,
   savePlay: async (authorId, w) => { await savePlay(authorId, w); },
   playSlip: async (m, bet, left) => {
-    const slip: Slip = { id: newCardId(), handle: m.handle ?? null, gameId: bet.gameId, gameTitle: bet.gameTitle, pick: bet.pick, amount: bet.amount, odds: oddsWord(bet.price), behind: false, daily: 0, createdAt: Date.now(), practice: true, left };
+    const slip: Slip = { id: newCardId(), handle: m.handle ?? null, gameId: bet.gameId, gameTitle: bet.gameTitle, pick: bet.pick, amount: bet.amount, odds: oddsWord(bet.price), behind: false, daily: 0, createdAt: Date.now(), practice: true, left, avatar: m.avatar?.replace(/_normal(\.\w+)$/, '_200x200$1') ?? null };
     await kvSet(`x:slip:${slip.id}`, slip);
     return slipLink(slip.id);
   },
@@ -96,8 +115,18 @@ export async function pollOnce(): Promise<{ on: boolean; read: number; outcomes:
   await kvSet('x:lock', { at: Date.now() });
   const got = await relayAccess();
   if (!got) return { on: false, read: 0, outcomes: {} };
-  const { relay, access } = got;
-  const list: Mention[] = await mentions(access, relay.id, relay.sinceId);
+  // X can cancel a token early (for one, when the same account signs in to the app again). A refusal
+  // gets one fresh token and one more try; if that fails too, the relay account has to sign in again.
+  let { relay, access } = got;
+  let list: Mention[];
+  try { list = await mentions(access, relay.id, relay.sinceId); }
+  catch (e) {
+    if (!(e instanceof XError) || e.status !== 401) throw e;
+    const again = await relayAccess(true).catch(() => null);
+    if (!again) { console.error('[x] the relay account must sign in again: X refused its token and would not renew it'); return { on: false, read: 0, outcomes: {} }; }
+    ({ relay, access } = again);
+    list = await mentions(access, relay.id, relay.sinceId);
+  }
   const outcomes: Partial<Record<Outcome, number>> = {};
   const d = deps(access);
   for (const m of list) {

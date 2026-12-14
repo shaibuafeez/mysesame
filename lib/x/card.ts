@@ -34,6 +34,8 @@ export interface Slip {
   createdAt: number;
   /** A practice bet, and the practice money left after it. */
   practice?: boolean; left?: number;
+  /** Their X profile photo, to put on the card. */
+  avatar?: string | null;
 }
 export const slipLink = (id: string) => `mysesame.app/x/s/${id}`;
 
@@ -50,10 +52,12 @@ const strip = (t: string) => t.replace(/https?:\/\/\S+/g, ' ').replace(/(^|\s)@\
 
 /** "yes" or "no", with at most one amount. A question, a "not", or a full sentence is talk, not a bet. */
 export function parseCardReply(raw: string): { side: 'yes' | 'no'; amount: number | null } | null {
-  const s = strip(raw).toLowerCase().replace(/['’]/g, '');
+  // Quote marks go: people copy “yes $5” from the post with its quotes on.
+  const s = strip(raw).toLowerCase().replace(/['’‘"“”`]/g, '').trim();
   if (!s || s.length > 40 || /[?]|\b(not|dont|never|cancel|wont|no way)\b/.test(s)) return null;
-  const m = /\$\s*(\d{1,5}(?:\.\d{1,2})?)|(\d{1,5}(?:\.\d{1,2})?)\s*(?:usdc|usd|dollars?|bucks)\b/.exec(s);
-  const amount = m ? Number(m[1] ?? m[2]) : null;
+  // "$5", "5$", "5 usd", or a bare "5" next to the yes or no.
+  const m = /\$\s*(\d{1,5}(?:\.\d{1,2})?)|(\d{1,5}(?:\.\d{1,2})?)\s*(?:\$|usdc\b|usd\b|dollars?\b|bucks\b)|\b(\d{1,4})\b/.exec(s);
+  const amount = m ? Number(m[1] ?? m[2] ?? m[3]) : null;
   if (amount != null && !(amount > 0)) return null;
   const words = (m ? s.replace(m[0], ' ') : s).replace(/[!.,]+/g, ' ').replace(/\b(for|on|it|too|now|please)\b/g, ' ').replace(/\s+/g, ' ').trim();
   return YES.has(words) ? { side: 'yes', amount } : NO.has(words) ? { side: 'no', amount } : null;
@@ -61,13 +65,16 @@ export function parseCardReply(raw: string): { side: 'yes' | 'no'; amount: numbe
 
 /** The words a card's maker posts. Written the way a fan would say it, so it can go out as it is.
  *  The link shows the card, and the @name is how Sesame sees the comments under the post. */
-export function cardPost(c: Pick<Card, 'id' | 'pick' | 'gameTitle' | 'other' | 'practice'>, relay: string): string {
+/** `withPicture`: the words to go with the card's picture attached. No link, because the picture
+ *  already shows the card, and no @name when the poster is the relay account itself. */
+export function cardPost(c: Pick<Card, 'id' | 'pick' | 'gameTitle' | 'other' | 'practice'>, relay: string, withPicture?: { own: boolean }): string {
   const rival = c.other ?? c.gameTitle.split(/\s+vs\.?\s+/i).find((t) => t.trim() && t.trim() !== c.pick)?.trim() ?? null;
   const open = rival ? `I'm backing ${c.pick} against ${rival}. Who's in?` : `I'm backing ${c.pick}. Who's in?`;
   const against = c.other ? ' Think I\'m wrong? Comment “no $5”.' : '';
   const how = c.practice
     ? `Comment “yes $5” and you're in with practice money.${against} No sign up, no real money.`
     : `Comment “yes $5” to bet with me from your own Sesame limit.${against}`;
+  if (withPicture) return `${open}\n\n${how}${withPicture.own ? '' : ` @${relay}`}`;
   return `${open}\n\n${how}\n\n@${relay} mysesame.app/x/${c.id}`;
 }
 

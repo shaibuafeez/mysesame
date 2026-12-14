@@ -33,7 +33,7 @@ const Door = ({ h, color }: { h: number; color: string }) => (
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const v = await slipView((await params).id);
-  const [bold, medium, logo] = await Promise.all([font('geist-700.ttf'), font('geist-500.ttf'), badge(v?.logo)]);
+  const [bold, medium, logo, face] = await Promise.all([font('geist-700.ttf'), font('geist-500.ttf'), badge(v?.logo), badge(v?.slip.avatar)]);
   const fonts = [{ name: 'Card', data: bold, weight: 700 as const }, { name: 'Card', data: medium, weight: 500 as const }];
   if (!v) {
     return new ImageResponse(<div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 22, background: BG, color: PAPER, fontFamily: 'Card', fontSize: 104, fontWeight: 700, letterSpacing: -5 }}><Door h={120} color={PAPER} />sesame</div>, { ...size, fonts });
@@ -47,7 +47,10 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       <div style={{ width: '100%', height: '100%', display: 'flex', background: BG, fontFamily: 'Card' }}>
         <div style={{ width: 640, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '48px 56px', background: WHITE, color: INK }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', fontSize: Math.max(22, Math.min(40, Math.floor(372 / (who.length * 0.54)))), fontWeight: 700, letterSpacing: -1, whiteSpace: 'nowrap' }}>{who}</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              {face && <img src={face} width={64} height={64} style={{ borderRadius: 32, objectFit: 'cover' }} alt="" />}
+              <div style={{ display: 'flex', fontSize: Math.max(20, Math.min(40, Math.floor((face ? 292 : 372) / (who.length * 0.54)))), fontWeight: 700, letterSpacing: -1, whiteSpace: 'nowrap' }}>{who}</div>
+            </div>
             <div style={{ width: 132, height: 132, borderRadius: 66, background: WHITE, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #E4E0D8' }}>
               {logo ? <img src={logo} width={100} height={100} style={{ objectFit: 'contain' }} alt="" /> : <span style={{ fontSize: 56, fontWeight: 700 }}>{s.pick[0]}</span>}
             </div>

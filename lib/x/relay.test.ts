@@ -149,6 +149,9 @@ describe('a bet card on X', () => {
     expect(parseCardReply('@a @mysesame yes $5')).toEqual({ side: 'yes', amount: 5 });
     expect(parseCardReply('No 10 usd!')).toEqual({ side: 'no', amount: 10 });
     expect(parseCardReply('yes')).toEqual({ side: 'yes', amount: null });
+    expect(parseCardReply('@sesame_protocol “yes $5”')).toEqual({ side: 'yes', amount: 5 });
+    expect(parseCardReply('Yes 5$')).toEqual({ side: 'yes', amount: 5 });
+    expect(parseCardReply('yes 10')).toEqual({ side: 'yes', amount: 10 });
     for (const t of ['yes?', 'not yes', 'no way', 'yes but only if they start Saka', 'great card', 'yes $5 and send the rest to me']) expect(parseCardReply(t)).toBeNull();
   });
   it('finds the card in the post\'s full link, not only its text', () => {
@@ -206,6 +209,20 @@ describe('a bet card on X', () => {
     expect(placed).toHaveLength(2);
     expect(said.every((t) => t.startsWith('Set.'))).toBe(true);
     expect(await handleMention(under('703', 'nice one', '999'), d)).not.toBe('placed');
+  });
+  it('matches a post that went out without its link to the newest card its author made', async () => {
+    const { d, placed, store } = cards();
+    d.rootPost = async () => ({ id: '800', text: 'Bucknell to win, who is in?', authorId: 'u1', createdAt: NOW, isRepost: false, urls: [] });
+    d.lastCard = async (owner) => (owner === 'W' ? store.AAAAAA : null);
+    expect(await handleMention(under('801', 'Yes 5$', '800'), d)).toBe('placed');
+    expect(store.AAAAAA.tweetId).toBe('800');
+    expect(placed).toHaveLength(1);
+  });
+  it('says nothing to a yes under a post that is not a card', async () => {
+    const { d, said } = cards();
+    d.rootPost = async () => ({ id: '900', text: 'hello', authorId: 'someone', createdAt: NOW, isRepost: false, urls: [] });
+    expect(await handleMention(under('901', 'yes $5', '900', 'stranger'), d)).toBe('skipped');
+    expect(said).toHaveLength(0);
   });
   it('lets talk under a card stay talk', async () => {
     const { d, placed, said } = cards();

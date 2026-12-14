@@ -99,22 +99,31 @@ export function TabBar() {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
+  // The Live button's badge: how many of the games you hold are being played right now.
+  const { book } = useGD();
+  const held = new Set((book?.positions ?? []).filter((p) => p.eventId && !p.claimed && p.contracts > 0 && !p.marketResult).map((p) => p.eventId!));
+  const liveN = (book?.games ?? []).filter((g) => g.live && held.has(g.id)).length;
+  const onLive = path === '/gameday/live' || path.startsWith('/gameday/room');
+  // The app film's bar: a glass capsule where only the current place shows its name, and Live on its own.
   return (
-    <nav className={`gd-tabs${compact ? ' compact' : ''}`} aria-label="Sesame">
-      <Link href="/gameday#top" aria-label="Today" aria-current={board && (hash === '' || hash === '#top') ? 'page' : undefined} onClick={() => setHash('#top')}>
-        <svg {...I}><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></svg><span className="lb">{first}</span>
+    <nav className={`gd-tabs nb-tabs${compact ? ' compact' : ''}`} aria-label="Sesame">
+      <div className="cap">
+        <Link href="/gameday#top" aria-label={first} aria-current={board && (hash === '' || hash === '#top') ? 'page' : undefined} onClick={() => setHash('#top')}>
+          <svg {...I}><rect x="3.5" y="3.5" width="7" height="7" rx="2" /><rect x="13.5" y="3.5" width="7" height="7" rx="2" /><rect x="3.5" y="13.5" width="7" height="7" rx="2" /><rect x="13.5" y="13.5" width="7" height="7" rx="2" /></svg><span className="lb">{first}</span>
+        </Link>
+        <Link href="/gameday/book" aria-label="My bets" aria-current={path === '/gameday/book' ? 'page' : undefined}>
+          <svg {...I}><path d="M5 4.5h11a3 3 0 013 3v12H8a3 3 0 01-3-3z" /><path d="M5 16.5a3 3 0 013-3h11M9 8.5h6" /></svg><span className="lb">My bets</span>
+        </Link>
+        <Link href={peopleHref} aria-label="Feed" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>
+          <svg {...I}><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0" /><path d="M16 5.2a3.5 3.5 0 010 6.6M18 14.2a6.5 6.5 0 013.5 5.8" /></svg><span className="lb">Feed</span>
+        </Link>
+        <Link href="/gameday/agent" aria-label="Agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}><AgentI /><span className="lb">Agent</span></Link>
+        <Link href="/gameday/trade" aria-label="Trade" aria-current={path.startsWith('/gameday/trade') ? 'page' : undefined}><TradeI /><span className="lb">Trade</span></Link>
+      </div>
+      <Link href="/gameday/live" className="rb" aria-label={liveN ? `Live, ${liveN} of your games on now` : 'Live'} aria-current={onLive ? 'page' : undefined}>
+        <svg {...I}><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14" /></svg>
+        {liveN > 0 && <i>{liveN}</i>}
       </Link>
-      <Link href="/gameday/live" aria-label="Live" aria-current={path === '/gameday/live' || path.startsWith('/gameday/room') ? 'page' : undefined}>
-        <svg {...I}><circle cx="12" cy="12" r="2.5" /><path d="M7.8 7.8a6 6 0 000 8.4M16.2 7.8a6 6 0 010 8.4M5 5a10 10 0 000 14M19 5a10 10 0 010 14" /></svg><span className="lb">Live</span>
-      </Link>
-      <Link href="/gameday/book" aria-label="My bets" aria-current={path === '/gameday/book' ? 'page' : undefined}>
-        <svg {...I}><path d="M5 4.5h11a3 3 0 013 3v12H8a3 3 0 01-3-3z" /><path d="M5 16.5a3 3 0 013-3h11M9 8.5h6" /></svg><span className="lb">My bets</span>
-      </Link>
-      <Link href={peopleHref} aria-label="Feed" aria-current={path === '/gameday/people' || path === '/gameday/leaders' ? 'page' : undefined}>
-        <svg {...I}><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0113 0" /><path d="M16 5.2a3.5 3.5 0 010 6.6M18 14.2a6.5 6.5 0 013.5 5.8" /></svg><span className="lb">Feed</span>
-      </Link>
-      <Link href="/gameday/agent" aria-label="Agent" aria-current={path.startsWith('/gameday/agent') ? 'page' : undefined}><AgentI /><span className="lb">Agent</span></Link>
-      <Link href="/gameday/trade" aria-label="Trade" aria-current={path.startsWith('/gameday/trade') ? 'page' : undefined}><TradeI /><span className="lb">Trade</span></Link>
     </nav>
   );
 }

@@ -271,9 +271,15 @@ function RealTicket({ pick, g, onClose, tail, onPlaced, over = false }: TicketPr
           {isBuy && (
             <>
               <div className="gd-amt">
+                <button type="button" className="nb-step" aria-label="Five dollars less" disabled={(phase !== 'edit' && phase !== 'quoted') || amount <= 5} onClick={() => { setAmt(String(Math.max(5, Math.round(amount) - 5))); if (q) { setQ(null); setNotice(null); setPhase('edit'); } }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M5 12h14" /></svg>
+                </button>
                 <span>$</span>
-                <input aria-label="Amount in US dollars" inputMode="decimal" value={amt} disabled={phase !== 'edit' && phase !== 'quoted'}
+                <input aria-label="Amount in US dollars" inputMode="decimal" value={amt} disabled={phase !== 'edit' && phase !== 'quoted'} style={{ ['--w' as string]: `${Math.max(1, amt.length)}ch` }}
                   onChange={(e) => { setAmt(e.target.value.replace(/[^\d.]/g, '')); if (q) { setQ(null); setNotice(null); setPhase('edit'); } }} />
+                <button type="button" className="nb-step" aria-label="Five dollars more" disabled={phase !== 'edit' && phase !== 'quoted'} onClick={() => { add(5); if (q) { setQ(null); setNotice(null); setPhase('edit'); } }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>
+                </button>
               </div>
               <div className="gd-adds" aria-label="Add to amount">
                 {[5, 10, 25].map((n) => <button key={n} type="button" className="gd-pill glass sm" disabled={phase !== 'edit' && phase !== 'quoted'} onClick={() => { add(n); if (q) { setQ(null); setNotice(null); setPhase('edit'); } }}>+${n}</button>)}

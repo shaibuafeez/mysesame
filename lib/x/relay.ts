@@ -55,6 +55,9 @@ export interface Deps {
   /** The first post of a thread, looked up once. For a card whose own post was never seen in the
    *  mentions, such as one posted from the relay account itself. */
   rootPost?: (conversationId: string) => Promise<Mention | null>;
+  /** The newest card this person made. For a post that went out without the card's link, such as
+   *  one where the picture was attached and the link removed. */
+  lastCard?: (owner: string) => Promise<Card | null>;
   /** Practice money, kept against an X account. Without these a practice card takes no bets. */
   play?: (authorId: string) => Promise<PlayWallet | null>;
   savePlay?: (authorId: string, w: PlayWallet) => Promise<void>;
@@ -84,10 +87,15 @@ export async function handleMention(m: Mention, d: Deps): Promise<Outcome> {
   if (!under && m.conversationId && m.conversationId !== m.id && d.rootPost && d.card && d.bindCard && parseCardReply(m.text)) {
     const root = await d.rootPost(m.conversationId).catch(() => null);
     const id = root ? cardIdIn(root.text, root.urls) : null;
-    const c = id ? await d.card(id) : null;
-    if (root && c && !c.tweetId && (await d.ownerOf(root.authorId)) === c.by) { await d.bindCard(c.id, root.id, m.conversationId); under = { ...c, tweetId: root.id, conversationId: m.conversationId }; }
+    const maker = root ? await d.ownerOf(root.authorId) : null;
+    // No link in the post: take the newest card its author made, if that one is not on X yet.
+    const last = !id && maker && d.lastCard ? await d.lastCard(maker).catch(() => null) : null;
+    const c = id ? await d.card(id) : last && d.now() - last.createdAt < 48 * 3_600_000 ? last : null;
+    if (root && c && !c.tweetId && maker === c.by) { await d.bindCard(c.id, root.id, m.conversationId); under = { ...c, tweetId: root.id, conversationId: m.conversationId }; }
   }
   if (under) return under.practice ? practiceReply(m, under, d) : cardReply(m, under, d);
+  // A yes or no under some other post is not a bet request, and the person is owed no instruction.
+  if (m.conversationId && m.conversationId !== m.id && parseCardReply(m.text)) return 'skipped';
 
   const words = clean(m.text);
   if (!words) return 'skipped';

@@ -167,15 +167,18 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         const rest = game.winner.filter((m) => m.id !== side.id);
         const card: Card = { id: newCardId(), gameId: game.id, gameTitle: game.title, pick: sideLabel(side), other: rest.length === 1 ? sideLabel(rest[0]) : null, by: owner, createdAt: Date.now(), practice: b.practice === true, tweetId: null, conversationId: null, yes: 0, no: 0 };
         await kvSet(`x:card:${card.id}`, card);
+        await kvSet(`x:lastcard:${owner}`, { id: card.id });
         const text = cardPost(card, X.relayHandle);
-        return ok({ id: card.id, text, postUrl: `https://x.com/intent/post?text=${encodeURIComponent(text)}` });
+        return ok({ id: card.id, text, caption: cardPost(card, X.relayHandle, { own: cur.x.handle?.toLowerCase() === X.relayHandle.toLowerCase() }), postUrl: `https://x.com/intent/post?text=${encodeURIComponent(text)}` });
       }
       case 'x-card-get': {
         // How a card this person made is doing: whether its post was seen, and the bets under it.
         const id = typeof b.id === 'string' ? b.id.toUpperCase() : '';
         const c = /^[2-9A-HJ-NP-Z]{6}$/.test(id) ? await kvGet<Card>(`x:card:${id}`) : null;
         if (!c || c.by !== owner) return ok({ card: null });
-        return ok({ card: { id: c.id, pick: c.pick, practice: !!c.practice, yes: c.yes, no: c.no, tweetId: c.tweetId, text: cardPost(c, X.relayHandle) } });
+        // A card made before the newest one was tracked: looking at it is enough to track it.
+        if (!c.tweetId && !(await kvGet<{ id: string }>(`x:lastcard:${owner}`))) await kvSet(`x:lastcard:${owner}`, { id: c.id });
+        return ok({ card: { id: c.id, pick: c.pick, practice: !!c.practice, yes: c.yes, no: c.no, tweetId: c.tweetId, text: cardPost(c, X.relayHandle), caption: cardPost(c, X.relayHandle, { own: (await getAgent(owner)).x?.handle?.toLowerCase() === X.relayHandle.toLowerCase() }) } });
       }
       case 'x-play': {
         // The practice money this person built up by commenting on X, once they have linked that account.

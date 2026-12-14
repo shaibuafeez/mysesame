@@ -66,7 +66,7 @@ export function makePicker() {
   };
 }
 
-export function Photo({ g, p, pos }: { g: Game; p: Pic; pos?: string }) {
+export function Photo({ g, p, pos, eager }: { g: Game; p: Pic; pos?: string; eager?: boolean }) {
   // An esports match with no frame to show: a dark stage with the game's own mark, not a colour split.
   if (!p && g.sport === 'Esports') {
     return (
@@ -83,7 +83,7 @@ export function Photo({ g, p, pos }: { g: Game; p: Pic; pos?: string }) {
     const a = g.left.color || '#2B2A27', b = g.right.color || '#57534C';
     return <div className="gd-split" style={{ background: `linear-gradient(120deg, ${a} 0%, ${a} 49.8%, ${b} 50.2%, ${b} 100%)` }} />;
   }
-  return <><img className="gd-ph" src={p.src} alt="" loading="lazy" style={pos ? { objectPosition: pos } : undefined} /><div className="gd-shade" /></>;
+  return <><img className="gd-ph" src={p.src} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} style={pos ? { objectPosition: pos } : undefined} /><div className="gd-shade" /></>;
 }
 
 /** What a fan calls a side: a tennis player by surname, a club without its "FC". */

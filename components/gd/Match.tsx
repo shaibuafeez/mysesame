@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } f
 import { useSolWallet } from '@/components/sol/Wallet';
 import { txUrl } from '@/lib/sol/config';
 import {
-  ago, betLine, cashOutUsd, claim, isOver, isStale, kickoff, money, periodLabel, positionState, sellBlock, settledSide, sideLabel, signed, typeHint, typeLabel, typeRank, useEventView, useNow,
+  ago, betLine, cashOutUsd, claim, isOver, isStale, kickoff, money, periodLabel, positionState, sellBlock, settledSide, sideLabel, signed, typeHint, typeLabel, typeRank, useChance, useEventView, useNow,
 } from '@/lib/gd/client';
 import type { EventView, Game, Mkt, Position } from '@/lib/gd/types';
 import { isThin, oddsText } from '@/lib/gd/odds';
@@ -78,6 +78,70 @@ function Scoreboard({ v, onWatch }: { v: EventView; onWatch?: () => void }) {
           <div className="gd-bar">{ss.map((x, i) => <span key={x.m.id} style={{ width: `${((x.pct ?? 0) / total) * 100}%`, background: x.draw ? 'rgba(255,255,255,.45)' : i === 0 ? '#FFFFFF' : 'rgba(255,255,255,.8)' }} />)}</div>
         </div>
       )}
+    </section>
+  );
+}
+
+/** The app film's game header on a phone: crests, the score big between them, and the minute. No photo. */
+function FilmHero({ v, onWatch }: { v: EventView; onWatch?: () => void }) {
+  const now = useNow(1000);
+  const { follows, toggleFollow } = useGD();
+  const { game: g, score: s } = v;
+  const started = !!s || g.live;
+  const [l, r] = leadOf(s);
+  const status = s ? periodLabel(s) : started ? 'Live' : kickoff(g.beginAt, now);
+  return (
+    <section className="nb-mh" aria-label="Scoreboard">
+      <div className="bar">
+        <Link href="/gameday" className="nb-circ" aria-label="Back to the board"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><path d="M15 6l-6 6 6 6" /></svg></Link>
+        <span className="lg">{g.leagueName}</span>
+        <Star on={follows.has(g.id)} onClick={() => toggleFollow(g.id)} label={g.title} />
+      </div>
+      <div className="sc">
+        <div className={r ? 'sd trail' : 'sd'}><Logo t={g.left} size={56} big /><span>{sideName(g.left, g.sport)}</span></div>
+        <div className="mid">
+          {s?.left != null ? <b className="d" aria-label={`${g.left.name} ${s.left}, ${g.right.name} ${s.right}`}>{s.left}<i>–</i>{s.right}</b> : <b className="d pre">{started ? 'Live' : kickoff(g.beginAt, now).split(' ').pop()}</b>}
+          <span className={s?.live && !s.ended ? 'nb-live' : 'st'}>{s?.live && !s.ended ? status : started ? status : kickoff(g.beginAt, now).split(' ').slice(0, -1).join(' ') || 'Today'}</span>
+        </div>
+        <div className={l ? 'sd trail' : 'sd'}><Logo t={g.right} size={56} big /><span>{sideName(g.right, g.sport)}</span></div>
+      </div>
+      {(started && !isOver(s)) || (onWatch && g.stream) ? (
+        <div className="go">
+          {onWatch && g.stream && <button type="button" onClick={onWatch}><PlayGlyph />Watch live</button>}
+          {started && !isOver(s) && <Link href={`/gameday/room/${encodeURIComponent(g.id)}`}><span className="gd-dot" />Live room</Link>}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** One side's chance through the game, from the venue's own history, as the film's chart card. */
+function ChanceCard({ v, marketId }: { v: EventView; marketId: string | null }) {
+  const { data } = useChance(v.game.id);
+  const ss = sides(v.game);
+  const fav = [...ss].filter((x) => !x.draw).sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0))[0];
+  const side = ss.find((x) => x.m.id === marketId) ?? fav;
+  const pts = data?.sides.find((x) => x.marketId === side?.m.id)?.points ?? [];
+  if (!side || pts.length < 2) return null;
+  const W = 350, H = 120, t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const vs = pts.map((p) => p[1]);
+  const lo = Math.max(0, Math.min(...vs) - 4), hi = Math.min(100, Math.max(...vs) + 4);
+  const X = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * W, Y = (c: number) => 8 + ((hi - c) / Math.max(1, hi - lo)) * (H - 16);
+  const d = pts.map(([t, c], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(c).toFixed(1)}`).join(' ');
+  const hm = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const last = pts[pts.length - 1];
+  return (
+    <section className="nb-chance" aria-label={`${side.name} chance`}>
+      <div className="l"><span>{side.draw ? 'Draw' : `${shortName(side.name)} to win`}</span><b className="d">{sideOdds(side)}</b></div>
+      <div className="pl">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden>
+          <defs><linearGradient id="nbc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--sky)" stopOpacity=".18" /><stop offset="1" stopColor="var(--sky)" stopOpacity="0" /></linearGradient></defs>
+          <path d={`${d} L${W} ${H} L0 ${H}Z`} fill="url(#nbc)" />
+          <path d={d} className="ln" />
+        </svg>
+        <span className="dot" style={{ left: `${(X(last[0]) / W) * 100}%`, top: Y(last[1]) }} />
+      </div>
+      <div className="ax"><span>{hm(t0)}</span><span>Now</span></div>
     </section>
   );
 }
@@ -330,14 +394,15 @@ export default function MatchScreen({ id, initial }: { id: string; initial?: Eve
         <>
           {watching && top.game.stream
             ? <LivePlayer g={top.game} s={top.score} pick={pick} onPick={pickBuy} showTicket={overVideo} full={full} setFull={setFull} onClose={() => { setFull(false); setWatch(false); }} />
-            : <Scoreboard v={top} onWatch={top.game.stream && top.game.live ? () => setWatch(true) : undefined} />}
+            : phone ? <FilmHero v={top} /> : <Scoreboard v={top} onWatch={top.game.stream && top.game.live ? () => setWatch(true) : undefined} />}
           <SkRows n={3} />
         </>
       ) : (
         <>
           {watching && v.game.stream
             ? <LivePlayer g={v.game} s={v.score} pick={pick} onPick={pickBuy} showTicket={overVideo} full={full} setFull={setFull} onClose={() => { setFull(false); setWatch(false); }} />
-            : <Scoreboard v={v} onWatch={v.game.stream && v.game.live ? () => setWatch(true) : undefined} />}
+            : phone ? <><FilmHero v={v} onWatch={v.game.stream && v.game.live ? () => setWatch(true) : undefined} /><ChanceCard v={v} marketId={pick?.kind === 'buy' ? pick.m.id : positions[0]?.marketId ?? null} /></>
+              : <Scoreboard v={v} onWatch={v.game.stream && v.game.live ? () => setWatch(true) : undefined} />}
           <div className="gd-mcols">
             <div className="gd-mleft">
               <Mine g={v.game} positions={positions} onSell={(p) => setPick({ kind: 'sell', p })} />

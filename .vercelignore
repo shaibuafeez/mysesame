@@ -19,3 +19,6 @@ spikes/**/*.so
 packages/**/*.key
 
 onchain/
+
+# The app film (Remotion project and renders): local only.
+film/

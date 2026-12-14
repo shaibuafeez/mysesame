@@ -26,6 +26,8 @@ import Character from './Character';
 import { AppleMark } from './payIcons';
 import { TryDemo } from './Demo';
 import Welcome from './Welcome';
+import { GameCard, NightHero, useGoalMarks, useNightBets } from './Night';
+import { useDemo } from '@/lib/gd/demo';
 
 const heroLogo = (t: Game['left']) => (kindOf(t.logo) === 'flag' ? 62 : 88);
 
@@ -299,6 +301,12 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
   const worth = openPs.reduce((a, p) => a + (p.valueUsd ?? 0), 0);
   const pnl = openPs.reduce((a, p) => a + (p.pnlUsd ?? 0), 0);
 
+  // The phone board (the app film's layout): your open bets, real or practice, and the goals seen on them.
+  const night = useNightBets(positions, board?.games ?? []);
+  const nightIds = useMemo(() => [...new Set(night.map((b) => b.eventId))], [night]);
+  const seen = useGoalMarks(scores, nightIds);
+  const theirs = !!watching && !own;
+  const demoOn = useDemo().on;
   const fresh = (g: Game) => { const s = scores[g.id]; return s && !s.ended && !isStale(s, now) && !/suspend/i.test(s.status || ''); };
   // A game the feed marked suspended hours ago is not live in any useful sense; it stays off the list.
   const dead = (g: Game) => { const s = scores[g.id]; return !!s?.updatedAt && /suspend/i.test(s.status || '') && now - Date.parse(s.updatedAt) > 6 * 3600_000; };
@@ -354,23 +362,75 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
   // Three games to follow in one tap when nothing is held or followed yet: the busiest live ones.
   const starters = [...liveAll.filter(fresh).sort((a, b) => b.volumeUsd - a.volumeUsd), ...laterTop].filter((g, i, a) => a.indexOf(g) === i).slice(0, 3);
 
+  // Phone list: games you hold first (live, then next), then the rest of what is live.
+  const allGames = board?.games ?? [];
+  const heldGames = nightIds.map((id) => allGames.find((g) => g.id === id) ?? bookGames.find((g) => g.id === id)).filter((g): g is Game => !!g && !scores[g.id]?.ended)
+    .sort((a, b) => Number(!!b.live) - Number(!!a.live) || (a.beginAt ?? 0) - (b.beginAt ?? 0));
+  // When every game you hold is live they lead "Live now"; otherwise they get their own list above it.
+  const heldInLive = heldGames.every((g) => g.live);
+  // With no bets of your own, the night's big game leads as a full photo (the stage) and leaves the lists.
+  const stage = board && night.length === 0 ? featured ?? null : null;
+  const phoneList = [...(heldInLive ? heldGames : []), ...live.filter((g) => !heldGames.includes(g) && g !== stage)];
+  const phoneShown = allLive ? phoneList : phoneList.slice(0, (heldInLive ? heldGames.length : 0) + 5);
+  const laterPh = later.filter((g) => !heldGames.includes(g) && g !== stage);
+  // One picker for the phone board, called in the order the cards are drawn, so photos do not repeat.
+  const phPick = makePicker();
+
   return (
     <main className="gd-main" id="top">
       {/* The top line only when it has something to say: an empty one left a 100px gap. */}
       {(head || (watching && !own) || (owner && openPs.length > 0)) && (
         <section className="gd-mast">
           <div>
-            {head && <h1 className="d">{head}</h1>}
+            {head && <h1 className="d nb-dk">{head}</h1>}
           </div>
           <div className="gd-mast-r">
             {watching && !own && <span className="gd-pill glass" style={{ height: 44, font: '600 14px var(--font-body)' }}>Viewing someone&rsquo;s bets · read only <button type="button" onClick={() => watch(null)} style={{ border: 0, background: 'none', font: 'inherit', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', padding: 0 }}>Stop</button></span>}
             {owner && openPs.length > 0 && <>
-              <span className="gd-pill glass" title="Live value, updates with prices" style={{ height: 44, font: '600 14px var(--font-body)' }}>Worth now <b className="d" style={{ fontSize: 16 }}>{money(worth)}</b></span>
-              <span className="gd-pill glass" style={{ height: 44, font: '600 14px var(--font-body)' }}>{watching && !own ? 'Since they bought' : 'Since you bought'} <b className={`d ${pnl > 0.004 ? 'up' : pnl < -0.004 ? 'dn' : ''}`} style={{ fontSize: 16 }}>{signed(pnl)}</b></span>
+              <span className="gd-pill glass nb-dk" title="Live value, updates with prices" style={{ height: 44, font: '600 14px var(--font-body)' }}>Worth now <b className="d" style={{ fontSize: 16 }}>{money(worth)}</b></span>
+              <span className="gd-pill glass nb-dk" style={{ height: 44, font: '600 14px var(--font-body)' }}>{watching && !own ? 'Since they bought' : 'Since you bought'} <b className={`d ${pnl > 0.004 ? 'up' : pnl < -0.004 ? 'dn' : ''}`} style={{ fontSize: 16 }}>{signed(pnl)}</b></span>
             </>}
           </div>
         </section>
       )}
+
+      <div className="nb-ph">
+        {night.length > 0 && <NightHero bets={night} games={allGames} scores={scores} seen={seen} theirs={theirs} />}
+        {stage && <GameCard g={stage} s={scores[stage.id]} now={now} bets={[]} seen={seen} p={phPick(stage)} look="stage" />}
+        {night.length === 0 && !owner && !demoOn && (
+          <section className="nb-hello" aria-label="Sesame">
+            <h1>Your calls,<span>live with friends.</span></h1>
+            <div className="b"><SignInButton label="Sign in to bet" className="nb-cta" /><TryDemo className="nb-cta2" /></div>
+          </section>
+        )}
+        {board && heldGames.some((g) => !g.live) && (
+          <section className="nb-sec" aria-labelledby="nb-mine-h">
+            <div className="nb-sh"><h2 id="nb-mine-h">{theirs ? 'Their games' : 'Your games'}</h2><span>{heldGames.length}</span></div>
+            {heldGames.map((g) => <GameCard key={g.id} g={g} s={scores[g.id]} now={now} bets={night.filter((b) => b.eventId === g.id)} seen={seen} theirs={theirs} p={phPick(g)} />)}
+          </section>
+        )}
+        {board && (phoneList.length > 0 || sportsHere.length > 1) && (
+          <section className="nb-sec" aria-labelledby="nb-live-h">
+            <div className="nb-sh"><h2 id="nb-live-h">Live now</h2><span>{live.length} game{live.length === 1 ? '' : 's'}</span></div>
+            {sportsHere.length > 1 && (
+              <div className="nb-chips" role="group" aria-label="Sport">
+                {['All', ...sportsHere].map((x) => <button key={x} type="button" aria-pressed={sport === x} onClick={() => setSport(x)}>{x}</button>)}
+              </div>
+            )}
+            {phoneShown.map((g) => <GameCard key={g.id} g={g} s={scores[g.id]} now={now} bets={night.filter((b) => b.eventId === g.id)} seen={seen} theirs={theirs} p={phPick(g)} />)}
+            {phoneList.length > phoneShown.length || allLive ? <button type="button" className="nb-more" onClick={() => setAllLive((a) => !a)}>{allLive ? 'Show fewer' : `See all ${phoneList.length} live games`}</button> : null}
+          </section>
+        )}
+        {board && laterPh.length > 0 && (
+          <section className="nb-sec" aria-labelledby="nb-later-h">
+            <div className="nb-sh"><h2 id="nb-later-h">{only ? 'Coming up' : when === 'tonight' ? 'Later tonight' : 'Later today'}</h2><span>{laterPh.length}</span></div>
+            <div className="nb-rail">
+              {(allLater ? laterPh : laterPh.slice(0, 10)).map((g) => <GameCard key={g.id} g={g} s={scores[g.id]} now={now} bets={night.filter((b) => b.eventId === g.id)} seen={seen} theirs={theirs} p={phPick(g)} look="tall" />)}
+              {!allLater && laterPh.length > 10 && <button type="button" className="nb-rail-more" onClick={() => setAllLater(true)}>See all<b>{laterPh.length}</b></button>}
+            </div>
+          </section>
+        )}
+      </div>
 
       {!only && <>
         <Ticker />
@@ -384,7 +444,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
 
       {boardErr && !board && <Updating />}
 
-      <section className={`gd-hero${second ? '' : ' one'}`} aria-label="Your games">
+      <section className={`gd-hero nb-dk${second ? '' : ' one'}`} aria-label="Your games">
         {hero ? <HeroGame g={hero} s={scores[hero.id]} ps={byGame.get(hero.id) ?? []} now={now} p={heroPic} />
           : featured ? <Featured g={featured} s={scores[featured.id]} now={now} p={heroPic} />
             : only && board ? <p className="gd-empty">No {only.toLowerCase()} matches are on right now. New ones are added as they are scheduled.</p> : <SkHero />}
@@ -394,7 +454,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
       </section>
 
       {otherGames.length > 0 && (
-        <section className="gd-sec" aria-labelledby="more-h">
+        <section className="gd-sec nb-dk" aria-labelledby="more-h">
           <div className="gd-sh"><div><h2 id="more-h">{watching && !own ? 'Their other games' : 'Your other games'}</h2></div></div>
           <div className="gd-tiles">
             {otherGames.map((g, i) => (g.live ? <LiveTile key={g.id} g={g} s={scores[g.id]} now={now} p={otherPics[i]} /> : <LaterTile key={g.id} g={g} now={now} p={otherPics[i]} />))}
@@ -411,7 +471,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
         <Welcome games={board?.games ?? []} scores={scores} now={now} owner={owner} />
       </>}
 
-      <section className="gd-sec" id="live" aria-labelledby="live-h">
+      <section className="gd-sec nb-dk" id="live" aria-labelledby="live-h">
         <div className="gd-sh">
           <div><h2 id="live-h">Live now</h2></div>
           {sportsHere.length > 1 && (
@@ -441,7 +501,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
       </section>
 
       {later.length > 0 && (
-        <section className="gd-sec" aria-labelledby="later-h">
+        <section className="gd-sec nb-dk" aria-labelledby="later-h">
           <div className="gd-sh">
             <div><h2 id="later-h">{only ? 'Coming up' : when === 'tonight' ? 'Later tonight' : 'Later today'}</h2></div>
             {later.length > 3 && <button type="button" className="gd-pill glass sm r" onClick={() => setAllLater((a) => !a)}>{allLater ? 'Show fewer' : `Full schedule · ${later.length}`}</button>}

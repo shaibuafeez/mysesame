@@ -735,3 +735,12 @@ Not part of the scored week. Listed so the record is complete.
 - **What:** Geist across the site at lighter weights; calmer bet cards with a light blue price; clearer glass; a new Go live button; the board, the public bets and trending are kept at Vercel's edge for a few seconds.
 - **Measured (13 Dec, from Lagos, curl):** board data 1.1 to 1.6 s before, 0.57 to 0.67 s after. The after runs used compression and the before runs did not, so part of the gain is the measurement.
 - **Fix:** Go live spun forever because the live key was missing in production and different on the room server. Both now match. Going on air with video is not yet tested.
+
+## 2026-12-14 (Mon), after submissions closed
+
+### Phone screens in the app film's design
+- **What:** on phones, the board opens on "Your calls, live with friends." when signed out, and on "Your night" (worth now, gain since placed, a line from World's price history, crests where this device saw a goal) when there are bets. Games show as quiet cards with your bet, its worth, Pays if right and Cash out. New glass tab bar with a round Live button. Game page with crests, big score and a chance chart. Bet tray with the amount centred between minus and plus. The Agent's limits on one light blue card (daily limit, each bet, stop after losses) with "Only you can withdraw". Smaller sign-in heading.
+- **Files:** `components/gd/Night.tsx` (new), `Board.tsx`, `Chrome.tsx`, `Match.tsx`, `Ticket.tsx`, `Agent.tsx`, `gd.css`, `.vercelignore` (the film folder stays local).
+- **Proof:** type check clean, 97 tests pass, checked at 390 px on a production build and then on mysesame.app after deploying. Not checked with a signed-in wallet. No live football was on, so goal marks on the line are untested with real goals.
+- **Then, on request:** the phone board's games went back to photo cards. The night's big game leads as a tall photo with the crests facing each other, live games are photo cards with the odds or your bet in glass, and later games scroll sideways as tall cards. Live esports show their broadcast frame where the stream allows it.
+- **Not changed:** the Live tab and rooms, the lower board sections, desktop layout.

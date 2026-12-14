@@ -14,6 +14,7 @@ import {
 } from '@/lib/gd/agent';
 import type { Game } from '@/lib/gd/types';
 import { openAddMoney, Sheet, SignInButton } from './Account';
+import { Logo } from './parts';
 
 // ── small parts ─────────────────────────────────────────────────────────────────────────────────
 
@@ -94,48 +95,52 @@ const isSet = (v: AgentView | null) => v?.status === 'on' || v?.status === 'paus
 
 // ── limits ──────────────────────────────────────────────────────────────────────────────────────
 
-export function Limits({ initial, editing, onDone, onCancel, busy }: { initial: AgentRules; editing?: boolean; onDone: (r: AgentRules) => void; onCancel?: () => void; busy?: boolean }) {
+export function Limits({ initial, editing, onDone, onCancel, busy, signedOut }: { initial: AgentRules; editing?: boolean; onDone: (r: AgentRules) => void; onCancel?: () => void; busy?: boolean; signedOut?: boolean }) {
   const [r, setR] = useState<AgentRules>(initial);
   const toggle = (id: AgentRules['games'][number]) => {
     const on = r.games.includes(id);
     const next = on ? r.games.filter((g) => g !== id) : [...r.games, id];
     if (next.length) setR({ ...r, games: next });
   };
+  // The app film's limits screen: the daily limit big on a light blue card, steps of the real choices.
+  const di = DAILY_CHOICES.indexOf(r.daily as (typeof DAILY_CHOICES)[number]);
+  const step = (d: number) => { const v = DAILY_CHOICES[Math.min(DAILY_CHOICES.length - 1, Math.max(0, di + d))]; setR({ ...r, daily: v, perBet: Math.min(r.perBet, v) }); };
   return (
-    <section className="gd-ag-screen">
-      <header className="gd-ag-head">
-        <Glyph size={40} />
-        <h1>Your agent</h1>
+    <section className="gd-ag-screen nb-lim">
+      <header className="top">
+        <span className="t"><Glyph size={28} />Agent</span>
         {onCancel && <button type="button" className="gd-ag-x" aria-label="Close" onClick={onCancel}>×</button>}
       </header>
-      <div className="gd-ag-group">
-        <span className="lb">Daily limit <Lock label="Enforced on Solana" /></span>
-        <div className="gd-ag-grid three">
-          {DAILY_CHOICES.map((v) => <Choice key={v} on={r.daily === v} onClick={() => setR({ ...r, daily: v, perBet: Math.min(r.perBet, v) })}>${v}</Choice>)}
+      <h1>Set your limits.<span>Your agent stays inside.</span></h1>
+      <div className="sky">
+        <div className="lb">Each day, up to</div>
+        <div className="big">
+          <b className="d">${r.daily}</b>
+          <span className="pm">
+            <button type="button" aria-label="Lower the daily limit" disabled={di <= 0} onClick={() => step(-1)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M5 12h14" /></svg></button>
+            <button type="button" aria-label="Raise the daily limit" disabled={di >= DAILY_CHOICES.length - 1} onClick={() => step(1)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg></button>
+          </span>
+        </div>
+        <div className="two">
+          <div><span>Each bet, up to</span><div className="seg">{PER_BET_CHOICES.map((v) => <button key={v} type="button" aria-pressed={r.perBet === v} disabled={v > r.daily} onClick={() => setR({ ...r, perBet: v })}>${v}</button>)}</div></div>
+          <div><span>Stop after losses</span><div className="seg">{STOP_CHOICES.map((v) => <button key={v} type="button" aria-pressed={r.stopAfter === v} aria-label={losses(v)} onClick={() => setR({ ...r, stopAfter: v })}>{v}</button>)}</div></div>
         </div>
       </div>
-      <div className="gd-ag-group">
-        <span className="lb">Per bet</span>
-        <div className="gd-ag-grid three">
-          {PER_BET_CHOICES.map((v) => <Choice key={v} on={r.perBet === v} disabled={v > r.daily} onClick={() => setR({ ...r, perBet: v })}>${v}</Choice>)}
-        </div>
+      <div className="games" role="group" aria-label="Games">
+        {SPORTS.map((x) => { const on = r.games.includes(x.id); return <button key={x.id} type="button" aria-pressed={on} onClick={() => toggle(x.id)}>{on && <Check />}{x.label}</button>; })}
       </div>
-      <div className="gd-ag-group">
-        <span className="lb">Games</span>
-        <div className="gd-ag-grid two">
-          {SPORTS.map((s) => { const on = r.games.includes(s.id); return <Choice key={s.id} on={on} onClick={() => toggle(s.id)}>{on && <Check />}{s.label}</Choice>; })}
-        </div>
-      </div>
-      <div className="gd-ag-group">
-        <span className="lb">Stop after</span>
-        <div className="gd-ag-grid three">
-          {STOP_CHOICES.map((v) => <Choice key={v} on={r.stopAfter === v} onClick={() => setR({ ...r, stopAfter: v })}>{losses(v)}</Choice>)}
-        </div>
-      </div>
+      <ul className="pts">
+        <li><i><Lock size={15} /></i>Every bet stays inside these limits</li>
+        <li><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg></i>Only you can withdraw</li>
+        <li><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M9 6v12M15 6v12" /></svg></i>Turn it off any time</li>
+      </ul>
       <div className="gd-ag-end">
-        <span className="gd-ag-foot"><Lock size={12} />{editing && r.daily !== initial.daily ? 'Your wallet approves the new daily limit' : 'Enforced on Solana'}</span>
-        <button type="button" className="gd-ag-cta" disabled={busy} onClick={() => onDone(r)}>{editing ? 'Save' : 'Turn on'}</button>
+        {signedOut
+          ? <><SignInButton label="Sign in to turn it on" className="gd-ag-cta" /><a href="#replay" className="gd-pill glass gd-ag-see">Watch a replay first</a></>
+          : <button type="button" className="gd-ag-cta" disabled={busy} onClick={() => onDone(r)}>{editing ? 'Save' : 'Turn on'}</button>}
+        {editing && r.daily !== initial.daily && <span className="gd-ag-foot"><Lock size={12} />Your wallet approves the new daily limit</span>}
       </div>
+      <LimitsLink />
     </section>
   );
 }
@@ -379,20 +384,7 @@ export function AgentPage() {
   if (!a.address) {
     return (
       <main className="gd-main gd-ag-main">
-        <section className="gd-ag-screen">
-          <div className="gd-ag-hello"><Glyph size={72} /><h1>Your agent</h1></div>
-          <div className="gd-ag-pitch">
-            <p>Bets for you while you watch, work or sleep.</p>
-            <span className="ex">&ldquo;Back Arsenal if they go a goal behind.&rdquo;</span>
-            <ul className="gd-ag-points">
-              <li><Lock size={15} />Limits set by you</li>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M9 6v12M15 6v12" /></svg>Pause any time</li>
-              <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 14L4 9l5-5" /><path d="M4 9h11a5 5 0 010 10h-3" /></svg>Money back any time</li>
-            </ul>
-          </div>
-          <LimitsLink />
-          <div className="gd-ag-end"><SignInButton label="Sign in to set it up" className="gd-ag-cta" /><a href="#replay" className="gd-pill glass gd-ag-see">Watch a replay first</a></div>
-        </section>
+        <Limits initial={DEFAULT_RULES} onDone={() => {}} signedOut />
       </main>
     );
   }
@@ -592,10 +584,10 @@ export function AgentToast() {
 // ── asking, on a game ───────────────────────────────────────────────────────────────────────────
 
 const XGlyph = ({ size = 16 }: { size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M17.5 3h3.1l-6.8 7.8L21.8 21h-6.2l-4.9-6.4L5.1 21H2l7.3-8.3L1.6 3h6.4l4.4 5.8L17.5 3Zm-1.1 16.2h1.7L7.1 4.7H5.3l11.1 14.5Z" /></svg>;
+// A team's badge on a white disc, drawn by the same Logo the rest of the app uses.
 const Crest = ({ t, size }: { t: Game['left'] | null | undefined; size: number }) => (
   <span className="gd-xp-crest" style={{ width: size, height: size, fontSize: size * 0.4 }}>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    {t?.logo && !t.bare ? <img src={t.logo} alt="" /> : (t?.name ?? '?')[0]}
+    {t && !t.bare && t.logo ? <Logo t={t} size={Math.round(size * 0.76)} /> : (t?.name ?? '?')[0]}
   </span>
 );
 
@@ -621,7 +613,7 @@ function MiniCard({ game, pick, odds, practice, dim }: { game: Game; pick: strin
   );
 }
 
-type CardNow = { id: string; pick: string; practice: boolean; yes: number; no: number; tweetId: string | null; text: string };
+type CardNow = { id: string; pick: string; practice: boolean; yes: number; no: number; tweetId: string | null; text: string; caption: string };
 
 /** Post a bet card on X, from the game page: one row that opens a sheet. The sheet links X, shows the
  *  card as it will look while the side and the money are chosen, and afterwards shows how the card
@@ -677,16 +669,16 @@ export function XCard({ game }: { game: Game }) {
     setErr('');
     const tab = window.open('', '_blank');
     try {
-      const r = await act<{ id: string; text: string; postUrl: string }>('x-card', { gameId: game.id, marketId: side.id, practice: isPractice });
+      const r = await act<{ id: string; text: string; caption: string; postUrl: string }>('x-card', { gameId: game.id, marketId: side.id, practice: isPractice });
       try { window.localStorage.setItem(key, r.id); } catch { /* kept for this visit */ }
-      setCard({ id: r.id, pick: sideLabel(side), practice: isPractice, yes: 0, no: 0, tweetId: null, text: r.text });
+      setCard({ id: r.id, pick: sideLabel(side), practice: isPractice, yes: 0, no: 0, tweetId: null, text: r.text, caption: r.caption });
       if (tab) tab.location.href = r.postUrl; else window.location.assign(r.postUrl);
     } catch (e) { tab?.close(); setErr(e instanceof Error ? e.message : String(e)); }
   };
   const done = (what: 'link' | 'post' | 'image') => { setCopied(what); setTimeout(() => setCopied(''), 1600); };
   const copy = async (what: 'link' | 'post') => {
     if (!card) return;
-    await navigator.clipboard.writeText(what === 'post' ? card.text : `https://mysesame.app/x/${card.id}`).catch(() => {});
+    await navigator.clipboard.writeText(what === 'post' ? card.caption : `https://mysesame.app/x/${card.id}`).catch(() => {});
     done(what);
   };
   // The picture itself on the clipboard, ready to paste into a post. Browsers that cannot do that save it instead.
@@ -738,7 +730,7 @@ export function XCard({ game }: { game: Game }) {
                   <button type="button" onClick={() => void save()}>Save image</button>
                 </div>
                 <div className="post">
-                  <p>{card.text}</p>
+                  <p>{card.caption}</p>
                   <button type="button" onClick={() => void copy('post')}>{copied === 'post' ? 'Copied' : 'Copy post'}</button>
                 </div>
                 <div className="acts">
