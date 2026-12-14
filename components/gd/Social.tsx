@@ -194,7 +194,7 @@ function Post({ it, g, s, now }: { it: Item; g?: Game; s?: Score; now: number })
     const team = sideOf(t, g);
     return (
       <article className="gd-fd-post crowd">
-        <span className="face group" aria-hidden><Character owner={it.owners[0]} size={44} /><i>+{it.owners.length - 1}</i></span>
+        <span className="face group" aria-hidden>{it.owners.slice(0, 2).map((o) => <Character key={o} owner={o} size={26} />)}</span>
         <div className="body">
           <header><b className="nm">{it.owners.length} people</b><span className="ago">{since(t.at, now)}</span></header>
           <p><b>{team ? shortName(team.name) : shortName(t.pick)}</b> · <b className="d">{money(it.usd)}</b> in 30 minutes</p>

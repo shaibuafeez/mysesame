@@ -135,7 +135,7 @@ export default function ForYouFeed({ now }: { now: number }) {
         </div>
       )}
       {shownRows.map((r) => (
-        <div key={r.key} className="gd-card gd-list">
+        <div key={r.key} className={`gd-card gd-list${r.key === 'busy' ? ' fy-busy' : ''}`}>
           <div className="gd-fy-next"><span className="k">{r.title}</span></div>
           {r.items.map((x) => <RecRow key={x.game.id} r={x} scores={scores} now={now} />)}
         </div>

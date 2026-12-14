@@ -2718,7 +2718,6 @@ button.gd-gl-glass:active { transform: scale(.94); }
 .gd-fd-post + .gd-fd-post { border-top: 1px solid var(--line); }
 .gd-fd-post .face { position: relative; padding: 0; border: 0; background: none; cursor: pointer; display: flex; border-radius: 50%; align-self: start; }
 .gd-fd-post .face.group { cursor: default; }
-.gd-fd-post .face.group i { position: absolute; right: -6px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; background: var(--ink); color: var(--on-ink); font: 600 11px var(--font-body); font-style: normal; box-shadow: 0 0 0 2px var(--card); }
 .gd-fd-post .body { display: grid; gap: 10px; min-width: 0; }
 .gd-fd-post header { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .gd-fd-post .nm { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: 500 15.5px var(--font-body); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3170,3 +3169,44 @@ button.gd-gl-glass:active { transform: scale(.94); }
 .nb-pc.stage .gd-esc { padding-top: 96px; }
 .nb-pc.stage .gd-esc img.mk { width: 104px; border-radius: 26px; }
 .nb-pc.stage .t .n { white-space: normal; text-align: center; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* a crowd post: two of the people, stacked */
+.gd-fd-post .face.group { position: relative; width: 44px; height: 44px; }
+.gd-fd-post .face.group > .gd-av { position: absolute; width: 28px !important; height: 28px !important; box-shadow: 0 0 0 2.5px var(--card); }
+.gd-fd-post .face.group > .gd-av:first-child { left: 0; top: 0; }
+.gd-fd-post .face.group > .gd-av:nth-child(2) { right: 0; bottom: 0; }
+
+/* ── phones: the board below the games, and the feed, with one rhythm and nothing extra ──────── */
+@media (max-width: 760px) {
+  .gd-main { gap: 30px; }
+  .gd-main > .gd-sec { gap: 12px; }
+  .gd-main > .gd-sec > .gd-sh { flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 2px; }
+  .gd-main > .gd-sec > .gd-sh .sub { display: none; }
+  .gd-main > .gd-sec > .gd-sh h2 { font: 500 17px var(--font-display); letter-spacing: -.01em; }
+  .gd-main > .gd-sec > .gd-sh .gd-pill { height: auto; margin-left: auto; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink3); font: 400 14px var(--font-body); }
+  .gd-tm-strip.gd-card { margin: 0 -16px; padding: 0 16px; border-radius: 0; background: none; box-shadow: none; }
+  .fy-busy { display: none !important; }
+  .gd-so-row { margin: 0 -16px; padding: 0 16px; scroll-padding: 0 16px; }
+
+  .gd-ag-strip { gap: 12px; padding: 12px 12px 12px 14px; border-radius: 20px; }
+  .gd-ag-strip.promo .m b { font: 400 14.5px/1.35 var(--font-body); white-space: normal; }
+  .gd-ag-strip.promo .m em { display: none; }
+  .gd-ag-strip.promo .go { height: 34px; padding: 0 13px; background: rgba(var(--i), .1); color: var(--ink); font: 500 13.5px var(--font-body); }
+
+  .gd-fd-src { display: none; }
+  .gd-fd-list { margin: 0; border-radius: 0; background: none; overflow: visible; }
+  .gd-fd-post { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; row-gap: 0; padding: 20px 0 10px; }
+  .gd-fd-post .body { display: contents; }
+  .gd-fd-post .face { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  .gd-fd-post .face > :first-child { width: 36px !important; height: 36px !important; }
+  .gd-fd-post .face.group { width: 36px; height: 36px; }
+  .gd-fd-post .face.group > .gd-av { width: 23px !important; height: 23px !important; box-shadow: 0 0 0 2px var(--bg); }
+  .gd-fd-post header { grid-column: 2; grid-row: 1; }
+  .gd-fd-post .nm { font-size: 15px; }
+  .gd-fd-post .ago { font-weight: 400; }
+  .gd-fd-post p { grid-column: 2; grid-row: 2; margin: 1px 0 0; font-size: 14.5px; }
+  .gd-fd-media { grid-column: 1 / -1; margin-top: 14px; border-radius: 20px; }
+  .gd-fd-acts { grid-column: 1 / -1; margin: 6px -10px 0; }
+  .gd-fd-acts a, .gd-fd-acts button { font-weight: 400; }
+  .gd-fd-acts .same { font-weight: 500; }
+}

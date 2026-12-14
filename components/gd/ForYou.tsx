@@ -104,7 +104,7 @@ export default function ForYouSection({ heldGames, ownMarkets, now }: { heldGame
   const games = data?.games ?? [];
   if (!any) return null;
   return (
-    <section className="gd-sec" id="yours" aria-labelledby="fy-h">
+    <section className="gd-sec nb-dk" id="yours" aria-labelledby="fy-h">
       <div className="gd-sh">
         <div><h2 id="fy-h">{theirs ? 'On their games' : 'On your games'}</h2></div>
       </div>

@@ -529,7 +529,7 @@ export function AgentStrip() {
     return (
       <Link href="/gameday/agent#replay" className="gd-ag-strip promo">
         <Glyph size={34} />
-        <span className="m"><b>An agent that bets for you, inside limits you set</b><em>&ldquo;Back Arsenal if they go a goal behind.&rdquo;</em></span>
+        <span className="m"><b>An agent that bets inside your limits</b><em>&ldquo;Back Arsenal if they go a goal behind.&rdquo;</em></span>
         <span className="go">Watch a replay</span>
       </Link>
     );
