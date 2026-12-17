@@ -11,7 +11,8 @@ import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { tailFrom } from '@/lib/gd/people';
 import { useLockScroll } from '@/lib/gd/lockScroll';
-import { compact, odds, useNow, useTopic, useTopics, displayTz } from '@/lib/gd/client';
+import { compact, odds, useNow, useTopic, useTopics } from '@/lib/gd/client';
+import { dayMonth, sameYear } from '@/lib/gd/time';
 import { inOrder, isStock, tidyLabel } from '@/lib/gd/tidy';
 import { chanceOf } from '@/lib/gd/odds';
 import type { Mkt, Topic } from '@/lib/gd/types';
@@ -31,7 +32,7 @@ function closes(iso: string | null, now: number): string {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return 'Open until it settles';
   const d = Math.round((t - now) / 86_400_000);
-  const date = new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric', timeZone: displayTz() });
+  const date = dayMonth(t, undefined, !sameYear(t, now));
   if (t < now) return 'Awaiting the result';
   if (d < 1) return 'Closes today';
   if (d < 14) return `Closes in ${d} day${d === 1 ? '' : 's'}`;

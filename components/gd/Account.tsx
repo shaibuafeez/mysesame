@@ -18,7 +18,8 @@ import Character from './Character';
 import { AppleMark, CardIcon, EthIcon, MastercardMark, SolanaIcon, UsdcIcon, VisaMark } from './payIcons';
 import { createPortal } from 'react-dom';
 import type { Wallet } from '@wallet-standard/base';
-import { useEmbedded, usePrivyPending } from '@/components/sol/Embedded';
+import { useEmbedded, usePrivyLoading, usePrivyPending } from '@/components/sol/Embedded';
+import { wantPrivy } from '@/components/sol/Privy';
 import { useSolWallet } from '@/components/sol/Wallet';
 import { dollarsOf, refreshBalances, SOL_PER_BET, useBalances } from '@/lib/sol/balance';
 import { useFeeKeeper } from '@/lib/sol/feeKeeper';
@@ -110,7 +111,9 @@ function WalletTiles({ onDone, onError }: { onDone: () => void; onError: (m: str
 
 function SignInSheet({ onClose }: { onClose: () => void }) {
   const emb = useEmbedded();
-  const pending = usePrivyPending();
+  const pending = usePrivyLoading();
+  // Sign-in loads when it is first needed; opening this sheet is that moment (wherever it opens from).
+  useEffect(() => { wantPrivy(); }, []);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -216,7 +219,7 @@ export function SignInButton({ label = 'Sign in', className = '', children }: { 
   if (address) return null;
   return (
     <>
-      <button type="button" className={`gd-pill ink ${className}`} onClick={() => setOpen(true)}>{children ?? label}</button>
+      <button type="button" className={`gd-pill ink ${className}`} onPointerEnter={wantPrivy} onFocus={wantPrivy} onClick={() => { wantPrivy(); setOpen(true); }}>{children ?? label}</button>
       {open && <SignInSheet onClose={() => setOpen(false)} />}
     </>
   );

@@ -10,6 +10,7 @@ import type {
 } from './types';
 import { RPC_URL } from '@/lib/sol/config';
 import { NO_TRADE } from './geo';
+import { kickoffAt, tzNow, useTz } from './time';
 
 // ── fetching ────────────────────────────────────────────────────────────────────────────────────
 
@@ -179,19 +180,17 @@ export function NowProvider({ now, children }: { now: number; children: ReactNod
 }
 const noSub = () => () => {};
 
-// Clock times are written in UTC while the server renders and the page hydrates (the server runs on
-// UTC, so the HTML and the first browser render agree), and in the device's own timezone once the
-// page is live: every useNow reader re-renders right after hydration, which switches them over.
-let tzReady = false;
-/** The timezone to format a clock time in: undefined means the device's own. */
-export const displayTz = (): string | undefined => (tzReady ? undefined : 'UTC');
+// Clock times: lib/gd/time.ts. useNow() subscribes to the timezone too, so every reader of the
+// clock re-renders in the device's own zone right after the page hydrates.
+/** The timezone to format a clock time in (lib/gd/time.ts). */
+export const displayTz = (): string => tzNow();
 
 export function useNow(everyMs = 1000) {
   const serverNow = useContext(NowCtx);
+  useTz();
   const hydrated = useSyncExternalStore(noSub, () => true, () => false);
   const [n, setN] = useState(() => (!hydrated && serverNow != null ? serverNow : Date.now()));
   useEffect(() => {
-    tzReady = true;
     const first = setTimeout(() => setN(Date.now()), 0);
     const t = setInterval(() => setN(Date.now()), everyMs);
     return () => { clearTimeout(first); clearInterval(t); };
@@ -470,19 +469,8 @@ export function periodLabel(s: Score): string {
   return [s.period, s.elapsed].filter(Boolean).join(' ') || 'Live';
 }
 
-export function kickoff(unix: number | null, now: number): string {
-  if (!unix) return '';
-  const d = new Date(unix * 1000);
-  const timeZone = displayTz();
-  const t = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone });
-  // Days counted in the same timezone the time is written in.
-  const day = new Date(now);
-  if (timeZone === 'UTC') day.setUTCHours(0, 0, 0, 0); else day.setHours(0, 0, 0, 0);
-  const diff = Math.floor((d.getTime() - day.getTime()) / 86400_000);
-  if (diff === 0) return t;
-  if (diff === 1) return `Tomorrow ${t}`;
-  return `${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone })} ${t}`;
-}
+/** A kickoff in the reader's timezone: "20:00", "Tomorrow 20:00" or "Wed 16 Dec 20:00" (lib/gd/time.ts). */
+export const kickoff = (unix: number | null, now: number): string => kickoffAt(unix, now);
 
 const TYPE: Record<string, string> = {
   moneyline: 'Winner', spreads: 'Spread', totals: 'Total', both_teams_to_score: 'Both teams score',

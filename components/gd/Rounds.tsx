@@ -10,7 +10,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createLiveChart, type LiveChartHandle } from '@/lib/charts/liveChart';
-import { displayTz, money, odds, useNow, usePoll } from '@/lib/gd/client';
+import { money, odds, useNow, usePoll } from '@/lib/gd/client';
+import { clock as hm } from '@/lib/gd/time';
 import { useLockScroll } from '@/lib/gd/lockScroll';
 import { clock, PERIOD_WORD, PERIODS, ROUND_LOCK_MS } from '@/lib/gd/rounds';
 import type { PastRound, Round, RoundPeriod, Rounds } from '@/lib/gd/types';
@@ -20,7 +21,7 @@ import { Roll } from './Roll';
 import Ticket, { type Pick } from './Ticket';
 
 const usd0 = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
-const hhmm = (sec: number) => new Date(sec * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: displayTz() });
+const hhmm = (sec: number) => hm(sec * 1000);
 /** Within this share of the price, Phoenix and Chainlink can disagree on the side (measured: up to $37). */
 const EVEN = 0.0006;
 

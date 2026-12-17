@@ -34,6 +34,10 @@ export const EmbeddedCtx = createContext<Embedded | null>(null);
 
 export const useEmbedded = () => useContext(EmbeddedCtx);
 
-/** True while Privy is still loading (it loads after the page shows). */
+/** True while a saved session may still sign someone in: hold a placeholder, not "Sign in". */
 export const EmbeddedPendingCtx = createContext(false);
 export const usePrivyPending = () => useContext(EmbeddedPendingCtx);
+
+/** True while sign-in itself is loading, whatever started it (a saved session or a tap on Sign in). */
+export const EmbeddedLoadingCtx = createContext(false);
+export const usePrivyLoading = () => useContext(EmbeddedLoadingCtx);

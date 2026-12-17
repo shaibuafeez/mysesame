@@ -8,16 +8,18 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { txUrl } from '@/lib/sol/config';
 import { compact, odds, money, moreActivity, signed, usePnl, useRecord } from '@/lib/gd/client';
+import { clock, dayMonth, daysFrom, longDay, sameYear, useTz } from '@/lib/gd/time';
 import type { Activity, PnlPoint } from '@/lib/gd/types';
 import { Updating } from './Loading';
 
 const tone = (n: number) => (n > 0.004 ? 'up' : n < -0.004 ? 'dn' : '');
-const day = (unix: number) => new Date(unix * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const day = (unix: number) => dayMonth(unix * 1000);
 
 /** Realized P&L as a line over time, with a zero line and a finger-follow readout. */
 /** `quiet` hides the running total until a finger is on the line, for places that already show
  *  Jupiter's own profit figure (the two are tallied differently and rarely match to the cent). */
 export function PnlChart({ points, height = 180, caption, quiet }: { points: PnlPoint[]; height?: number; caption?: string; quiet?: boolean }) {
+  useTz();
   const W = 600, H = height, pad = 8;
   const [hover, setHover] = useState<number | null>(null);
   const box = useRef<SVGSVGElement>(null);
@@ -137,6 +139,7 @@ function Icon({ k }: { k: Activity['kind'] }) {
 }
 
 function Row({ a }: { a: Activity & { run?: number } }) {
+  useTz();
   const amount = a.kind === 'filled' ? `−${money(a.costUsd)}` : a.kind === 'sold' ? `+${money(a.proceedsUsd)}` : a.kind === 'collected' ? `+${money(a.payoutUsd)}` : a.kind === 'lost' ? (a.pnlUsd != null ? money(a.pnlUsd) : '$0.00') : a.kind === 'refunded' ? 'Returned' : money(a.costUsd || null);
   const detail = a.kind === 'filled' ? `Odds ${odds(a.price)}${a.feeUsd ? ` · fee ${money(a.feeUsd)}` : ''}`
     : a.kind === 'sold' ? (a.pnlUsd != null ? `${signed(a.pnlUsd)} on the bet` : 'Before the result')
@@ -154,23 +157,22 @@ function Row({ a }: { a: Activity & { run?: number } }) {
       </span>
       <span className="r">
         <b className={`d ${a.kind === 'collected' || a.kind === 'sold' ? 'up' : a.kind === 'lost' ? 'dn' : ''}`}>{amount}</b>
-        <span>{new Date(a.at * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}{a.signature && <> · <a href={txUrl(a.signature)} target="_blank" rel="noreferrer">Receipt</a></>}</span>
+        <span>{clock(a.at * 1000)}{a.signature && <> · <a href={txUrl(a.signature)} target="_blank" rel="noreferrer">Receipt</a></>}</span>
       </span>
     </div>
   );
 }
 
 function dayLabel(unix: number, now: number) {
-  const d = new Date(unix * 1000); d.setHours(0, 0, 0, 0);
-  const t = new Date(now); t.setHours(0, 0, 0, 0);
-  const diff = Math.round((t.getTime() - d.getTime()) / 86400_000);
+  const diff = daysFrom(unix * 1000, now);
   if (diff === 0) return 'Today';
-  if (diff === 1) return 'Yesterday';
-  return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) });
+  if (diff === -1) return 'Yesterday';
+  return longDay(unix * 1000, undefined, !sameYear(unix * 1000, now));
 }
 
 /** Every order, sale, win and loss, newest first, grouped by day, with receipts. */
 export function ActivitySection({ owner, mine }: { owner: string; mine: boolean }) {
+  useTz();
   const { data, err } = useRecord(owner);
   const [extra, setExtra] = useState<{ owner: string; rows: Activity[]; next: number; more: boolean } | null>(null);
   const [busy, setBusy] = useState(false);

@@ -1,3 +1,4 @@
+import { clock, dayMonth } from '@/lib/gd/time';
 // A live price chart that glides, drawn on a canvas every animation frame.
 //
 // Five things make a discrete feed read as continuous motion (learned from DeepBook's Predict chart):
@@ -98,8 +99,8 @@ export function createLiveChart(canvas: HTMLCanvasElement, opts: { spanMs: numbe
   };
   const timeLabel = (t: number) => {
     const d = new Date(t);
-    if (spanMs > 2 * DAY) return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    if (spanMs > 2 * DAY) return dayMonth(d.getTime());
+    return clock(d.getTime());
   };
 
   const frame = (perfNow: number) => {

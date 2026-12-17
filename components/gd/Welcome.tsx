@@ -1,10 +1,11 @@
 'use client';
 
-// First visit: pick your teams. One dark screen over the board with the teams playing this week,
-// grouped by league. Tap a crest to follow it: it lifts, gets a ring, and a copy of it arcs into the
-// tray at the bottom. "Show my games" lands on For you, where those teams' games now lead. Skipping
-// is one tap, always. Shown once per device (or with ?welcome=1, for a demo). The picks are the
-// same list the For you sheet edits (lib/gd/teams.ts): kept on this device, no sign-in.
+// Pick your teams. Never the first thing a visitor sees: after their first tap, scroll or key, a
+// small card offers it, and "Not now" is remembered. Picking opens one dark screen over the board
+// with the teams playing this week, grouped by league. Tap a crest to follow it: it lifts, gets a
+// ring, and a copy of it arcs into the tray at the bottom. "Show my games" lands on For you, where
+// those teams' games now lead. Offered once per device (?welcome=1 opens it at once, for a demo).
+// The picks are the same list the For you sheet edits (lib/gd/teams.ts): kept on this device.
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Game, Score } from '@/lib/gd/types';
@@ -312,26 +313,59 @@ function Sheet({ teams, onDone }: { teams: Pick[]; onDone: (landOnTeams: boolean
   );
 }
 
-/** Mounted on the board. Decides once whether this visitor sees the picker. */
+/** A small card offering the picker: shown after the visitor's first tap, scroll or key, never
+ *  over the board on arrival. "Not now" is remembered like a finished pick. */
+function Ask({ teams, onPick, onLater }: { teams: Pick[]; onPick: () => void; onLater: () => void }) {
+  const faces = useMemo(() => [...teams].sort((a, b) => Number(!!b.logo) - Number(!!a.logo) || b.vol - a.vol).slice(0, 3), [teams]);
+  return (
+    <div className="gd-wel-ask" role="dialog" aria-label="Pick your teams">
+      <span className="faces" aria-hidden>{faces.map((t) => <span key={t.key} className="f"><Disc t={t} /></span>)}</span>
+      <span className="t"><b>Pick your teams</b><span>Their games show first.</span></span>
+      <button type="button" className="gd-pill ink sm" onClick={onPick}>Pick teams</button>
+      <button type="button" className="x" aria-label="Not now" onClick={onLater}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  );
+}
+
+/** Mounted on the board. Decides once whether this visitor is offered the picker. */
 export default function Welcome({ games, scores, now, owner }: { games: Game[]; scores: Record<string, Score | undefined>; now: number; owner: string | null }) {
   const [list, setList] = useState<Pick[] | null>(null);
+  const [ask, setAsk] = useState(false);
+  const [poked, setPoked] = useState(false);
   const decided = useRef(false);
   const teams = useMemo(() => teamsOf(games, scores, now), [games, scores, now]);
 
   useEffect(() => {
     if (decided.current || teams.length < 4) return;
-    // A beat after the board paints, so a returning wallet has time to reconnect.
-    const t = setTimeout(() => {
-      if (decided.current) return;
+    const force = new URLSearchParams(window.location.search).get('welcome') === '1';
+    if (force) {
+      // Asked for by address (?welcome=1): open it now. A timer, so the open is a response to the page, not part of this render.
       decided.current = true;
-      const force = new URLSearchParams(window.location.search).get('welcome') === '1';
-      let seen = false;
-      try { seen = localStorage.getItem(SEEN) === '1' || JSON.parse(localStorage.getItem('sesame.teams') ?? '[]').length > 0; } catch { seen = true; }
-      if (force || (!seen && !owner)) setList(teams);
-    }, 650);
-    return () => clearTimeout(t);
+      const t = setTimeout(() => setList(teams), 0);
+      return () => clearTimeout(t);
+    }
+    let seen = false;
+    try { seen = localStorage.getItem(SEEN) === '1' || JSON.parse(localStorage.getItem('sesame.teams') ?? '[]').length > 0; } catch { seen = true; }
+    if (seen || owner) { decided.current = true; return; }
+    // Wait for the visitor to do something first (a tap, a scroll, a key), then offer it a moment later.
+    const first = () => { if (decided.current) return; decided.current = true; off(); setPoked(true); };
+    const onScroll = () => { if (window.scrollY > 160) first(); };
+    const off = () => { window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first); window.removeEventListener('scroll', onScroll); };
+    window.addEventListener('pointerdown', first, { passive: true });
+    window.addEventListener('keydown', first);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return off;
   }, [teams, owner]);
+  useEffect(() => {
+    if (!poked) return;
+    const t = setTimeout(() => setAsk(true), 1400);
+    return () => clearTimeout(t);
+  }, [poked]);
 
+  const later = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* private window */ } setAsk(false); };
+  if (ask && !list && !owner) return <Ask teams={teams} onPick={() => { setAsk(false); setList(teams); }} onLater={later} />;
   if (!list) return null;
   return (
     <Sheet teams={list} onDone={(landOnTeams) => {

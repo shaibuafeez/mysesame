@@ -23,6 +23,7 @@ import { nameOf, tailHref } from '@/lib/gd/people';
 import { PerpsRow } from './Social';
 import { HumanBadge } from './Human';
 import { VerifyHuman } from './WorldVerify';
+import { dayMonth } from '@/lib/gd/time';
 
 const PROFILE_EVENT = 'gd:profile';
 /** Opens the profile sheet for any wallet, from anywhere on game day. */
@@ -214,7 +215,7 @@ function ProfileSheet({ owner, onClose }: { owner: string; onClose: () => void }
             <div><small>Profit</small><b className={`d ${p && p.realizedPnlUsd > 0 ? 'up' : p && p.realizedPnlUsd < 0 ? 'dn' : ''}`}>{p ? signedCompact(p.realizedPnlUsd) : '-'}</b></div>
             <div><small>Volume</small><b className="d">{p ? compact(p.volumeUsd) : '-'}</b></div>
           </div>
-          {line && line.pnl.length > 2 ? <PnlChart points={line.pnl} height={120} quiet caption={`from their history, ${new Date(line.pnl[0].at * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} on`} /> : !line ? <span className="gd-sk" style={{ height: 150 }} /> : null}
+          {line && line.pnl.length > 2 ? <PnlChart points={line.pnl} height={120} quiet caption={`from their history, ${dayMonth(line.pnl[0].at * 1000)} on`} /> : !line ? <span className="gd-sk" style={{ height: 150 }} /> : null}
           {!you && openBets.length > 0 && <div className="gd-pp-feed">{openBets.map((b) => <BetCard key={b.id} b={b} now={clock} compact />)}</div>}
           {!you && <PerpsRow owners={[owner]} title="Open trades" />}
           <button type="button" className="gd-pill ink" onClick={() => { onClose(); if (you) router.push('/gameday/book'); else router.push(`/gameday/book?watch=${owner}`); }}>

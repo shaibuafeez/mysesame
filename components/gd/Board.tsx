@@ -27,7 +27,8 @@ import { AppleMark } from './payIcons';
 import { TryDemo } from './Demo';
 import Welcome from './Welcome';
 import { GameCard, NightHero, useGoalMarks, useNightBets } from './Night';
-import { useDemo } from '@/lib/gd/demo';
+import { startDemo, useDemo } from '@/lib/gd/demo';
+import { clock } from '@/lib/gd/time';
 
 const heroLogo = (t: Game['left']) => (kindOf(t.logo) === 'flag' ? 62 : 88);
 
@@ -253,7 +254,7 @@ function Tonight({ next, now }: { next: Game | null; now: number }) {
                 : a.kind === 'final' ? 'FT' : a.kind === 'period' ? 'II' : a.kind === 'score' ? '+1' : '!'}
             </span>
             <span>{a.text}</span>
-            <span className="t">{new Date(a.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+            <span className="t">{clock(a.at)}</span>
           </Link>
         ))}
         {next && (
@@ -272,6 +273,34 @@ function Tonight({ next, now }: { next: Game | null; now: number }) {
 
 /** The board. With `only` (the Esports tab), one sport's board: its live matches, what is next, and
  *  your bets on it, without the rest of the home page. */
+/** A new visitor's first look: what Sesame is and why it is on Solana, with practice mode (live
+ *  games, pretend money, no sign-in) one tap away. Starting it scrolls to the live games. */
+function Hello({ phone = false }: { phone?: boolean }) {
+  const go = () => {
+    startDemo();
+    setTimeout(() => document.getElementById(phone ? 'nb-live-h' : 'live-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+  return phone ? (
+    <section className="nb-hello" aria-label="Sesame">
+      <h1>Live sports, real odds.<span>Every bet settled on Solana.</span></h1>
+      <div className="b">
+        <button type="button" className="nb-cta" onClick={go}>Try practice mode</button>
+        <SignInButton label="Sign in" className="nb-cta2" />
+        <small>$100 of practice money. No sign-in needed.</small>
+      </div>
+    </section>
+  ) : (
+    <section className="gd-hello nb-dk" aria-label="Sesame">
+      <h1>Live sports, real odds.<span>Every bet settled on Solana.</span></h1>
+      <div className="b">
+        <button type="button" className="gd-pill ink" onClick={go}>Try practice mode</button>
+        <SignInButton label="Sign in" className="glass" />
+        <small>$100 of practice money. No sign-in needed.</small>
+      </div>
+    </section>
+  );
+}
+
 export default function BoardScreen({ initial, only }: { initial?: Board | null; only?: string }) {
   const gd = useGD();
   const { book, owner, own, watching, watch } = gd;
@@ -378,6 +407,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
 
   return (
     <main className="gd-main" id="top">
+      {night.length === 0 && !owner && !demoOn && <Hello />}
       {/* The top line only when it has something to say: an empty one left a 100px gap. */}
       {(head || (watching && !own) || (owner && openPs.length > 0)) && (
         <section className="gd-mast">
@@ -396,13 +426,8 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
 
       <div className="nb-ph">
         {night.length > 0 && <NightHero bets={night} games={allGames} scores={scores} seen={seen} theirs={theirs} />}
+        {night.length === 0 && !owner && !demoOn && <Hello phone />}
         {stage && <GameCard g={stage} s={scores[stage.id]} now={now} bets={[]} seen={seen} p={phPick(stage)} look="stage" />}
-        {night.length === 0 && !owner && !demoOn && (
-          <section className="nb-hello" aria-label="Sesame">
-            <h1>Your calls,<span>live with friends.</span></h1>
-            <div className="b"><SignInButton label="Sign in to bet" className="nb-cta" /><TryDemo className="nb-cta2" /></div>
-          </section>
-        )}
         {board && heldGames.some((g) => !g.live) && (
           <section className="nb-sec" aria-labelledby="nb-mine-h">
             <div className="nb-sh"><h2 id="nb-mine-h">{theirs ? 'Their games' : 'Your games'}</h2><span>{heldGames.length}</span></div>

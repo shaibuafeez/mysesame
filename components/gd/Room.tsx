@@ -21,6 +21,7 @@ import Ticket, { type Pick as TicketPick, type Tail } from './Ticket';
 import { Eye, useLiveList } from './Live';
 import { HumanBadge } from './Human';
 import { Footer } from './Chrome';
+import { clock } from '@/lib/gd/time';
 
 // ── small pieces ────────────────────────────────────────────────────────────────────────────────
 
@@ -445,7 +446,7 @@ function swingsOf(pts: [number, number][]): [number, number][] {
   }
   return out.slice(-5);
 }
-const hhmm = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const hhmm = (ms: number) => clock(ms);
 
 /** The leader's chance through the game, big moves and goals marked. */
 function ChanceChart({ chance, ss, lead: given, kickoff, now, marks, over }: { chance: Chance | null; ss: Side[]; lead: Side | null; kickoff: number | null; now: number; marks: { at: number; label: string }[]; over: boolean }) {

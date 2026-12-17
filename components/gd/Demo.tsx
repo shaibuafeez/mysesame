@@ -9,6 +9,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { odds, isOver, money, periodLabel, signed, useNow, usePoll } from '@/lib/gd/client';
 import { upDownSide } from '@/lib/gd/rounds';
+import { isThin } from '@/lib/gd/odds';
 import { cashOutDemo, DEMO_CASH, demoSellPrice, placeDemo, resetDemo, startDemo, stopDemo, useDemo, type DemoBet } from '@/lib/gd/demo';
 import type { EventMarkets, EventView, Game, Mkt } from '@/lib/gd/types';
 import { Logo } from './parts';
@@ -29,9 +30,8 @@ export function DemoBanner() {
   if (!d.on) return null;
   return (
     <div className="gd-demo-bar" role="status">
-      <span className="dot" aria-hidden />
-      <b>Demo mode, no real money</b>
-      <Link href="/gameday/book" className="cash">{money(d.cash)}</Link>
+      <Link href="/gameday/book" className="bal" aria-label={`Practice balance ${money(d.cash)}, see your practice bets`}><span className="gd-demo-badge">Practice</span><b>{money(d.cash)}</b></Link>
+      <span className="lbl">Demo mode, no real money</span>
       <button type="button" onClick={stopDemo}>End</button>
     </div>
   );
@@ -59,7 +59,10 @@ export function DemoTicket({ m, isYes, label: named, g, onClose, over = false }:
   const price = isYes ? m.price.buyYes : m.price.buyNo;
   const label = named ?? sideLabelOf(m, isYes);
   const pays = price && amount >= 1 ? amount / price : null;
-  const block = over ? 'This game is over.' : m.status !== 'open' ? 'This market is closed.' : price == null ? 'Few offers right now.' : amount > d.cash ? `You have ${money(d.cash)} of practice money.` : null;
+  // A thin book (buy far above sell) would show a big loss the moment the bet is placed: the real
+  // ticket refuses those prices, and so does practice.
+  const thin = isThin(m.price);
+  const block = over ? 'This game is over.' : m.status !== 'open' ? 'This market is closed.' : price == null || thin ? 'Few offers right now.' : amount > d.cash ? `You have ${money(d.cash)} of practice money.` : null;
   // A bet on a game follows the game's score in the practice book; anything else follows its market.
   const go = () => { const e = placeDemo(m, isYes, label, amount, price ?? 0, g?.left ? 'game' : 'market'); if (e) setErr(e); else setPlaced(true); };
   return (
@@ -81,8 +84,8 @@ export function DemoTicket({ m, isYes, label: named, g, onClose, over = false }:
           <div className="gd-amt"><span>$</span><input aria-label="Practice amount in dollars" inputMode="decimal" value={amt} onChange={(e) => { setErr(''); setAmt(e.target.value.replace(/[^\d.]/g, '')); }} /></div>
           <div className="gd-adds">{[5, 10, 25].map((v) => <button key={v} type="button" className="gd-pill glass sm" onClick={() => setAmt(String(v))}>${v}</button>)}</div>
           <div className="gd-q">
-            <div><span>Odds</span><b>{price != null ? odds(price) : 'Few offers'}</b></div>
-            <div><span>Payout if right</span><b>{pays != null ? money(pays) : ''}</b></div>
+            <div><span>Odds</span><b>{price != null && !thin ? odds(price) : 'Few offers'}</b></div>
+            <div><span>Payout if right</span><b>{pays != null && !thin ? money(pays) : ''}</b></div>
           </div>
           {(block || err) && <p className="gd-note err" role="alert">{err || block}</p>}
           <Slide label={`Slide to bet ${money(amount, amount % 1 ? 2 : 0)} for practice`} a11y={`Practice bet, ${money(amount, amount % 1 ? 2 : 0)} on ${label}`} disabled={!!block || amount < 1} onConfirm={go} />
@@ -105,17 +108,22 @@ function Row({ b, onValue }: { b: DemoBet; onValue: (id: string, v: number | nul
   const g = ev?.game, s = ev?.score;
   const score = s?.left != null && s.right != null && !/\s/.test(s.left) ? `${s.left} : ${s.right}` : null;
   const pnl = value != null ? value - b.amount : null;
+  // Selling now gets the best offer to buy, a little under the price paid: a fresh bet is worth less
+  // than its stake by about the spread, not because anything went wrong.
+  const spread = !settled && px != null && px < b.price - 0.0005;
   return (
     <article className="gd-card gd-demo-row">
+      <span className="gd-demo-chip">Practice</span>
       <div className="game">
         {s && !isOver(s) && s.live && <span className="gd-dot" aria-hidden />}
         <span className="t">{g ? tidy(g.title) : em ? em.title : market ? 'Loading…' : 'Loading the game…'}{s ? ` · ${periodLabel(s)}` : ''}</span>
         {g && score && <span className="sc"><Logo t={g.left} size={18} /><b>{score}</b><Logo t={g.right} size={18} /></span>}
       </div>
-      <div className="pick"><b>{b.label}</b><small>Staked {money(b.amount)} at {odds(b.price)}</small></div>
+      <div className="pick"><b>{b.label}</b><small>Staked {money(b.amount)}, bought at {odds(b.price)}</small></div>
       <div className="val">
-        <span><small>{settled ? (px === 1 ? 'Won' : 'Lost') : 'Worth now'}</small><b className="d">{value != null ? money(value) : '…'}</b>{pnl != null && <em className={pnl >= 0 ? 'up' : 'dn'}>{signed(pnl)}</em>}</span>
+        <span><small>{settled ? (px === 1 ? 'Won' : 'Lost') : 'Cash-out value'}</small><b className="d">{value != null ? money(value) : '…'}</b>{pnl != null && <em className={pnl >= 0 ? 'up' : 'dn'}>{signed(pnl)}</em>}</span>
       </div>
+      {spread && <small className="why">Cash-out value includes the spread, so a new bet starts a little under its stake.</small>}
       <Slide label={`${settled ? 'Slide to collect' : 'Slide to cash out'}${value != null ? ` ${money(value)}` : ''}`} a11y={`${settled ? 'Collect' : `Cash out ${b.label}`}${value != null ? `, ${money(value)} of practice money` : ''}`}
         disabled={value == null} onConfirm={() => { if (value != null) cashOutDemo(b.id, value); }} />
       {!settled && <small className="live">Live value, updates with prices</small>}
@@ -136,7 +144,8 @@ export function DemoBook() {
   const worth = open.reduce((a, b) => a + (vals[b.id] ?? b.amount), 0);
   const total = d.cash + worth;
   return (
-    <section className="gd-demo-book" aria-label="Your practice bets">
+    <section className="gd-demo-book" aria-labelledby="dm-h">
+      <div className="gd-sh"><div><h2 id="dm-h" className="gd-demo-h">Practice bets <span className="gd-demo-chip">Practice</span></h2></div></div>
       <div className="gd-demo-head">
         <div className="top"><b>Demo mode, no real money</b><button type="button" className="gd-pill glass sm" onClick={stopDemo}>End demo</button></div>
         <small>Practice money</small>

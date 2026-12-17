@@ -12,6 +12,7 @@ import { cashOutDemo, demoSellPrice, useDemo } from '@/lib/gd/demo';
 import type { Chance, Game, Position, Score } from '@/lib/gd/types';
 import { leadOf, Logo, Photo, type Pic, sideName, sides, statusOf } from './parts';
 import { useGD } from './GD';
+import { clock, dayLabel, useTz } from '@/lib/gd/time';
 
 /** One open bet, real or practice, in the shape the board draws. */
 export interface NightBet {
@@ -171,17 +172,14 @@ type Look = 'stage' | 'row' | 'tall';
 /** Kick-off as a clock and a day word, for a game that has not started. */
 function kick(g: Game, now: number): { time: string; day: string } | null {
   if (!g.beginAt) return null;
-  const d = new Date(g.beginAt * 1000), n = new Date(now);
-  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-  const tmr = new Date(n); tmr.setDate(n.getDate() + 1);
-  const day = d.toDateString() === n.toDateString() ? 'Today' : d.toDateString() === tmr.toDateString() ? 'Tomorrow' : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
-  return { time, day };
+  return { time: clock(g.beginAt * 1000), day: dayLabel(g.beginAt * 1000, now) };
 }
 
 /** A game on the phone board as a photo card: the stadium (or the broadcast) behind, the teams on
  *  it, and either the odds or your bet in glass at the foot. Three sizes: the stage (the night's
  *  big game), a row, and a tall card for the rail of later games. The whole card opens the game. */
 export function GameCard({ g, s, now, bets, seen, theirs, p, look = 'row' }: { g: Game; s?: Score; now: number; bets: NightBet[]; seen: Seen; theirs?: boolean; p: Pic; look?: Look }) {
+  useTz();
   const { own } = useGD();
   const [open, setOpen] = useState(false);
   const st = statusOf(g, s, now);

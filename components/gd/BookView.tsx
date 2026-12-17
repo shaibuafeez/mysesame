@@ -22,6 +22,8 @@ import { ActivitySection, RecordSection } from './Record';
 import { Glyph } from './Agent';
 import { useAgent } from '@/lib/gd/agentClient';
 import { DemoBook } from './Demo';
+import { useDemo } from '@/lib/gd/demo';
+import { clockSec, dayMonth, longDay } from '@/lib/gd/time';
 
 const gameName = (g: Game) => g.title.replace(/^[^:]{2,40}:\s+/, '').replace(/\s*\(BO\d+\)(\s+-\s+.*)?$/i, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+vs\.?\s+/i, ' v ');
 const tone = (n: number) => (n > 0.004 ? 'up' : n < -0.004 ? 'dn' : '');
@@ -30,12 +32,13 @@ const tone = (n: number) => (n > 0.004 ? 'up' : n < -0.004 ? 'dn' : '');
 const SHADES = ['var(--ink)', 'var(--ink2)', 'var(--ink4)', 'var(--ink5)', 'var(--track2)', 'var(--track)'];
 
 /** One game you hold: its live state, each bet on it (bought at, now), and what it is worth and pays. */
-function BetCard({ x, s, now }: { x: GameExposure; s?: Score; now: number }) {
+function BetCard({ x, s, now, theirs = false }: { x: GameExposure; s?: Score; now: number; theirs?: boolean }) {
   const g = x.game;
   const st = statusOf(g, s, now);
   const [l, r] = leadOf(s);
   return (
-    <Link href={`/gameday/${encodeURIComponent(g.id)}`} className="gd-card gd-bet gd-lift">
+    <Link href={`/gameday/${encodeURIComponent(g.id)}`} className={`gd-card gd-bet gd-lift${theirs ? ' theirs' : ''}`}>
+      {theirs && <span className="gd-their">Their bet</span>}
       <span className="top">
         <span className="lg"><Logo t={g.left} size={30} /><Logo t={g.right} size={30} /></span>
         <span className="who">
@@ -73,7 +76,7 @@ function QuestionCard({ p }: { p: Position }) {
   return (
     <Link href={p.eventId ? `/gameday/q/${encodeURIComponent(p.eventId)}` : '/gameday'} className="gd-card gd-bet gd-lift">
       <span className="top">
-        <span className="who"><b>{p.eventTitle ?? p.marketTitle}</b><span className="st">{p.category ? catLabel(p.category) : 'Question'}{p.closeTime ? ` · closes ${new Date(p.closeTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}</span></span>
+        <span className="who"><b>{p.eventTitle ?? p.marketTitle}</b><span className="st">{p.category ? catLabel(p.category) : 'Question'}{p.closeTime ? ` · closes ${dayMonth(new Date(p.closeTime).getTime())}` : ''}</span></span>
       </span>
       <span className="legs"><LegRow p={p} /></span>
       <span className="nums">
@@ -99,7 +102,7 @@ function Summary({ worth, cost, best, worst, swing, bets, games, questions, clai
         <span className="k">Worth now</span>
         <b className="d">{money(worth)}</b>
         <span className={`chg ${tone(pnl)}`}>{signed(pnl)} since {who} bought</span>
-        <span className="upd">Live value, updates with prices · {new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+        <span className="upd">Live value, updates with prices · {clockSec(at)}</span>
       </div>
       <div className="facts">
         <div><span>In play</span><b className="d">{money(cost)}</b><em>{bets} bet{bets === 1 ? '' : 's'}{games ? ` on ${games} game${games === 1 ? '' : 's'}` : ''}{questions ? `${games ? ',' : ' on'} ${questions} question${questions === 1 ? '' : 's'}` : ''}</em></div>
@@ -201,6 +204,7 @@ function BookIntro() {
           {live.owner && <button type="button" className="gd-pill glass" onClick={() => watch(live.owner)}>See their bets</button>}
         </div>
       </section>
+      <DemoBook />
       <Preview owner={live.owner} state={live.state} />
     </>
   );
@@ -213,7 +217,7 @@ function Preview({ owner, state }: { owner: string | null; state: 'idle' | 'busy
   const sum = useMemo(() => (data ? summarise(data.games, data.positions) : null), [data]);
   return (
     <div className="gd-bk-prev" aria-label="Someone’s live bets from the public feed">
-      <span className="tag"><span className="gd-dot" />Someone&rsquo;s live bets · read only</span>
+      <h2 className="tag"><span className="gd-dot" />Someone else&rsquo;s live bets, read only. Not yours.</h2>
       {!sum ? <div className="sk">{state === 'none' ? <p className="gd-empty">No live bets to show right now.</p> : <SkBets n={2} />}</div>
         : !sum.games.length && !(data?.others?.length) ? <p className="gd-empty">All settled.</p> : (
         <>
@@ -222,8 +226,8 @@ function Preview({ owner, state }: { owner: string | null; state: 'idle' | 'busy
             <div><span>In play</span><b className="d">{money(sum.cost)}</b></div>
             <div><span>Payout if all are right</span><b className="d up">{money(sum.best)}</b></div>
           </div>
-          {data && <p className="upd">Live value, updates with prices · {new Date(data.now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</p>}
-          <div className="gd-bets">{sum.games.slice(0, 4).map((x) => <BetCard key={x.game.id} x={x} s={data?.scores[x.game.id]} now={now} />)}</div>
+          {data && <p className="upd">Live value, updates with prices · {clockSec(data.now)}</p>}
+          <div className="gd-bets">{sum.games.slice(0, 4).map((x) => <BetCard key={x.game.id} x={x} s={data?.scores[x.game.id]} now={now} theirs />)}</div>
         </>
       )}
     </div>
@@ -254,6 +258,7 @@ function AgentBets() {
 export default function BookView() {
   const { board, book, owner, own, watching, watch } = useGD();
   const { address } = useSolWallet();
+  const demoOn = useDemo().on;
   const now = useNow(30_000);
   const positions = useMemo(() => book?.positions ?? [], [book]);
   const others = useMemo(() => book?.others ?? [], [book]);
@@ -275,10 +280,9 @@ export default function BookView() {
     const top = [...(live.length ? live : sum.games)].sort((a, b) => gap(b) - gap(a))[0];
     return top ? { id: top.game.id, title: `${shortName(top.game.left.name)} v ${shortName(top.game.right.name)}`, usd: gap(top), live: live.includes(top) } : null;
   }, [sum, scores]);
-  const day = new Date(now).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const day = longDay(now);
   return (
     <main className="gd-main" id="top">
-      <DemoBook />
       {!owner ? <BookIntro /> : (
         <>
           <section className="gd-mast">
@@ -291,6 +295,9 @@ export default function BookView() {
               {watching && !own && <button type="button" className="gd-pill glass" style={{ height: 44, font: '600 14px var(--font-body)' }} onClick={() => watch(null)}>{address ? 'Back to your bets' : 'Stop watching'}</button>}
             </div>
           </section>
+
+          {/* Your practice bets sit under your own title; while viewing someone else's book they stay out of it. */}
+          {own && <DemoBook />}
 
           {!book ? <><SkPanel height={180} /><SkBets n={2} /></> : (
             <>
@@ -306,7 +313,7 @@ export default function BookView() {
 
               {sum.games.length > 0 && (
                 <section className="gd-sec" aria-labelledby="bg-h">
-                  <div className="gd-sh"><div><h2 id="bg-h">Open bets</h2></div></div>
+                  <div className="gd-sh"><div><h2 id="bg-h">{own ? (demoOn ? 'Real bets' : 'Open bets') : 'Their open bets'}</h2></div></div>
                   <div className="gd-bets">{sum.games.map((x) => <BetCard key={x.game.id} x={x} s={scores[x.game.id]} now={now} />)}</div>
                 </section>
               )}

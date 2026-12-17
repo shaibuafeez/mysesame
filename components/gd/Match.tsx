@@ -25,6 +25,7 @@ import { LivePlayer } from './Watch';
 import { SkHero, SkRows, isGone } from './Loading';
 import { finishViewNav } from './ViewNav';
 import { Roll } from './Roll';
+import { clock } from '@/lib/gd/time';
 
 /** The kickoff before a game starts: the day small on top, the time big, so it fits beside both crests. */
 function Kickoff({ at, now }: { at: number | null; now: number }) {
@@ -128,7 +129,7 @@ function ChanceCard({ v, marketId }: { v: EventView; marketId: string | null }) 
   const lo = Math.max(0, Math.min(...vs) - 4), hi = Math.min(100, Math.max(...vs) + 4);
   const X = (t: number) => ((t - t0) / Math.max(1, t1 - t0)) * W, Y = (c: number) => 8 + ((hi - c) / Math.max(1, hi - lo)) * (H - 16);
   const d = pts.map(([t, c], i) => `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(c).toFixed(1)}`).join(' ');
-  const hm = (t: number) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const hm = (t: number) => clock(t);
   const last = pts[pts.length - 1];
   return (
     <section className="nb-chance" aria-label={`${side.name} chance`}>

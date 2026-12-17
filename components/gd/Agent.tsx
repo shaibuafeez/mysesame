@@ -15,6 +15,7 @@ import {
 import type { Game } from '@/lib/gd/types';
 import { openAddMoney, Sheet, SignInButton } from './Account';
 import { Logo } from './parts';
+import { dayMonth, useTz } from '@/lib/gd/time';
 
 // ── small parts ─────────────────────────────────────────────────────────────────────────────────
 
@@ -88,7 +89,7 @@ function ago(at: number, now: number) {
   if (m < 1) return 'now';
   if (m < 60) return `${m}m`;
   const h = Math.round(m / 60);
-  return h < 24 ? `${h}h` : new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return h < 24 ? `${h}h` : dayMonth(at);
 }
 
 const isSet = (v: AgentView | null) => v?.status === 'on' || v?.status === 'paused';
@@ -289,6 +290,7 @@ function Withdraw({ v, onClose }: { v: AgentView; onClose: () => void }) {
 // ── controls ────────────────────────────────────────────────────────────────────────────────────
 
 export function Controls({ v, onEdit }: { v: AgentView; onEdit: () => void }) {
+  useTz();
   const a = useAgent();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');

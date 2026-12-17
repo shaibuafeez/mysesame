@@ -9,6 +9,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { isOver, odds } from '@/lib/gd/client';
+import { clock, useTz } from '@/lib/gd/time';
 import type { Game, Score } from '@/lib/gd/types';
 import { Photo, photoFor, shortName, sides } from './parts';
 import Ticket, { type Pick } from './Ticket';
@@ -33,20 +34,43 @@ export function LivePlayer({ g, s, pick, onPick, showTicket, full, setFull, onCl
   g: Game; s: Score | null; pick: Pick | null; onPick: (p: Pick | null) => void; showTicket: boolean;
   full: boolean; setFull: (f: boolean) => void; onClose: () => void;
 }) {
+  useTz();
   const box = useRef<HTMLElement>(null);
   const ss = sides(g);
   // A platform's player cannot tell this page whether its stream is live: an offline channel just
-  // shows black. If the player has not loaded after eight seconds (blocked, or the platform is
-  // down), the game's poster replaces it, with the way to the platform; if it loaded, a hint offers
-  // the same way out and a manual "Hide video". Either way the prices and ticket keep working.
+  // shows black, and a live one can take ten seconds or more to start (ads and a pre-roll come
+  // first). So until the player has loaded, the game's poster says "Loading the stream", not
+  // "unavailable". Only a failed load, or no load at all after 25 seconds, shows "Stream
+  // unavailable", with the live score and its updates and the way to the platform. Once loaded,
+  // a hint after a while offers the same way out and a manual "Hide video". The prices and the
+  // ticket keep working throughout.
   const [loaded, setLoaded] = useState(false);
   const [late, setLate] = useState(false);
+  const [gone, setGone] = useState(false);
   const [failed, setFailed] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [hintOff, setHintOff] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setLate(true), 8000); return () => clearTimeout(t); }, [g.id]);
-  const poster = hidden || failed || (late && !loaded);
-  const hint = late && loaded && !hintOff && !poster;
+  useEffect(() => {
+    const a = setTimeout(() => setLate(true), 8000);
+    const b = setTimeout(() => setGone(true), 25000);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [g.id]);
+  const off = hidden || failed || (gone && !loaded);
+  const loading = !off && !loaded;
+  const hint = late && loaded && !hintOff && !off;
+  // Score changes seen while this page is open: what the fallback shows in place of the stream.
+  const [log, setLog] = useState<{ at: number; l: string; r: string; p: string | null }[]>([]);
+  const last = useRef('');
+  useEffect(() => {
+    if (s?.left == null || s.right == null) return;
+    const k = `${s.left}-${s.right}`;
+    if (k === last.current) return;
+    const first = !last.current;
+    last.current = k;
+    const row = { at: Date.now(), l: s.left, r: s.right, p: s.period };
+    // Appends a score the feed just delivered.
+    setLog((x) => (first ? [row] : [row, ...x].slice(0, 5)));
+  }, [s?.left, s?.right, s?.period]);
 
   // Leaving native full screen (Esc, the system gesture) ends ours too; Esc also ends the
   // in-page version used where a page cannot go full screen (iPhone Safari).
@@ -78,18 +102,33 @@ export function LivePlayer({ g, s, pick, onPick, showTicket, full, setFull, onCl
   return (
     <section ref={box} className={`gd-live${full ? ' full' : ''}`} aria-label={`${g.title}, live on ${PLATFORM[g.stream!.kind]}`}>
       <div className="gd-live-v">
-        {/* The player stays mounted behind a timed-out poster, so a slow one still takes over when it loads. */}
+        {/* The player stays mounted behind the poster, so a slow one still takes over the moment it loads. */}
         {!hidden && !failed && (
           <iframe src={embedUrl(g)} title={`${g.title}, live on ${PLATFORM[g.stream!.kind]}`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen
             onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
         )}
-        {poster && (
-          <div className="gd-live-off">
+        {(off || loading) && (
+          <div className={`gd-live-off${loading ? ' wait' : ''}`}>
             <Photo g={g} p={g.sport === 'Esports' ? null : photoFor(g)} />
-            <div className="msg">
-              <b>Stream unavailable</b>
-              <a href={g.stream!.url} target="_blank" rel="noreferrer">Open on {PLATFORM[g.stream!.kind]}</a>
-            </div>
+            {loading ? (
+              <div className="msg" role="status"><span className="gd-live-spin" aria-hidden /><b>Loading the stream</b></div>
+            ) : (
+              <div className="msg">
+                <b>Stream unavailable</b>
+                {s?.left != null && (
+                  <span className="sc">
+                    {shortName(g.left.name)} <em className="d">{s.left}<i>:</i>{s.right}</em> {shortName(g.right.name)}
+                    {(s.period || s.elapsed) && <small>{[s.period, s.elapsed].filter(Boolean).join(', ')}</small>}
+                  </span>
+                )}
+                {log.length > 1 && (
+                  <ol className="ups" aria-label="Score updates">
+                    {log.slice(0, 4).map((x) => <li key={x.at}><span>{clock(x.at)}</span><b className="d">{x.l}:{x.r}</b>{x.p && <small>{x.p}</small>}</li>)}
+                  </ol>
+                )}
+                <a href={g.stream!.url} target="_blank" rel="noreferrer">Open on {PLATFORM[g.stream!.kind]}</a>
+              </div>
+            )}
           </div>
         )}
         {hint && (
