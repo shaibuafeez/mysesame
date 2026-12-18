@@ -145,22 +145,34 @@ local function pulse()
 end
 
 ---------------------------------------------------------------------------------------------------
--- The radio: the mesh and Wi-Fi share it. Unless Wi-Fi sits on the mesh channel, give it to
--- Wi-Fi for live games, and take it back only while the Nearby tab is open.
+-- The radio: the mesh and Wi-Fi share it. Opening an app with the mesh takes the radio from a
+-- Wi-Fi network on another channel. Give it back to Wi-Fi for live games, and take it for the mesh
+-- only while the Nearby tab is open. Checked every second from mesh.info(), not from a flag of our
+-- own, because the badge can take the radio again after we gave it back.
 
-local meshPaused = false
+local meshPaused = false   -- only for badges without mesh.info (before Solana OS 1.0.0)
 local function wantWifi()
-  if HAS_MESH and mesh.info and mesh.pause and not meshPaused then
+  if not (HAS_MESH and mesh.pause) then return end
+  if mesh.info then
     local i = mesh.info()
-    if not i.online then mesh.pause(); meshPaused = true end
+    if not i.online and not i.paused then mesh.pause() end
+  elseif not meshPaused then
+    mesh.pause(); meshPaused = true
   end
 end
 local function wantMesh()
-  if HAS_MESH and meshPaused and mesh.resume then mesh.resume(); meshPaused = false end
+  if not (HAS_MESH and mesh.resume) then return end
+  if mesh.info then
+    if mesh.info().paused then mesh.resume() end
+  elseif meshPaused then
+    mesh.resume(); meshPaused = false
+  end
 end
 local function sharing()   -- true when looking for badges stops live data
   return HAS_MESH and mesh.info and not mesh.info().online
 end
+-- Wi-Fi joined and the badge server reachable (Wi-Fi rejoins a few seconds after mesh.pause).
+local function connected() return not (badge and badge.online) or badge.online() end
 wantWifi()
 
 ---------------------------------------------------------------------------------------------------
@@ -550,6 +562,11 @@ local function place()
 end
 
 local function loadBoard(after)
+  if not connected() then
+    if not board then status = "Connecting to Wi-Fi..."; if screen == "games" then setRows(gamesRows()) end end
+    if after then after(false) end
+    return
+  end
   get("board", "board", function(v, e)
     if not v then
       status = why(e)
@@ -975,10 +992,11 @@ end
 local last = {board = -60000, bets = -60000, hi = 0, rows = 0, me = 0}
 timer.every(1000, function()
   local t = sys.millis()
+  if screen ~= "near" and screen ~= "pick" then wantWifi() end
   local live = not (screen == "near" or screen == "pick") or not sharing()
   if live and (screen == "games" or screen == "side" or screen == "stake") and t - last.board > 15000 then
     last.board = t
-    loadBoard(function(ok) if not ok then last.board = t - 10000 end end)   -- retry in 5 s
+    loadBoard(function(ok) if not ok then last.board = t - 14000 end end)   -- retry in 2 s
   end
   if live and (screen == "bets" or screen == "near") and t - last.bets > 15000 then
     last.bets = t
