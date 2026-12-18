@@ -4,9 +4,10 @@
 -- is kept on this badge. Challenges between badges are calls between friends, with no stakes.
 --
 -- Real money only through a Sesame agent paired from the owner's phone (Agent tab): the badge asks
--- (/api/badge/bet, with a PIN), Sesame's server places the bet with the agent's key, and Sesame
--- Limits on Solana refuses anything over the agent's daily budget. The badge holds no key and signs
--- nothing. Every launch starts on practice money.
+-- (/api/badge/bet, with a PIN), Sesame's server places the bet with the agent's key, and the agent's
+-- allowance on Solana (Sesame Limits, or a Swig wallet for agents set up before 8 December 2026)
+-- refuses anything over its daily budget. The badge holds no key and signs nothing. Every launch
+-- starts on practice money.
 --
 -- Look: black, one sans at 14, 20 and 32, 16 px margins, one accent (light blue) for what you
 -- picked. 12 (always mono) only in the mode band at the top, like the key hint at the bottom.
