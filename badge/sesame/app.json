@@ -1,0 +1,11 @@
+{
+  "id": "sesame",
+  "name": "Sesame",
+  "version": "0.1.0",
+  "summary": "Live games, real odds. Practice money, not real money.",
+  "icon": "play",
+  "accent": "8FD0FF",
+  "category": "games",
+  "permissions": ["http", "mesh", "led"],
+  "hosts": ["mysesame.app"]
+}

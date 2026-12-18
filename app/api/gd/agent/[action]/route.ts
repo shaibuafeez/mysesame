@@ -8,6 +8,9 @@
 //   cancel   { orderId }
 //   link     { reset? }                      → { token } the private link for AI apps and the app
 //   x-connect {}                             → { url } to approve on X; x-disconnect {} unlinks
+//   badge-check { code }                     → { badge } the Solana Breakpoint badge a pairing code is for
+//   badge-pair { code, pin }                 pairs that badge with this agent for 24 hours (website only)
+//   badge-unpair {}                          ends the badge's pairing
 // Website only (they end in a wallet signature):
 //   fund     { usd }                         → { transaction } more USDC into the agent's Swig wallet
 //   withdraw {}                              sweeps the pocket back now → { swept, transaction|null, vaultUsd }
@@ -22,7 +25,8 @@ import { addWebToken, getAgent, hashToken, logEvent, newId, newToken, seal, unse
 import { buildDailyUpdate, buildFund, buildSetup, buildVaultWithdraw, landed, SetupError, setupLanded, sweepPocket } from '@/lib/agent/swig';
 import * as L from '@/lib/agent/limitsWallet';
 import { forgetBalance, viewOf } from '@/lib/agent/view';
-import { isAddress, noStore } from '../../_shared';
+import { betsBlocked, countryOf, isAddress, noStore } from '../../_shared';
+import { pair, readCode, unpair, validCode, validPin } from '@/lib/badgePair';
 import { startAuth, USER_SCOPES } from '@/lib/x/api';
 import { X, xOn } from '@/lib/x/config';
 import { cardPost, newCardId, type Card } from '@/lib/x/card';
@@ -36,6 +40,7 @@ export const preferredRegion = ['lhr1', 'fra1', 'cdg1'];
 const say = (error: string, status = 400) => NextResponse.json({ error }, { status, headers: noStore });
 const ok = (data: unknown) => NextResponse.json(data, { headers: noStore });
 const APP_IDS: AgentAppId[] = ['claude', 'chatgpt', 'grok'];
+const BLOCKED = 'Betting is not available where you are.';
 
 export async function POST(req: Request, ctx: { params: Promise<{ action: string }> }) {
   const { action } = await ctx.params;
@@ -56,6 +61,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   try {
     switch (action) {
       case 'setup': {
+        if (betsBlocked(req)) return say(BLOCKED, 403);
         const rules = validRules(b.rules);
         if (!rules) return say('Pick a daily limit, a per-bet amount and at least one sport.');
         const cur = await getAgent(owner);
@@ -120,6 +126,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       }
 
       case 'ask': {
+        // A person on their own device (the website or the iPhone app). Asks relayed by an AI app
+        // arrive from that app's servers, so their country is not the person's.
+        if (!app && betsBlocked(req)) return say(BLOCKED, 403);
         if (typeof b.gameId !== 'string' || typeof b.text !== 'string') return say('Which game?');
         const [{ game }, cur] = await Promise.all([eventView(b.gameId), getAgent(owner)]);
         const v = await viewOf(cur, true);
@@ -190,6 +199,39 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         const cur = await getAgent(owner);
         if (cur.x) await kvDel(`x:user:${cur.x.id}`);
         const r = await updateAgent(owner, (r) => { if (r.x) { logEvent(r, 'app', `X unlinked: @${r.x.handle}`); r.x = null; } return r; });
+        return ok(await viewOf(r, true));
+      }
+
+      // The Solana Breakpoint badge (lib/badgePair.ts). Pairing happens here, on the person's own
+      // phone or computer, so this is where their country is checked; it lasts 24 hours.
+      case 'badge-check': {
+        if (!validCode(b.code)) return say('That code is not right. Show a new one on the badge.');
+        const c = await readCode(b.code);
+        if (!c) return say('That code has run out. Show a new one on the badge.');
+        return ok({ badge: c.badge });
+      }
+      case 'badge-pair': {
+        if (who.kind !== 'web') return say('Pair the badge from the website.', 403);
+        if (betsBlocked(req)) return say(BLOCKED, 403);
+        if (!validCode(b.code)) return say('That code is not right. Show a new one on the badge.');
+        if (!validPin(b.pin)) return say('Pick a 4-digit PIN.');
+        const cur = await getAgent(owner);
+        if (!cur.swig || (cur.status !== 'on' && cur.status !== 'paused')) return say('Turn your agent on first.');
+        const link = await pair(b.code, owner, b.pin, countryOf(req));
+        if (!link) return say('That code has run out. Show a new one on the badge.');
+        const old = cur.badge && cur.badge.user !== link.user ? cur.badge.user : null;
+        if (old) await unpair(old);
+        const r = await updateAgent(owner, (r) => {
+          r.badge = { id: link.badge, user: link.user, until: link.until };
+          logEvent(r, 'app', `Badge ${link.badge} paired for 24 hours`);
+          return r;
+        });
+        return ok(await viewOf(r, true));
+      }
+      case 'badge-unpair': {
+        const cur = await getAgent(owner);
+        if (cur.badge) await unpair(cur.badge.user);
+        const r = await updateAgent(owner, (r) => { if (r.badge) { logEvent(r, 'app', `Badge ${r.badge.id} unpaired`); r.badge = null; } return r; });
         return ok(await viewOf(r, true));
       }
 

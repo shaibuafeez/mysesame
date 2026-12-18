@@ -53,6 +53,7 @@ export async function viewOf(r: AgentRecord, full: boolean): Promise<AgentView> 
     events: full ? r.events.slice(0, 30) : [],
     apps: full ? APPS.map((a) => ({ id: a.id, connectedAt: r.apps[a.id] ?? null })) : [],
     linkTail: full && r.link ? r.link.tail : null,
+    badge: full && r.badge && r.badge.until > Date.now() ? { id: r.badge.id, until: r.badge.until } : null,
     ...(xOn() ? { x: { relay: X.relayHandle, handle: full ? r.x?.handle ?? null : null } } : {}),
     now: Date.now(),
   };

@@ -21,8 +21,7 @@ import { useGD } from './GD';
 import Character from './Character';
 import { openProfile } from './Crowd';
 import { HumanBadge } from './Human';
-import { Logo, Photo, photoFor, shortName, statusOf } from './parts';
-import { clock } from '@/lib/gd/time';
+import { Logo, leadOf, Photo, photoFor, shortName, statusOf } from './parts';
 
 const gameTitle = (t: string) => t.replace(/^[^:]{2,40}:\s+/, '').replace(/\s*\([^)]*\).*$/, '').replace(/\s+-\s+.*$/, '').replace(/\s+vs\.?\s+/i, ' v ');
 const gameHref = (t: Trade) => `/gameday/${encodeURIComponent(t.eventId)}`;
@@ -129,6 +128,15 @@ function toItems(bets: Trade[]): Item[] {
 
 const sideOf = (t: Trade, g?: Game) => (g && t.isYes ? (t.marketTitle === g.left.name ? g.left : t.marketTitle === g.right.name ? g.right : null) : null);
 
+/** The sentence a person would post about this bet, with the money and the odds in it. */
+function Line({ t, g, usd, fills }: { t: Trade; g?: Game; usd: number; fills: number }) {
+  const team = sideOf(t, g);
+  const what = !t.isYes ? <>against <b>{shortName(t.marketTitle)}</b></>
+    : /^draw$/i.test(t.pick) ? <>on a <b>draw</b></>
+      : <>on <b>{shortName(team ? team.name : t.pick)}</b></>;
+  return <p><b className="d">{money(usd)}</b> {what} at <b className="d">{odds(t.price)}</b>{fills > 1 && <span className="x"> {fills} bets</span>}</p>;
+}
+
 /** How the bet stands now against the price they paid: up or down, as a share of the stake. */
 function standing(t: Trade, nowPx: number | null): { pct: number; tone: 'up' | 'dn' | '' } {
   if (nowPx == null || !t.price) return { pct: 0, tone: '' };
@@ -136,64 +144,79 @@ function standing(t: Trade, nowPx: number | null): { pct: number; tone: 'up' | '
   return { pct, tone: pct > 0.5 ? 'up' : pct < -0.5 ? 'dn' : '' };
 }
 
-const kick = (g: Game) => (g.beginAt ? clock(g.beginAt * 1000) : '');
-
-/** The game as a small picture on the right of a post: its photo, both badges, the score or the time. */
-function Thumb({ t, g, s, now }: { t: Trade; g?: Game; s?: Score; now: number }) {
-  if (!g) return null;
+/** The game as the post's picture: a photo of the sport, both badges, the score or the kickoff,
+ *  and how the bet stands right now. Opens the game. */
+function GameMedia({ t, g, s, now, nowPx }: { t: Trade; g?: Game; s?: Score; now: number; nowPx: number | null }) {
+  if (!g) return <Link href={gameHref(t)} className="gd-fd-media bare"><b>{gameTitle(t.eventTitle)}</b></Link>;
   const st = statusOf(g, s, now);
+  const [ll, rl] = leadOf(s);
+  const picked = sideOf(t, g);
+  const sd = standing(t, nowPx);
   const scored = !!s && (s.left != null || s.right != null) && (st.live || s.ended);
   return (
-    <Link href={gameHref(t)} className="th" aria-label={`Open ${g.left.name} v ${g.right.name}`}>
+    <Link href={gameHref(t)} className="gd-fd-media" aria-label={`${g.left.name} v ${g.right.name}`}>
       <Photo g={g} p={photoFor(g)} />
-      <span className="cr"><Logo t={g.left} size={30} /><Logo t={g.right} size={30} /></span>
-      <span className="lb d">{scored ? `${s!.left ?? 0}:${s!.right ?? 0}` : st.live || s?.ended ? st.text : kick(g) || st.text}</span>
+      <span className="top">
+        <span className="chip">{g.leagueName}</span>
+        <span className="chip">{st.live && <span className="gd-dot" />}{st.text}</span>
+      </span>
+      <span className="match">
+        <span className={`tm${picked === g.left ? ' on' : ''}`}><Logo t={g.left} size={40} /><b>{shortName(g.left.name)}</b></span>
+        {scored ? <b className="sc d"><i className={rl ? 'tr' : ''}>{s!.left ?? 0}</i><em>:</em><i className={ll ? 'tr' : ''}>{s!.right ?? 0}</i></b> : <b className="vs">v</b>}
+        <span className={`tm${picked === g.right ? ' on' : ''}`}><Logo t={g.right} size={40} /><b>{shortName(g.right.name)}</b></span>
+      </span>
+      {sd.tone && nowPx != null && <span className={`stand ${sd.tone}`}>{sd.tone === 'up' ? 'Up' : 'Down'} {Math.abs(sd.pct).toFixed(0)}% <em>now {odds(nowPx)}</em></span>}
     </Link>
   );
 }
 
-/** The game in words, after the bet: the teams, the league and where the game is. */
-function Where({ t, g, s, now }: { t: Trade; g?: Game; s?: Score; now: number }) {
-  if (!g) return <span className="g">{gameTitle(t.eventTitle)}.</span>;
-  return <span className="g">{shortName(g.left.name)} v {shortName(g.right.name)} · {g.leagueName} · {statusOf(g, s, now).text}.</span>;
+const ShareI = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12.5v5a2.5 2.5 0 002.5 2.5h9a2.5 2.5 0 002.5-2.5v-5" /></svg>;
+const CopyI = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 7h10v10M17 7L6.5 17.5" /></svg>;
+const FlipI = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 4v15M7 19l-3.5-3.5M17 20V5M17 5l3.5 3.5" /></svg>;
+
+function Actions({ t, nowPx }: { t: Trade; nowPx: number | null }) {
+  const [copied, setCopied] = useState(false);
+  const share = () => { void navigator.clipboard?.writeText(`${window.location.origin}${sameHref(t)}`); setCopied(true); setTimeout(() => setCopied(false), 1500); };
+  return (
+    <div className="gd-fd-acts">
+      <Link href={sameHref(t)} className="same"><CopyI />Same bet{nowPx != null && <em className="d">{odds(nowPx)}</em>}</Link>
+      <Link href={againstHref(t)} className="ghost"><FlipI />Bet against</Link>
+      <button type="button" className="ghost share" onClick={share} aria-label="Copy a link to this bet">{copied ? 'Link copied' : <ShareI />}</button>
+    </div>
+  );
 }
 
-/** One bet as a row, the way a news feed lists posts: who and when, one or two lines on the bet and
- *  the game, and the game's picture on the right. The row opens the same bet; the picture opens the game. */
 function Post({ it, g, s, now }: { it: Item; g?: Game; s?: Score; now: number }) {
   const t = it.t;
   const live = g?.winner.find((m) => m.id === t.marketId);
   const nowPx = live ? (t.isYes ? live.price.buyYes : live.price.buyNo) : null;
-  const sd = standing(t, nowPx);
-  const team = sideOf(t, g);
-  const what = !t.isYes ? <>against <b>{shortName(t.marketTitle)}</b></>
-    : /^draw$/i.test(t.pick) ? <>on a <b>draw</b></>
-      : <>on <b>{shortName(team ? team.name : t.pick)}</b></>;
-  const now$ = nowPx == null ? null : sd.tone ? <><span className={`st ${sd.tone}`}>{sd.tone === 'up' ? 'Up' : 'Down'} {Math.abs(sd.pct).toFixed(0)}%</span>, now {odds(nowPx)}</> : <>Now {odds(nowPx)}</>;
-  const crowd = it.kind === 'crowd';
+  if (it.kind === 'crowd') {
+    const team = sideOf(t, g);
+    return (
+      <article className="gd-fd-post crowd">
+        <span className="face group" aria-hidden>{it.owners.slice(0, 2).map((o) => <Character key={o} owner={o} size={26} />)}</span>
+        <div className="body">
+          <header><b className="nm">{it.owners.length} people</b><span className="ago">{since(t.at, now)}</span></header>
+          <p><b>{team ? shortName(team.name) : shortName(t.pick)}</b> · <b className="d">{money(it.usd)}</b> in 30 minutes</p>
+          <GameMedia t={t} g={g} s={s} now={now} nowPx={nowPx} />
+          <Actions t={t} nowPx={nowPx} />
+        </div>
+      </article>
+    );
+  }
   return (
-    <article className="gd-fd-row">
-      <Link href={sameHref(t)} className="hit" aria-label={`Same bet: ${shortName(team ? team.name : t.pick)} at ${nowPx != null ? odds(nowPx) : odds(t.price)}`} />
-      <div className="tx">
+    <article className="gd-fd-post">
+      <button type="button" className="face" aria-label={`Open the record of ${nameOf(t.owner)}`} onClick={() => openProfile(t.owner)}><Character owner={t.owner} size={44} /></button>
+      <div className="body">
         <header>
-          {crowd
-            ? <span className="face group" aria-hidden>{it.owners.slice(0, 2).map((o) => <Character key={o} owner={o} size={20} />)}</span>
-            : <button type="button" className="face" aria-label={`Open the record of ${nameOf(t.owner)}`} onClick={() => openProfile(t.owner)}><Character owner={t.owner} size={20} /></button>}
-          {crowd
-            ? <b className="nm">{it.owners.length} people</b>
-            : <button type="button" className="nm" onClick={() => openProfile(t.owner)}>{nameOf(t.owner)}<HumanBadge owner={t.owner} size={13} /></button>}
+          <button type="button" className="nm" onClick={() => openProfile(t.owner)}>{nameOf(t.owner)}<HumanBadge owner={t.owner} size={13} /></button>
           <span className="ago">{since(t.at, now)}</span>
-          {!crowd && <FollowLink owner={t.owner} />}
+          <FollowLink owner={t.owner} />
         </header>
-        <p>
-          {crowd
-            ? <><b className="d">{money(it.usd)}</b> {what} in 30 minutes. </>
-            : <><b className="d">{money(it.usd)}</b> {what} at <b className="d">{odds(t.price)}</b>{it.fills > 1 ? `, ${it.fills} bets` : ''}. </>}
-          <Where t={t} g={g} s={s} now={now} />
-          {now$ && <> {now$}</>}
-        </p>
+        <Line t={t} g={g} usd={it.usd} fills={it.fills} />
+        <GameMedia t={t} g={g} s={s} now={now} nowPx={nowPx} />
+        <Actions t={t} nowPx={nowPx} />
       </div>
-      <Thumb t={t} g={g} s={s} now={now} />
     </article>
   );
 }
@@ -213,24 +236,10 @@ export function BetsFeed() {
   const now = useNow(10_000);
   const [who, setWho] = useState<'all' | 'mine'>('all');
   const [n, setN] = useState(12);
-  const [q, setQ] = useState('');
-  const all = useMemo(() => toItems(who === 'mine' ? bets.filter((t) => isFollowing(t.owner)) : bets), [bets, who, isFollowing]);
-  // Search a person, a team or a league: the words of the post and its game.
-  const items = useMemo(() => {
-    const k = q.trim().toLowerCase();
-    if (!k) return all;
-    return all.filter((it) => {
-      const g = games.get(it.t.eventId);
-      const hay = [it.kind === 'bet' ? nameOf(it.t.owner) : '', it.t.marketTitle, it.t.pick, it.t.eventTitle, g?.leagueName ?? '', g?.left.name ?? '', g?.right.name ?? ''].join(' ').toLowerCase();
-      return hay.includes(k);
-    });
-  }, [all, q, games]);
+  const items = useMemo(() => toItems(who === 'mine' ? bets.filter((t) => isFollowing(t.owner)) : bets), [bets, who, isFollowing]);
   return (
     <section className="gd-fd" aria-label="Feed">
-      <label className="gd-fd-search">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-        <input type="search" placeholder="Search" value={q} onChange={(e) => { setQ(e.target.value); setN(12); }} aria-label="Search people or teams" />
-      </label>
+      <p className="gd-fd-src">Public bets on World, from any app.</p>
       {follows.length > 0 && (
         <div className="gd-seg sm" role="group" aria-label="Whose bets">
           <button type="button" aria-pressed={who === 'all'} onClick={() => setWho('all')}>Everyone</button>
@@ -238,7 +247,7 @@ export function BetsFeed() {
         </div>
       )}
       {!loaded ? <div className="gd-fd-list">{[0, 1, 2].map((i) => <span key={i} className="gd-sk" style={{ height: 300, margin: 16, borderRadius: 20 }} />)}</div>
-        : !items.length ? <p className="gd-empty">{q.trim() ? 'No bets match that.' : who === 'mine' ? 'Nobody you follow has bet in the last few hours.' : 'No bets in the last few hours. New ones show here within seconds.'}</p> : (
+        : !items.length ? <p className="gd-empty">{who === 'mine' ? 'Nobody you follow has bet in the last few hours.' : 'No bets in the last few hours. New ones show here within seconds.'}</p> : (
           <>
             <div className="gd-fd-list">{items.slice(0, n).map((it) => <Post key={it.id} it={it} g={games.get(it.t.eventId)} s={board?.scores[it.t.eventId]} now={now} />)}</div>
             {items.length > n && <button type="button" className="gd-pill glass sm gd-so-more" onClick={() => setN((x) => x + 12)}>Show more</button>}

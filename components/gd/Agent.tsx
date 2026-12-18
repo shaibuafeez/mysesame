@@ -514,6 +514,7 @@ export function AgentConnect() {
             </div>
           )}
           {url && <a className="gd-ag-row" href={`sesame://agent?t=${encodeURIComponent(token!)}`}><span className="gd-ag-mono" aria-hidden>S</span><span className="t">Sesame iPhone app</span><span className="gd-ag-small">Open</span></a>}
+          {v.badge && <Link className="gd-ag-row" href="/gameday/agent/badge"><span className="gd-ag-mono" aria-hidden>B</span><span className="t">Badge {v.badge.id}</span><span className="gd-ag-small">Manage</span></Link>}
         </div>
         <span className="gd-ag-foot left"><Lock size={14} />Same {usd(v.rules.daily)} daily limit</span>
         <div className="gd-ag-end"><button type="button" className="gd-ag-ghost danger" onClick={() => void getLink(true)}>Reset link</button></div>

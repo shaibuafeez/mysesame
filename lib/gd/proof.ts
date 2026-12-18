@@ -7,7 +7,7 @@ import { usd } from '@/lib/gd/agent';
 import { everyAgent } from '@/lib/agent/store';
 import { LIMITS_PROGRAM_ID } from '@/lib/agent/limits';
 
-export interface Receipt { at: number; text: string; signature: string; from: 'Sesame' | 'X' | 'AI app' }
+export interface Receipt { at: number; text: string; signature: string; from: 'Sesame' | 'X' | 'AI app' | 'Badge' }
 export interface Proof {
   at: number;
   /** People who turned an agent on (its wallet exists on Solana). */
@@ -35,7 +35,7 @@ export async function proof(): Promise<Proof> {
     for (const o of r.orders ?? []) {
       if (o.status !== 'placed' || !o.signature) continue;
       staked += o.amount;
-      const from = o.via === 'x' ? 'X' : o.via === 'sesame' ? 'Sesame' : 'AI app';
+      const from = o.via === 'x' ? 'X' : o.via === 'sesame' ? 'Sesame' : o.via === 'badge' ? 'Badge' : 'AI app';
       receipts.push({ at: o.placedAt ?? o.createdAt, text: `${usd(o.amount)} on ${o.pick}, ${o.gameTitle}`, signature: o.signature, from });
     }
     refused += (r.events ?? []).filter((e) => e.kind === 'blocked').length;

@@ -56,8 +56,9 @@ export interface AgentOrder {
   below: number;
   amount: number;
   status: OrderStatus;
-  /** Where it came from: typed in Sesame, an AI app through the MCP link, or a post on X. */
-  via: 'sesame' | AgentAppId | 'x';
+  /** Where it came from: typed in Sesame, an AI app through the MCP link, a post on X, or the
+   *  Solana Breakpoint badge. */
+  via: 'sesame' | AgentAppId | 'x' | 'badge';
   placedAt?: number;
   price?: number;
   signature?: string;
@@ -106,6 +107,8 @@ export interface AgentView {
   apps: { id: AgentAppId; connectedAt: number | null }[];
   /** Last characters of the private MCP link, for display. Null when no link exists yet. */
   linkTail: string | null;
+  /** The Solana Breakpoint badge paired to the agent, and when the pairing runs out (ms). */
+  badge?: { id: string; until: number } | null;
   /** Bet from X: the account to post at, and this person's linked X account. Absent when X is off. */
   x?: { relay: string; handle: string | null };
   now: number;
@@ -225,6 +228,31 @@ export function parseAsk(text: string, game: Game, view: Pick<AgentView, 'rules'
     ok: true,
     order: { gameId: game.id, gameTitle: game.title, marketId: side.id, pick: sideLabel(side), below, amount },
     reply: target != null ? `Done. ${usd(amount)} on ${sideLabel(side)} when the odds reach ${oddsWord(below)}.` : `Done. ${usd(amount)} on ${sideLabel(side)} at ${oddsWord(below)} or better.`,
+  };
+}
+
+/** One side of one game, chosen on a screen rather than typed (the badge): the same checks as
+ *  parseAsk, with the side named by its market id and the bet placed at today's odds or better. */
+export function askSide(marketId: string, amount: number, game: Game, view: Pick<AgentView, 'rules' | 'usedToday' | 'status'>): AskResult {
+  if (view.status !== 'on') return { ok: false, reply: view.status === 'paused' ? 'Your agent is paused. Turn it back on in Sesame.' : 'Turn your agent on in Sesame first.' };
+  const sport = sportOf(game);
+  if (!sport || !view.rules.games.includes(sport)) {
+    const allowed = SPORTS.filter((s) => view.rules.games.includes(s.id)).map((s) => s.label.toLowerCase()).join(', ');
+    return { ok: false, reply: `Your agent only bets on ${allowed}.` };
+  }
+  const side = game.winner.find((m) => m.id === marketId);
+  if (!side || side.status !== 'open') return { ok: false, reply: 'This side is closed for new bets.' };
+  const below = side.price.buyYes;
+  if (below == null || below <= 0 || below >= 1) return { ok: false, reply: 'Nobody is offering this side right now.' };
+  if (!(amount >= 5)) return { ok: false, reply: 'The smallest bet is $5.' };
+  if (amount > view.rules.perBet) return { ok: false, reply: `That is over your ${usd(view.rules.perBet)} per bet.` };
+  const left = leftToday(view);
+  if (amount > left) return { ok: false, reply: left > 0 ? `Only ${usd(left)} left today.` : 'Today’s limit is used. It refills tomorrow.' };
+  const pick = sideLabel(side);
+  return {
+    ok: true,
+    order: { gameId: game.id, gameTitle: game.title, marketId: side.id, pick, below, amount },
+    reply: `${usd(amount)} on ${pick} at ${oddsWord(below)} or better.`,
   };
 }
 

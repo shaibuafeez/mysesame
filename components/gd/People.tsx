@@ -77,9 +77,9 @@ export function PeopleScreen() {
     <main className="gd-main gd-pp-main gd-fd-page">
       <div className="gd-pp-top">
         <h1 className="gd-pp-h1">Feed</h1>
-        <PeopleTabs current="following" />
-        <Link href="/gameday/live/go" className="gd-pp-golive" aria-label="Go live"><CamIcon /><span>Go live</span></Link>
+        <Link href="/gameday/live/go" className="gd-pp-golive"><CamIcon />Go live</Link>
       </div>
+      <PeopleTabs current="following" />
       <div className="gd-fd-cols">
         <div className="main">
           <LiveNow />

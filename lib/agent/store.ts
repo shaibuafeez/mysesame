@@ -41,6 +41,9 @@ export interface AgentRecord {
   pendingDaily?: number | null;
   /** The X account linked to this agent (bet from X). The id is X's own, which never changes. */
   x?: { id: string; handle: string; at: number } | null;
+  /** The Solana Breakpoint badge paired to this agent (lib/badgePair.ts): the badge's id, its owner's
+   *  id on the badge server, and when the pairing runs out (ms). */
+  badge?: { id: string; user: string; until: number } | null;
 }
 
 export const blank = (owner: string): AgentRecord => ({
