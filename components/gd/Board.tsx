@@ -276,12 +276,13 @@ function Tonight({ next, now }: { next: Game | null; now: number }) {
 /** A new visitor's first look: what Sesame is and why it is on Solana, with practice mode (live
  *  games, pretend money, no sign-in) one tap away. Starting it scrolls to the live games. The line
  *  above the headline counts the games live this minute, from the same board the page draws. */
-function Hello({ phone = false, live = 0, sports = [] }: { phone?: boolean; live?: number; sports?: string[] }) {
+function Hello({ phone = false, live = null, sports = [] }: { phone?: boolean; live?: number | null; sports?: string[] }) {
   const go = () => {
     startDemo();
     setTimeout(() => document.getElementById(phone ? 'nb-live-h' : 'live-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
-  const kick = live > 0 && (
+  // Until the board arrives the pill's place is kept (empty), so the headline does not jump when it lands.
+  const kick = live === null ? <p className="kick wait" aria-hidden /> : live > 0 && (
     <p className="kick">
       <span className="gd-dot" aria-hidden />
       <b className="d">{live}</b> game{live === 1 ? '' : 's'} live now
@@ -423,7 +424,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
 
   return (
     <main className="gd-main" id="top">
-      {night.length === 0 && !owner && !demoOn && <Hello live={liveAll.length} sports={sportsHere} />}
+      {night.length === 0 && !owner && !demoOn && <Hello live={board ? liveAll.length : null} sports={sportsHere} />}
       {/* The top line only when it has something to say: an empty one left a 100px gap. */}
       {(head || (watching && !own) || (owner && openPs.length > 0)) && (
         <section className="gd-mast">
@@ -442,7 +443,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
 
       <div className="nb-ph">
         {night.length > 0 && <NightHero bets={night} games={allGames} scores={scores} seen={seen} theirs={theirs} />}
-        {night.length === 0 && !owner && !demoOn && <Hello phone live={liveAll.length} />}
+        {night.length === 0 && !owner && !demoOn && <Hello phone live={board ? liveAll.length : null} />}
         {stage && <GameCard g={stage} s={scores[stage.id]} now={now} bets={[]} seen={seen} p={phPick(stage)} look="stage" />}
         {board && heldGames.some((g) => !g.live) && (
           <section className="nb-sec" aria-labelledby="nb-mine-h">
