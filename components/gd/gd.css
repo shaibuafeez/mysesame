@@ -3087,9 +3087,8 @@ button.gd-gl-glass:active { transform: scale(.94); }
 /* ── sheets in the app film's type: medium weight, smaller, quieter supporting lines ────────────── */
 .gd-portal .gd-si h2, .gd .gd-si h2, .gd-portal .gd-si-wait h2 { font: 500 22px/1.2 var(--font-display); letter-spacing: -.03em; }
 .gd-portal .gd-si .sub, .gd .gd-si .sub { font: 400 14px/1.45 var(--font-body); color: var(--ink3); }
-.nb-hello { display: grid; gap: 18px; padding-top: 4px; }
-.nb-hello h1 { margin: 0; font: 500 26px/1.2 var(--font-display); letter-spacing: -.035em; }
-.nb-hello h1 span { display: block; color: var(--ink3); }
+.nb-hello { display: grid; gap: 22px; padding-top: 8px; }
+.nb-hello h1 { margin: 0; font: 600 clamp(38px, 11vw, 48px)/.96 var(--font-display); letter-spacing: -.05em; text-wrap: balance; }
 .nb-hello .b { display: grid; gap: 10px; }
 .gd .nb-cta, .gd .nb-cta2 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; border: 0; border-radius: 26px; font: 500 16px var(--font-body); cursor: pointer; }
 .gd .nb-cta { background: var(--ink); color: var(--on-ink); }
@@ -3237,13 +3236,33 @@ button.gd-gl-glass:active { transform: scale(.94); }
 @media (prefers-reduced-motion: reduce) { .gd-wel-ask { animation-duration: .01s; } }
 
 /* ── first look (Board.tsx): what Sesame is and why Solana, with practice mode one tap away ── */
-.gd-hello { display: grid; gap: 22px; justify-items: start; padding: 8px 0 4px; }
-.gd-hello h1 { margin: 0; font: 600 clamp(44px, 5.2vw, 72px)/.98 var(--font-display); letter-spacing: -.045em; text-wrap: balance; }
-.gd-hello h1 span { display: block; color: var(--ink4); }
+.gd-hello { display: grid; gap: 30px; justify-items: start; padding: 20px 0 12px; }
+.gd-hello h1 { margin: 0; font: 600 clamp(52px, 6.6vw, 100px)/.92 var(--font-display); letter-spacing: -.055em; text-wrap: balance; }
 .gd-hello .b { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.gd-hello .b .gd-pill { height: 52px; padding: 0 26px; font-size: 16px; }
+.gd-hello .b .gd-pill { height: 54px; padding: 0 28px; font-size: 16px; }
 .gd-hello .b small { margin-left: 6px; color: var(--ink3); font-size: 13.5px; }
 .nb-hello small { color: var(--ink3); font-size: 13px; text-align: center; }
+/* Both first looks share the headline: two lines that rise in one after the other, the second in a
+   quieter ink with one slow pass of light across it, and a live count above that comes from the board.
+   Transform and opacity only, so it costs nothing on a phone; reduced motion shows it all at once. */
+.gd-hl h1 span { display: block; }
+.gd-hl h1 .l1 { animation: gd-hl-in .9s var(--ease-out) both; }
+.gd-hl h1 .l2 { color: var(--ink4); animation: gd-hl-in .9s var(--ease-out) .12s both; }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .gd-hl h1 .l2 { color: transparent; background: linear-gradient(100deg, var(--ink4) 40%, var(--ink2) 50%, var(--ink4) 60%) 100% 0 / 250% 100% no-repeat;
+    -webkit-background-clip: text; background-clip: text; animation: gd-hl-in .9s var(--ease-out) .12s both, gd-hl-shine 2.4s var(--ease-in-out) .9s both; }
+}
+.gd-hl .kick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0 14px 0 12px; height: 34px; border-radius: 999px;
+  background: rgba(var(--i), .06); box-shadow: inset 0 0 0 1px rgba(var(--i), .06); color: var(--ink2); font: 500 13.5px var(--font-body); animation: gd-hl-in .7s var(--ease-out) both; }
+.gd-hl .kick.wait { visibility: hidden; width: 160px; }
+.gd-hl .kick b { color: var(--ink); font-weight: 600; margin-right: -4px; }
+.gd-hl .kick .sp { padding-left: 10px; border-left: 1px solid rgba(var(--i), .14); color: var(--ink3); }
+.nb-hello.gd-hl .kick { justify-self: start; }
+.gd-hl .b { animation: gd-hl-in .9s var(--ease-out) .24s both; }
+@keyframes gd-hl-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes gd-hl-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (forced-colors: active) { .gd-hl h1 .l2 { color: CanvasText; background: none; } }
+@media (prefers-reduced-motion: reduce) { .gd-hl h1 span, .gd-hl .kick, .gd-hl .b { animation: none !important; } .gd-hl h1 .l2 { background-position: 0 0; } }
 
 /* Someone else's bets (My bets while signed out): tagged on every card, never styled as yours. */
 .gd-bk-prev h2.tag { margin: 0; }

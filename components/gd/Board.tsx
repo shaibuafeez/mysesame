@@ -274,15 +274,31 @@ function Tonight({ next, now }: { next: Game | null; now: number }) {
 /** The board. With `only` (the Esports tab), one sport's board: its live matches, what is next, and
  *  your bets on it, without the rest of the home page. */
 /** A new visitor's first look: what Sesame is and why it is on Solana, with practice mode (live
- *  games, pretend money, no sign-in) one tap away. Starting it scrolls to the live games. */
-function Hello({ phone = false }: { phone?: boolean }) {
+ *  games, pretend money, no sign-in) one tap away. Starting it scrolls to the live games. The line
+ *  above the headline counts the games live this minute, from the same board the page draws. */
+function Hello({ phone = false, live = null, sports = [] }: { phone?: boolean; live?: number | null; sports?: string[] }) {
   const go = () => {
     startDemo();
     setTimeout(() => document.getElementById(phone ? 'nb-live-h' : 'live-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
+  // Until the board arrives the pill's place is kept (empty), so the headline does not jump when it lands.
+  const kick = live === null ? <p className="kick wait" aria-hidden /> : live > 0 && (
+    <p className="kick">
+      <span className="gd-dot" aria-hidden />
+      <b className="d">{live}</b> game{live === 1 ? '' : 's'} live now
+      {!phone && sports.length > 0 && <span className="sp">{sports.length > 4 ? `${sports.slice(0, 3).join(', ')} and ${sports.length - 3} more` : sports.join(', ')}</span>}
+    </p>
+  );
+  const head = (
+    <h1>
+      <span className="l1">Watch live. Bet live.</span>{' '}
+      <span className="l2">Every bet settled on Solana.</span>
+    </h1>
+  );
   return phone ? (
-    <section className="nb-hello" aria-label="Sesame">
-      <h1>Live sports, real odds.<span>Every bet settled on Solana.</span></h1>
+    <section className="nb-hello gd-hl" aria-label="Sesame">
+      {kick}
+      {head}
       <div className="b">
         <button type="button" className="nb-cta" onClick={go}>Try practice mode</button>
         <SignInButton label="Sign in" className="nb-cta2" />
@@ -290,8 +306,9 @@ function Hello({ phone = false }: { phone?: boolean }) {
       </div>
     </section>
   ) : (
-    <section className="gd-hello nb-dk" aria-label="Sesame">
-      <h1>Live sports, real odds.<span>Every bet settled on Solana.</span></h1>
+    <section className="gd-hello gd-hl nb-dk" aria-label="Sesame">
+      {kick}
+      {head}
       <div className="b">
         <button type="button" className="gd-pill ink" onClick={go}>Try practice mode</button>
         <SignInButton label="Sign in" className="glass" />
@@ -407,7 +424,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
 
   return (
     <main className="gd-main" id="top">
-      {night.length === 0 && !owner && !demoOn && <Hello />}
+      {night.length === 0 && !owner && !demoOn && <Hello live={board ? liveAll.length : null} sports={sportsHere} />}
       {/* The top line only when it has something to say: an empty one left a 100px gap. */}
       {(head || (watching && !own) || (owner && openPs.length > 0)) && (
         <section className="gd-mast">
@@ -426,7 +443,7 @@ export default function BoardScreen({ initial, only }: { initial?: Board | null;
 
       <div className="nb-ph">
         {night.length > 0 && <NightHero bets={night} games={allGames} scores={scores} seen={seen} theirs={theirs} />}
-        {night.length === 0 && !owner && !demoOn && <Hello phone />}
+        {night.length === 0 && !owner && !demoOn && <Hello phone live={board ? liveAll.length : null} />}
         {stage && <GameCard g={stage} s={scores[stage.id]} now={now} bets={[]} seen={seen} p={phPick(stage)} look="stage" />}
         {board && heldGames.some((g) => !g.live) && (
           <section className="nb-sec" aria-labelledby="nb-mine-h">
