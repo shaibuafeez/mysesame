@@ -211,7 +211,7 @@ export function Footer({ over }: { over?: boolean } = {}) {
         <div className="gd-ft-top">
           <div className="brand">
             <SesameLogo size={28} />
-            <p>Live sports, real odds, every bet settled on Solana.</p>
+            <p>Watch live, bet live, every bet settled on Solana.</p>
           </div>
           <nav className="cols" aria-label="Site">
             {FOOT_COLS.map((c) => (
