@@ -7,7 +7,7 @@
 // outside full screen, as the usual bottom sheet), so nobody has to leave the match to bet.
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isOver, odds } from '@/lib/gd/client';
 import { clock, useTz } from '@/lib/gd/time';
 import type { Game, Score } from '@/lib/gd/types';
@@ -17,15 +17,24 @@ import { Roll } from './Roll';
 
 export const PLATFORM = { twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube' } as const;
 
-/** The platform's own embed player, muted so it starts on every browser; the viewer turns it up. */
-function embedUrl(g: Game): string {
+/** The platform's own embed player, muted so it starts on every browser; the viewer turns it up.
+ *  Null while the page's host is not known yet (the server render, and hydration), for Twitch only. */
+function embedUrl(g: Game, host: string | null): string | null {
   const st = g.stream!;
   if (st.kind === 'twitch') {
     // Twitch only plays inside pages it is told about: `parent` must be this page's own host.
-    return `https://player.twitch.tv/?channel=${encodeURIComponent(st.channel)}&parent=${encodeURIComponent(window.location.hostname)}&autoplay=true&muted=true`;
+    if (!host) return null;
+    return `https://player.twitch.tv/?channel=${encodeURIComponent(st.channel)}&parent=${encodeURIComponent(host)}&autoplay=true&muted=true`;
   }
   if (st.kind === 'kick') return `https://player.kick.com/${encodeURIComponent(st.channel)}?autoplay=true&muted=true`;
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(st.channel)}?autoplay=1&mute=1&rel=0`;
+}
+
+/** This page's host in the browser, null on the server, so rendering never reads `window` there
+ *  (a ?watch=1 link renders the player on the server and crashed with "window is not defined"). */
+const noSubscribe = () => () => {};
+function usePageHost(): string | null {
+  return useSyncExternalStore(noSubscribe, () => window.location.hostname, () => null);
 }
 
 const I = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
@@ -35,6 +44,8 @@ export function LivePlayer({ g, s, pick, onPick, showTicket, full, setFull, onCl
   full: boolean; setFull: (f: boolean) => void; onClose: () => void;
 }) {
   useTz();
+  const host = usePageHost();
+  const src = embedUrl(g, host);
   const box = useRef<HTMLElement>(null);
   const ss = sides(g);
   // A platform's player cannot tell this page whether its stream is live: an offline channel just
@@ -103,8 +114,8 @@ export function LivePlayer({ g, s, pick, onPick, showTicket, full, setFull, onCl
     <section ref={box} className={`gd-live${full ? ' full' : ''}`} aria-label={`${g.title}, live on ${PLATFORM[g.stream!.kind]}`}>
       <div className="gd-live-v">
         {/* The player stays mounted behind the poster, so a slow one still takes over the moment it loads. */}
-        {!hidden && !failed && (
-          <iframe src={embedUrl(g)} title={`${g.title}, live on ${PLATFORM[g.stream!.kind]}`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen
+        {!hidden && !failed && src && (
+          <iframe src={src} title={`${g.title}, live on ${PLATFORM[g.stream!.kind]}`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen
             onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />
         )}
         {(off || loading) && (
