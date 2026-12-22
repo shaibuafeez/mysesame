@@ -12,7 +12,7 @@ Built by Quill Labs. Entered in the Solana Foundation Perps and Prediction Marke
 ## What is real, simulated or devnet
 - Real, mainnet data: the board, odds, scores, the bet slip, the feed.
 - Simulated: practice money, and the match in the agent replay.
-- Devnet only: Sesame Limits, the program that holds the agent's budget (9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq). On mainnet a Swig wallet holds the agent's daily allowance.
+- Closed: Sesame Limits, the program that held the agent's budget (9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq), was on mainnet from 8 to 22 December 2026. New real-money agents are off. Agents set up before keep a Swig wallet that holds their daily allowance.
 - The score rule ("if they go behind") is new and tested; it has not yet placed a real bet.
 - The feed and leaderboard show public activity on World's markets, not Sesame's own users. Sesame reports no usage numbers.
 

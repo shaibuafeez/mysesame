@@ -1,6 +1,6 @@
 // Pairing a Solana Breakpoint badge with a Sesame agent, so the badge can ask the agent for real
 // bets. The badge never holds a key: it asks, Sesame's server places the bet with the agent's key,
-// and Sesame Limits (or the agent's Swig wallet) refuses anything over the daily budget on Solana.
+// and the agent's Swig wallet refuses anything over the daily budget on Solana. (No new pairings while REAL_AGENTS is off.)
 //
 //   1. The badge asks for a code (a signed badge request) and shows it as a QR code.
 //   2. The owner opens it on their phone, signed in to Sesame, sets a 4-digit PIN and pairs. The

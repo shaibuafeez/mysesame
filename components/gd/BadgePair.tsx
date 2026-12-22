@@ -7,7 +7,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useAgent } from '@/lib/gd/agentClient';
-import { usd } from '@/lib/gd/agent';
+import { AGENTS_OFF, REAL_AGENTS, usd } from '@/lib/gd/agent';
 import { SignInButton } from './Account';
 
 const clock = (ms: number) => new Date(ms).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
@@ -39,6 +39,14 @@ export function BadgePair({ code }: { code: string | null }) {
     <div className="gd-ag-hello"><h1>{title}</h1>{sub && <p className="gd-bp-sub">{sub}</p>}</div>
   );
 
+  // No new pairings while real-money agents are off (REAL_AGENTS); a pairing made before can still be undone.
+  const off = (
+    <main className="gd-main gd-ag-main"><section className="gd-ag-screen">
+      {head('Badge pairing is off', `${AGENTS_OFF} Practice on the badge still works.`)}
+    </section></main>
+  );
+  if (!REAL_AGENTS && !a.address) return off;
+
   if (!a.address) {
     return (
       <main className="gd-main gd-ag-main"><section className="gd-ag-screen">
@@ -48,6 +56,7 @@ export function BadgePair({ code }: { code: string | null }) {
     );
   }
   if (!v) return <main className="gd-main gd-ag-main"><section className="gd-ag-screen"><div className="gd-ag-sk" /><div className="gd-ag-sk tall" /></section></main>;
+  if (!REAL_AGENTS && !(v.badge && v.badge.until > v.now)) return off;
 
   if (v.status !== 'on' && v.status !== 'paused') {
     return (

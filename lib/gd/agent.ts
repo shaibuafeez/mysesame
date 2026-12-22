@@ -13,6 +13,12 @@ import type { Game } from './types';
 import { oddsText } from './odds';
 import { whenIn, type RuleWhen } from './rule';
 
+/** New real-money agents. Off since 22 December 2026, when the Sesame Limits program was closed on
+ *  mainnet: no new agent can be set up and no badge can be paired. Agents already on (Swig wallets)
+ *  keep working, and their owners can still pause them and take their money back. */
+export const REAL_AGENTS = false;
+export const AGENTS_OFF = 'Real-money agents are off for now.';
+
 export type AgentSport = 'football' | 'basketball' | 'tennis' | 'esports';
 
 export const SPORTS: { id: AgentSport; label: string; venue: string }[] = [

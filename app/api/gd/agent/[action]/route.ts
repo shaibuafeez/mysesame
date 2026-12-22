@@ -18,7 +18,7 @@
 //   applied  { kind, signature, usd? }       after the wallet sent one of those: verify, then record
 
 import { NextResponse } from 'next/server';
-import { DAILY_CHOICES, oddsWord, parseAsk, sideLabel, usd, validRules, type AgentAppId } from '@/lib/gd/agent';
+import { AGENTS_OFF, DAILY_CHOICES, REAL_AGENTS, oddsWord, parseAsk, sideLabel, usd, validRules, type AgentAppId } from '@/lib/gd/agent';
 import { eventView } from '@/lib/gd/venue';
 import { ownerOf, verifyOwner } from '@/lib/agent/auth';
 import { addWebToken, getAgent, hashToken, logEvent, newId, newToken, seal, unseal, updateAgent } from '@/lib/agent/store';
@@ -61,6 +61,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   try {
     switch (action) {
       case 'setup': {
+        if (!REAL_AGENTS) return say(AGENTS_OFF, 403);
         if (betsBlocked(req)) return say(BLOCKED, 403);
         const rules = validRules(b.rules);
         if (!rules) return say('Pick a daily limit, a per-bet amount and at least one sport.');
@@ -212,6 +213,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       }
       case 'badge-pair': {
         if (who.kind !== 'web') return say('Pair the badge from the website.', 403);
+        if (!REAL_AGENTS) return say(AGENTS_OFF, 403);
         if (betsBlocked(req)) return say(BLOCKED, 403);
         if (!validCode(b.code)) return say('That code is not right. Show a new one on the badge.');
         if (!validPin(b.pin)) return say('Pick a 4-digit PIN.');

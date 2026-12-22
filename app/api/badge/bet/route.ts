@@ -11,8 +11,8 @@ import { ok, say, signed } from '../_badge';
 
 // A real bet from the badge: { g: game, m: market, a: dollars, pin }. It becomes an order for the
 // paired agent, checked by the same rules as any other (its sports, per-bet size, what is left
-// today), and placed by the agent's engine: the stake moves through Sesame Limits (or the agent's
-// Swig wallet), which refuses anything over the daily budget on Solana. The badge holds no key.
+// today), and placed by the agent's engine: the stake moves through the agent's Swig wallet, which
+// refuses anything over the daily budget on Solana. (No new pairings while REAL_AGENTS is off.) The badge holds no key.
 //
 // The country was checked when the badge was paired, on the person's own phone (requests from the
 // badge arrive from the badge server, so they say nothing about where the person is). A pairing

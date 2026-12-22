@@ -796,3 +796,25 @@ Not part of the scored week. Listed so the record is complete.
 - **Found on the real badge (Run on badge, 18 Dec):** the games list never loaded. Server logs show the badge asking for `/api/badge/board` every 6 seconds and getting 200, which is the app's retry after a failed load. The board was 3,167 bytes, under the documented 3.5 KB, but 3,869 bytes as the badge server passes it on (a quoted string), so the badge got it cut short. Fix in `lib/badge.ts`: the board is now capped by its quoted size (`wireBytes`), which keeps 9 of today's 12 games at 2,833 bytes quoted. Test updated; badge tests and typecheck pass. Not deployed yet.
 - **Wi-Fi dropped when Sesame opened on the real badge (18 Dec):** an app with the mesh takes the radio from a Wi-Fi network on another channel. The app gave it back once at launch and then trusted its own flag. Now it checks `mesh.info()` every second off the Nearby tab and calls `mesh.pause()` again if the radio was taken, waits for `badge.online()` (showing "Connecting to Wi-Fi...") instead of counting a failure, and retries the games every 2 s until they load. Checked in the stand-in badge: radio taken back after launch, paused again within a second, games asked for within 2 s of Wi-Fi returning. `badge/sesame/main.lua` only, not committed.
 - **Works on the real badge (18 Dec, about 20:44 WAT):** after Wi-Fi was rejoined, the new `main.lua` loaded live games over Run on badge and a practice bet was placed on the device (reported by Afeez). Server logs show the badge's calls to `/api/badge/board` and `/api/badge/bets` answered 200.
+
+## 2026-12-19 (Sat)
+
+### Sesame is live in the Solana badge App Store
+- **What:** the Sesame badge app is published in the badge's App Store (reported by Afeez, 19 Dec). On the device it is listed under Apps as "Sesame v0.1.0".
+- **Filmed on a real badge (18 Dec, two phone clips):** Sesame opened from Apps, live games loaded, a Valorant game (YFP Gaming 1-1 Leones, Map 3 of 5) at 72% and 29%, a practice stake raised from $5.00 to $10.00 (returns $13.88), "Bet placed" with the badge's LEDs flashing blue and the balance going from $100.00 to $90.00, then My bets showing $9.72 next to "Paid $10.00".
+- **Film:** a 26.5 second film cut from that footage, every button press shown as it happens (`film/src/BadgeFilm.tsx`; `film/` is kept out of commits).
+- **Listing link:** TODO Afeez.
+- **Not verified on a badge:** Nearby between two badges, pairing a badge with an agent, and a real-money bet from the badge.
+
+## 2026-12-22 (Tue)
+
+### Google sign-in was failing; fixed in Privy and Google Cloud (no code change)
+- **What broke:** pressing Google sent people to Google's error page: "The OAuth client was disabled" (`disabled_client`), seen in a fresh headless Chrome on mysesame.app. The client was in a Google Cloud project that was suspended. Apple sign-in is also off in Privy ("Login with Apple not allowed"), while the site copy still says "email, Google or Apple".
+- **Fix (done by Afeez):** a new Google Cloud project used only for sign-in, a new Web OAuth client (redirect `https://auth.privy.io/api/v1/oauth/callback`), saved as Privy's custom Google credentials.
+- **Checked:** the same fresh-browser test now reaches Google's own sign-in page with the new client and no error. A full sign-in with a real Google account is for Afeez to try.
+
+### Sesame Limits closed on mainnet; new real-money agents off
+- **Closed** program `9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq` (run by Afeez with the deploy key): 1.22808492 SOL reclaimed to the deploy wallet. Close transaction `5hZkqsw2gwgQS5aMMQLAhiqeVuKzhgSESBwQmo4Cgi5VZKEzWuFxciwcCHWh7gCy9UP4zTFunK1UQykfZhUVsvU5`. Checked first: no user money sat under the program (one allowance, our own 8 Dec test, with an empty USDC pocket; about 0.003 SOL of rent stays there because the program had no close instruction).
+- **Then sent** 1.228 SOL to `HcBkYtA1X5U4iPHrjo9GiXJXPrAem3LhHKBHR6sbNBYZ` (run by Afeez), transaction `54HwTLuqHQEdSRirwZrggLALz9fhJVmK2Qt2zjzP24a1HaJs8jk3SrCFJhCKmpC7thT7PpJAsMoWiCLfpCvJmGMQ`, finalized. The rest of the deploy wallet followed (run by Afeez), transaction `2MDwK4cUtrqPPnprSYALsNZXisqd8muVhGYHgS8BLbtW7qiRyArWTqG614PQsmmJnZmD3M3jXF1oXAmFHWhX7TQR`, finalized; the deploy wallet is now empty.
+- **App (working tree, not committed):** one switch, `REAL_AGENTS = false` in `lib/gd/agent.ts`. The server refuses new agent setups and new badge pairings. The Agent page shows "Real-money agents are off for now." with the replay, and the badge pairing page says pairing is off. Agents already on (Swig wallets) keep working. The links to the closed program are gone, and the proof page, demo page, `llms.txt` and README say it was closed on 22 December.
+- **Checked:** typecheck passes; lint on the changed files has the same 9 errors as before the change, none new; vitest 118 passed, 50 skipped; on a local dev server /gameday/agent, /gameday/agent/badge, /gameday/proof and /demo show the new copy.

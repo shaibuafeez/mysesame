@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAgent, AgentError, type Prepared } from '@/lib/gd/agentClient';
 import {
-  APPS, DAILY_CHOICES, DEFAULT_RULES, PER_BET_CHOICES, SPORTS, STOP_CHOICES, oddsWord, leftToday, losses, sideLabel, usd,
+  AGENTS_OFF, APPS, DAILY_CHOICES, DEFAULT_RULES, PER_BET_CHOICES, REAL_AGENTS, SPORTS, STOP_CHOICES, oddsWord, leftToday, losses, sideLabel, usd,
   type AgentEvent, type AgentRules, type AgentView,
 } from '@/lib/gd/agent';
 import type { Game } from '@/lib/gd/types';
@@ -44,22 +44,17 @@ const Clock = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" 
 
 const solscanTx = (sig: string) => `https://solscan.io/tx/${sig}`;
 
-// Sesame Limits, our Solana program that holds the agent's money and refuses any stake over the
-// per-bet cap or the daily budget (onchain/programs/sesame-limits). Devnet until it is on mainnet.
-const LIMITS_PROGRAM = process.env.NEXT_PUBLIC_LIMITS_PROGRAM_ID || '9kx41qBz6YGCNFrVMkLTEG5ge4Ea4wP2p6M2boauSrFq';
-const LIMITS_CLUSTER = process.env.NEXT_PUBLIC_LIMITS_CLUSTER || 'mainnet-beta';
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-/** Where the limits live on Solana: this person's limits account once set up, else the program. */
+/** Where this person's limits live on Solana, once their agent is set up. (Sesame Limits, our own
+ *  program, was closed on mainnet on 22 December 2026, so there is no program to link before that.) */
 function LimitsLink({ v }: { v?: AgentView | null }) {
   const e = v?.enforcer;
-  const href = e ? e.accountUrl : `https://explorer.solana.com/address/${LIMITS_PROGRAM}${LIMITS_CLUSTER === 'mainnet-beta' ? '' : `?cluster=${LIMITS_CLUSTER}`}`;
-  const label = e ? (e.kind === 'limits' ? 'Your limits on Solana' : 'Your limits on Solana (Swig)') : 'Limits program on Solana';
-  const sub = e ? short(e.account) : `${short(LIMITS_PROGRAM)}${LIMITS_CLUSTER === 'mainnet-beta' ? '' : ` · ${LIMITS_CLUSTER}`}`;
+  if (!e) return null;
   return (
-    <a className="gd-ag-card row" href={href} target="_blank" rel="noreferrer">
+    <a className="gd-ag-card row" href={e.accountUrl} target="_blank" rel="noreferrer">
       <Lock size={18} />
-      <span className="t">{label}<small>{sub}</small></span>
+      <span className="t">{e.kind === 'limits' ? 'Your limits on Solana' : 'Your limits on Solana (Swig)'}<small>{short(e.account)}</small></span>
       <Out />
     </a>
   );
@@ -93,6 +88,16 @@ function ago(at: number, now: number) {
 }
 
 const isSet = (v: AgentView | null) => v?.status === 'on' || v?.status === 'paused';
+
+/** No new real-money agents (REAL_AGENTS): the replay below still shows a rule at work. */
+function Off() {
+  return (
+    <section className="gd-ag-screen">
+      <div className="gd-ag-hello"><Glyph size={72} /><h1>Your agent</h1><p className="gd-bp-sub">{AGENTS_OFF}</p></div>
+      <div className="gd-ag-end"><a href="#replay" className="gd-ag-cta">Watch a replay</a></div>
+    </section>
+  );
+}
 
 // ── limits ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -386,7 +391,7 @@ export function AgentPage() {
   if (!a.address) {
     return (
       <main className="gd-main gd-ag-main">
-        <Limits initial={DEFAULT_RULES} onDone={() => {}} signedOut />
+        {REAL_AGENTS ? <Limits initial={DEFAULT_RULES} onDone={() => {}} signedOut /> : <Off />}
       </main>
     );
   }
@@ -422,7 +427,8 @@ export function AgentPage() {
       {ready && isSet(v) ? <Ready v={v} onDone={() => setReady(false)} />
         : isSet(v) && editing ? <Limits initial={v.rules} editing busy={busy} onDone={(r) => void saveRules(r)} onCancel={() => setEditing(false)} />
         : isSet(v) ? <Controls v={v} onEdit={() => setEditing(true)} />
-        : <Limits initial={v.status === 'setup' ? v.rules : DEFAULT_RULES} onDone={setRules} />}
+        : REAL_AGENTS ? <Limits initial={v.status === 'setup' ? v.rules : DEFAULT_RULES} onDone={setRules} />
+        : <Off />}
       {rules && <Approve rules={rules} onClose={() => setRules(null)} onDone={() => { setRules(null); setReady(true); }} />}
       {showBlock && blocked && isSet(v) && <LimitReached v={v} e={blocked} onClose={() => { setSeen(blocked.id); try { localStorage.setItem('sesame.agent.seenBlock', blocked.id); } catch { /* private */ } }} />}
     </main>

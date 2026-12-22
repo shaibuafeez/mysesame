@@ -42,7 +42,7 @@ export default async function ProofPage() {
 
       <section className="gd-pf-sec">
         <h2>{p.bets > 0 ? 'The limits program, on Solana' : 'Sesame Limits'}</h2>
-        <p className="gd-pf-note">Our own test run with real USDC. Program <a href={`https://explorer.solana.com/address/${p.limitsProgram}`} target="_blank" rel="noreferrer">{short(p.limitsProgram)}<Out /></a></p>
+        <p className="gd-pf-note">Our own test run with real USDC, 8 December. The program was closed on 22 December. Program <a href={`https://explorer.solana.com/address/${p.limitsProgram}`} target="_blank" rel="noreferrer">{short(p.limitsProgram)}<Out /></a></p>
         <ul className="gd-pf-list">
           {LIMITS_MAINNET.map((r) => (
             <li key={r.signature}>

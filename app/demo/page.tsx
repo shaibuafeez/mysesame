@@ -75,7 +75,7 @@ export default function Demo() {
           </a>
         </section>
         <section className="dm-facts">
-          <a href={`https://explorer.solana.com/address/${PROGRAM}`} target="_blank" rel="noreferrer"><span className="k">Limits program, Solana mainnet</span><span className="v mono">{PROGRAM}</span></a>
+          <a href={`https://explorer.solana.com/address/${PROGRAM}`} target="_blank" rel="noreferrer"><span className="k">Limits program, closed 22 December</span><span className="v mono">{PROGRAM}</span></a>
           <a href="/gameday/proof"><span className="k">Every step of our test run</span><span className="v">mysesame.app/gameday/proof</span></a>
           <div><span className="k">Markets</span><span className="v">World and Phoenix</span></div>
           <a href="https://github.com/shaibuafeez/mysesame" target="_blank" rel="noreferrer"><span className="k">Code</span><span className="v">github.com/shaibuafeez/mysesame</span></a>
